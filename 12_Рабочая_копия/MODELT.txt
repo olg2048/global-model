@@ -1,0 +1,10 @@
+if(#MV#>0)
+{#MPVA#=#PVA#+#TDELTA#;  
+#MPVB#=#PVB#+#TDELTA#; 
+#MPVV#=#PVV#+#TDELTA#;}
+else {
+#MPVA#=((#PVA#<#TMIN#) ? #PVA#: #PVA#-#TDELTA#);
+#MPVA#=((#PVB#<#TMIN#) ? #PVB#: #PVB#-#TDELTA#);
+#MPVV#=((#PVV#<#TMIN#) ? #PVV#: #PVV#-#TDELTA#);
+}
+

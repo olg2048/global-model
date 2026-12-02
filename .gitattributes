@@ -1,0 +1,27 @@
+# Бинарные форматы: без diff/merge и без преобразования переводов строк
+*.mp4 binary
+*.avi binary
+*.mov binary
+*.mkv binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.bmp binary
+*.zip binary
+*.7z binary
+*.rar binary
+*.pdf binary
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.xlsm binary
+*.db binary
+*.state binary
+*.PT2 binary
+*.PT2X binary
+*.bin binary
+*.exe binary
+*.dll binary
+*.bundle binary

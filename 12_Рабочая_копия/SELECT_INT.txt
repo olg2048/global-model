@@ -1,0 +1,2 @@
+if (#SELECT_IN#>0) {#Q#=#I2#;}
+else {#Q#=#I1#;}

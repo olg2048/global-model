@@ -1,0 +1,10 @@
+#D_HOUR#=#HOUR_1#-#HOUR_2#;
+if(#PW_1#>0&&#PW_2#==0){#MIN_HOUR#=0;}
+else if(#PW_1#==0&&#PW_2#>0){#MIN_HOUR#=1;}
+else if(#PW_1#==0&&#PW_2#==0){}
+else if(#STAT_1#>0){#MIN_HOUR#=0;}
+else if(#STAT_2#>0){#MIN_HOUR#=1;}
+else if((#D_HOUR#>#DELTA#)&&(#D_HOUR#>0)){#MIN_HOUR#=1;}
+else if((#D_HOUR#<(0-#DELTA#))&&(#D_HOUR#<0)){#MIN_HOUR#=0;}
+else if(#LATESTOP1#>#LATESTOP2#){#MIN_HOUR#=0;}
+else {#MIN_HOUR#=1;}

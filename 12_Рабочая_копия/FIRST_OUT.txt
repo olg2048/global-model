@@ -1,0 +1,20 @@
+if(#Reset#>0)
+{#Firstout#=0;  #FO1#=0; #FO2#=0; #FO3#=0; #FO4#=0; #FO5#=0; #FO6#=0; #FO7#=0; #FO8#=0; #FO9#=0; #FO10#=0; #FO11#=0; #FO12#=0; #FO13#=0; #FO14#=0; #FO15#=0; #FO16#=0;}
+if((#Firstin#+#FO1#+#FO2#+#FO3#+#FO4#+#FO5#+#FO6#+#FO7#+#FO8#+#FO9#+#FO10#+#FO11#+#FO12#+#FO13#+#FO14#+#FO15#+#FO16#)>0) {}
+if(#Inp1#>0){#FO1#=1; #Firstout#=1;}
+else if(#Inp2#>0){#FO2#=1; #Firstout#=1;}
+else if(#Inp3#>0){#FO3#=1; #Firstout#=1;}
+else if(#Inp4#>0){#FO4#=1; #Firstout#=1;}
+else if(#Inp5#>0){#FO5#=1; #Firstout#=1;}
+else if(#Inp6#>0){#FO6#=1; #Firstout#=1;}
+else if(#Inp7#>0){#FO7#=1; #Firstout#=1;}
+else if(#Inp8#>0){#FO8#=1; #Firstout#=1;}
+else if(#Inp9#>0){#FO9#=1; #Firstout#=1;}
+else if(#Inp10#>0){#FO10#=1; #Firstout#=1;}
+else if(#Inp11#>0){#FO11#=1; #Firstout#=1;}
+else if(#Inp12#>0){#FO12#=1; #Firstout#=1;}
+else if(#Inp13#>0){#FO13#=1; #Firstout#=1;}
+else if(#Inp14#>0){#FO14#=1; #Firstout#=1;}
+else if(#Inp15#>0){#FO15#=1; #Firstout#=1;}
+else if(#Inp16#>0){#FO16#=1; #Firstout#=1;}
+

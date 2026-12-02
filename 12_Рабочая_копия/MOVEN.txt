@@ -1,0 +1,13 @@
+if (#INOLD#<#IN#) 
+{#OUT1#=#IN1#;
+#OUT2#=#IN2#;
+#OUT3#=#IN3#;
+#OUT4#=#IN4#;
+#OUT5#=#IN5#;
+#OUT6#=#IN6#;
+#OUT7#=#IN7#;
+#OUT8#=#IN8#;
+#OUT9#=#IN9#;
+#OUT10#=#IN10#;
+}
+#INOLD#=#IN#;

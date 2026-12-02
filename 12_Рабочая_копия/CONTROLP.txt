@@ -1,0 +1,2 @@
+#Q#=(#CLK#<#CLKOLD# ? 1: 0);
+#CLKOLD#=#CLK#;
