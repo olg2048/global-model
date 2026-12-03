@@ -1,0 +1,4 @@
+if (#RESET#==1) {#L#=#L0#; #TOPEN#=0;}
+else if (#OPEN#==1) {#L#=#L#+#K#*#PN2#; #TOPEN#=#TOPEN#+1;}
+if (#L#<#LMIN#) {#L#=#LMIN#;}
+if (#L#>#LMAX#) {#L#=#LMAX#;}
