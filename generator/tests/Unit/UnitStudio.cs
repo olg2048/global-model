@@ -44,5 +44,62 @@ public static class UnitStudio
         string text = File.ReadAllText(outPath, System.Text.Encoding.GetEncoding(1251));
         TestRunner.Contains("studio export content", text, "COMP_OBEST");
         try { File.Delete(outPath); } catch { }
+
+        // Новый проект: блоки, имя, выходы, параметры, признак +, удаление.
+        GnrcDocument fresh = GnrcDocument.Create(ports);
+        TestRunner.Ok("studio new is new", fresh.IsNew && fresh.Nodes.Count == 0);
+        TestRunner.Eq("studio new coord", "C01001", fresh.SuggestCoord());
+
+        GnrcNode eq = fresh.AddBlock("EQ", "C02001", "TEST_EQ", out error);
+        TestRunner.Ok("studio add EQ", eq != null && eq.Type == "EQ");
+        TestRunner.Eq("studio add count", "1", fresh.Nodes.Count.ToString());
+        TestRunner.Ok("studio add duplicate rejected", fresh.AddBlock("EQ", "C02001", "", out error) == null);
+        TestRunner.Ok("studio add bad coord rejected", fresh.AddBlock("EQ", "X1", "", out error) == null);
+        TestRunner.Ok("studio add unknown type rejected", fresh.AddBlock("NOPE", "C09999", "", out error) == null);
+        TestRunner.Eq("studio next coord", "C01001", fresh.SuggestCoord());
+
+        TestRunner.Ok("studio set name", fresh.SetName("C02001", "NEW_NAME", out error));
+        TestRunner.Eq("studio name readback", "NEW_NAME", fresh.FindCoord("C02001").Name);
+
+        string outPort = fresh.FindCoord("C02001").Outputs[0].Port;
+        TestRunner.Ok("studio set output", fresh.SetOutput("C02001", outPort, "TEST_OUT", out error));
+        TestRunner.Eq("studio output readback", "TEST_OUT", fresh.GetOutputValue("C02001", outPort));
+
+        GnrcNode ch = fresh.AddBlock("CH_2", "C02002", "TEST_CH", out error);
+        TestRunner.Ok("studio add CH_2", ch != null && ch.Params.Count > 0);
+        if (ch != null && ch.Params.Count > 0)
+        {
+            string param = ch.Params[0].Name;
+            TestRunner.Ok("studio set param", fresh.SetParam("C02002", param, "77", out error));
+            TestRunner.Eq("studio param readback", "77", fresh.GetParamValue("C02002", param));
+            TestRunner.Ok("studio remove param", fresh.SetParam("C02002", param, "", out error));
+        }
+
+        TestRunner.Ok("studio disable plus", fresh.SetPlus("C02001", false, out error));
+        TestRunner.Ok("studio disabled hidden", !fresh.FindCoord("C02001").Enabled && fresh.AllNodes.Count == 2);
+        TestRunner.Ok("studio enable plus", fresh.SetPlus("C02001", true, out error));
+        TestRunner.Ok("studio enabled visible", fresh.FindCoord("C02001").Enabled);
+        bool setA = fresh.SetInput("C02001", "A", "TEST_A", out error);
+        TestRunner.Ok("studio new input A: " + error, setA);
+        bool setB = fresh.SetInput("C02001", "B", "1", out error);
+        TestRunner.Ok("studio new input B: " + error, setB);
+
+        List<RowUpdate> changes = fresh.Changes();
+        TestRunner.Ok("studio changes values", changes.Count > 0 && changes[0].Values != null && changes[0].Values.Length == 8);
+
+        string freshOut = Path.Combine(Path.GetTempPath(), "ck201-studio-new.txt");
+        if (File.Exists(freshOut)) File.Delete(freshOut);
+        ExportResult freshExport = fresh.Export(Path.Combine(TestRunner.Root, @"generator\templates"), freshOut);
+        TestRunner.Ok("studio new export ok: " + freshExport.ErrorText, freshExport.Ok);
+        TestRunner.Ok("studio new export file", File.Exists(freshOut));
+        if (File.Exists(freshOut))
+        {
+            string freshText = File.ReadAllText(freshOut, System.Text.Encoding.GetEncoding(1251));
+            TestRunner.Contains("studio new export output", freshText, "TEST_OUT");
+            try { File.Delete(freshOut); } catch { }
+        }
+
+        TestRunner.Ok("studio delete", fresh.DeleteBlock("C02002", out error));
+        TestRunner.Eq("studio delete count", "1", fresh.Nodes.Count.ToString());
     }
 }

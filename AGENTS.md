@@ -20,7 +20,7 @@
 | `generator/data/` | `GNRC.xlsx` — конфигурация, один лист |
 | `generator/templates/` | 26 txt-шаблонов |
 | `generator/runner/` | C#-раннер `ck201-gen.exe`, `build.cmd`, `run.cmd` |
-| `generator/studio/` | нативное WPF-приложение `gnrc-studio.exe`: FB-диаграмма, правка входов, сохранение через Excel COM, экспорт C# |
+| `generator/studio/` | нативное WPF-приложение `gnrc-studio.exe`: новый проект, блоки, FB-диаграмма, полная правка строки, сохранение через Excel COM, экспорт C# |
 | `generator/tests/` | `golden.txt` — эталонный вывод 1363 строки |
 | `11_Письмо_коллегам_и_план/` | служебная записка с тремя шаблонами 3a–3c |
 | `docs/` | канонические знания: задача, термины, архитектура, шаблоны, состояние, план |
@@ -117,7 +117,7 @@
 | Раннер | `generator/runner/ck201-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
 | Эталон | `generator/tests/golden.txt`, 1363 строки, MD5 `f3cdaa…` |
-| Автотесты | 91: 64 unit, 12 integration, 15 E2E |
+| Автотесты | 119: 92 unit, 12 integration, 15 E2E |
 | Активных шаблонов 2024 | 23 |
 | Новых физических | 3: `PRESS_DYN`, `LOCKED`, `FOLLOW` |
 | Шаблонов 2023 (в материалах) | 17, `D:\D\ЦК201_МАТЕРИАЛЫ\03_Модель_GNRCK201_версии\` |

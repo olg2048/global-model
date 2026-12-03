@@ -27,6 +27,14 @@ namespace GnrcStudio
             public InputTag(string coord, string port) { Coord = coord; Port = port; }
         }
 
+        class EditTag
+        {
+            public string Coord = "";
+            public string Field = "";
+            public string Name = "";
+            public EditTag(string coord, string field, string name) { Coord = coord; Field = field; Name = name; }
+        }
+
         readonly string root;
         readonly string backupsDir;
         readonly string templatesDir;
@@ -106,8 +114,10 @@ namespace GnrcStudio
             Menu menu = new Menu();
             MenuItem file = new MenuItem();
             file.Header = "_Файл";
+            AddItem(file, "Новый проект", "Ctrl+N", delegate { NewProject(); });
             AddItem(file, "Открыть…", "Ctrl+O", delegate { OpenFile(); });
             AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
+            AddItem(file, "Сохранить как…", "Ctrl+Shift+S", delegate { SaveAsDocument(); });
             AddItem(file, "Экспорт в C#", "Ctrl+E", delegate { ExportDefault(); });
             AddItem(file, "Экспорт в C#…", "", delegate { ExportAs(); });
             file.Items.Add(new Separator());
@@ -119,6 +129,7 @@ namespace GnrcStudio
             undoMenu = AddItem(edit, "Отменить", "Ctrl+Z", delegate { Undo(); });
             redoMenu = AddItem(edit, "Повторить", "Ctrl+Y", delegate { Redo(); });
             edit.Items.Add(new Separator());
+            AddItem(edit, "Добавить блок…", "Ctrl+B", delegate { AddBlock(); });
             AddItem(edit, "Найти", "Ctrl+F", delegate { searchBox.Focus(); searchBox.SelectAll(); });
             menu.Items.Add(edit);
 
@@ -146,7 +157,9 @@ namespace GnrcStudio
             tools.Orientation = Orientation.Horizontal;
             toolbar.Child = tools;
 
+            tools.Children.Add(MakeButton("Новый", delegate { NewProject(); }, "Создать пустой проект"));
             tools.Children.Add(MakeButton("Открыть", delegate { OpenFile(); }, "Открыть GNRC.xlsx"));
+            tools.Children.Add(MakeButton("Блок +", delegate { AddBlock(); }, "Добавить блок в проект"));
             tools.Children.Add(MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx"));
             tools.Children.Add(MakeButton("Экспорт", delegate { ExportDefault(); }, "Собрать программу C# для АСУСИМ"));
             tools.Children.Add(Separator());
@@ -275,9 +288,13 @@ namespace GnrcStudio
         void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
             bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-            if (ctrl && e.Key == Key.O) { OpenFile(); e.Handled = true; }
+            bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            if (ctrl && e.Key == Key.N) { NewProject(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.O) { OpenFile(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.S && shift) { SaveAsDocument(); e.Handled = true; }
             else if (ctrl && e.Key == Key.S) { SaveDocument(); e.Handled = true; }
             else if (ctrl && e.Key == Key.E) { ExportDefault(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.B) { AddBlock(); e.Handled = true; }
             else if (ctrl && e.Key == Key.F) { searchBox.Focus(); searchBox.SelectAll(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Z && !(Keyboard.FocusedElement is TextBox)) { Undo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Y && !(Keyboard.FocusedElement is TextBox)) { Redo(); e.Handled = true; }
@@ -320,6 +337,59 @@ namespace GnrcStudio
             }
         }
 
+        void NewProject()
+        {
+            if (!ConfirmSave()) return;
+            string ports = portsPath;
+            if (string.IsNullOrEmpty(ports)) ports = Path.Combine(root, @"generator\data\ports.json");
+            try
+            {
+                doc = GnrcDocument.Create(ports);
+                portsPath = ports;
+                gnrcPath = "";
+                undoStack.Clear();
+                redoStack.Clear();
+                selectedNode = null;
+                selectedPort = "";
+                selectedEdge = null;
+                diagram.SetDocument(doc, true);
+                searchBox.Text = "";
+                RenderInspector();
+                UpdateTitle();
+                UpdateStats();
+                SetStatus("Новый проект. Добавьте блоки кнопкой «Блок +».");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Не удалось создать проект", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        void AddBlock()
+        {
+            if (doc == null)
+            {
+                NewProject();
+                if (doc == null) return;
+            }
+            string ports = portsPath;
+            if (string.IsNullOrEmpty(ports)) ports = Path.Combine(root, @"generator\data\ports.json");
+            AddBlockWindow dlg = new AddBlockWindow(doc.Ports, doc.SuggestCoord());
+            dlg.Owner = this;
+            if (dlg.ShowDialog() != true) return;
+            string error;
+            GnrcNode node = doc.AddBlock(dlg.SelectedType, dlg.Coord, dlg.BlockName, out error);
+            if (node == null)
+            {
+                MessageBox.Show(this, error, "Не удалось добавить блок", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            undoStack.Clear();
+            redoStack.Clear();
+            RefreshAfterEdit(node.Coord, "");
+            SetStatus("Добавлен блок " + node.Coord + " · " + node.Type);
+        }
+
         void OpenFile()
         {
             if (!ConfirmSave()) return;
@@ -332,20 +402,31 @@ namespace GnrcStudio
         bool SaveDocument()
         {
             if (doc == null) return false;
-            if (!doc.HasChanges)
+            if (doc.GnrcPath.Length == 0) return SaveAsDocument();
+            if (!doc.HasChanges && !doc.IsNew)
             {
                 SetStatus("Изменений нет");
                 return true;
             }
+            return SaveTo(doc.GnrcPath);
+        }
+
+        bool SaveAsDocument()
+        {
+            if (doc == null) return false;
+            SaveFileDialog dlg = new SaveFileDialog();
+            dlg.Filter = "Книга Excel (*.xlsx)|*.xlsx|Все файлы (*.*)|*.*";
+            dlg.FileName = gnrcPath.Length > 0 ? Path.GetFileName(gnrcPath) : "GNRC.xlsx";
+            dlg.InitialDirectory = gnrcPath.Length > 0
+                ? Path.GetDirectoryName(gnrcPath)
+                : Path.Combine(root, @"generator\data");
+            if (dlg.ShowDialog(this) != true) return false;
             try
             {
-                SaveResult result = doc.SaveToExcel(backupsDir);
-                undoStack.Clear();
-                redoStack.Clear();
-                UpdateTitle();
-                UpdateStats();
-                RenderInspector();
-                SetStatus("Сохранено строк: " + result.Changed + " · резервная копия: " + Path.GetFileName(result.BackupPath));
+                doc.SaveAs(dlg.FileName, backupsDir);
+                gnrcPath = doc.GnrcPath;
+                AfterSave();
+                SetStatus("Сохранено как " + gnrcPath);
                 return true;
             }
             catch (Exception ex)
@@ -354,6 +435,34 @@ namespace GnrcStudio
                 SetStatus("Ошибка сохранения: " + ex.Message);
                 return false;
             }
+        }
+
+        bool SaveTo(string path)
+        {
+            try
+            {
+                SaveResult result = doc.SaveToExcel(backupsDir);
+                gnrcPath = doc.GnrcPath;
+                AfterSave();
+                string backup = result.BackupPath.Length > 0 ? " · резервная копия: " + Path.GetFileName(result.BackupPath) : "";
+                SetStatus("Сохранено строк: " + result.Changed + backup);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Не удалось сохранить GNRC", MessageBoxButton.OK, MessageBoxImage.Error);
+                SetStatus("Ошибка сохранения: " + ex.Message);
+                return false;
+            }
+        }
+
+        void AfterSave()
+        {
+            undoStack.Clear();
+            redoStack.Clear();
+            UpdateTitle();
+            UpdateStats();
+            RenderInspector();
         }
 
         bool ConfirmSave()
@@ -511,7 +620,7 @@ namespace GnrcStudio
             inspector.Children.Add(coord);
 
             TextBlock type = new TextBlock();
-            type.Text = node.Type + (node.Name.Length > 0 ? " · " + node.Name : "");
+            type.Text = node.Type;
             type.FontSize = 13;
             type.Margin = new Thickness(0, 2, 0, 0);
             type.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A));
@@ -520,9 +629,19 @@ namespace GnrcStudio
             TextBlock row = new TextBlock();
             row.Text = "Строка " + node.ExcelRow + " · лист " + (node.Sheet.Length > 0 ? node.Sheet : "—");
             row.FontSize = 11;
-            row.Margin = new Thickness(0, 4, 0, 10);
+            row.Margin = new Thickness(0, 4, 0, 8);
             row.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
             inspector.Children.Add(row);
+
+            AddFieldEdit("Имя", node.Name, new EditTag(node.Coord, "name", ""), "Имя экземпляра (колонка C)");
+
+            CheckBox plus = new CheckBox();
+            plus.Content = "Включён в генерацию ( + )";
+            plus.IsChecked = node.Enabled;
+            plus.Margin = new Thickness(0, 2, 0, 10);
+            plus.Tag = new EditTag(node.Coord, "plus", "");
+            plus.Click += PlusClicked;
+            inspector.Children.Add(plus);
 
             AddSection("Входы");
             foreach (InputPort p in node.Inputs)
@@ -533,12 +652,8 @@ namespace GnrcStudio
             {
                 StackPanel block = new StackPanel();
                 block.Margin = new Thickness(0, 0, 0, 7);
-                TextBlock line = new TextBlock();
-                line.Text = p.Port + " → " + (p.Signal.Length > 0 ? p.Signal : "—");
-                line.FontFamily = new FontFamily("Consolas");
-                line.FontSize = 12;
-                line.TextWrapping = TextWrapping.Wrap;
-                block.Children.Add(line);
+                AddFieldEdit("Выход " + p.Port, p.Signal, new EditTag(node.Coord, "output", p.Port),
+                    "Имя выходного сигнала (колонка E)");
 
                 List<string> consumers = new List<string>();
                 foreach (GnrcEdge e in node.OutEdges)
@@ -548,6 +663,7 @@ namespace GnrcStudio
                     TextBlock c = new TextBlock();
                     c.Text = "потребители: " + string.Join(", ", consumers.ToArray());
                     c.FontSize = 10.5;
+                    c.Margin = new Thickness(0, 0, 0, 4);
                     c.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
                     c.TextWrapping = TextWrapping.Wrap;
                     block.Children.Add(c);
@@ -558,13 +674,119 @@ namespace GnrcStudio
             if (node.Params.Count > 0)
             {
                 AddSection("Параметры");
-                foreach (NameValue p in node.Params) AddValueLine("P: " + p.Name, p.Value);
+                foreach (NameValue p in node.Params)
+                    AddFieldEdit("P: " + p.Name, p.Value, new EditTag(node.Coord, "param", p.Name),
+                        "Параметр. Пусто — удалить параметр.");
             }
             if (node.State.Count > 0)
             {
                 AddSection("Состояние");
-                foreach (NameValue s in node.State) AddValueLine("S: " + s.Name, s.Value);
+                foreach (NameValue s in node.State)
+                    AddFieldEdit("S: " + s.Name, s.Value, new EditTag(node.Coord, "param", s.Name),
+                        "Начальное состояние. Пусто — удалить.");
             }
+
+            StackPanel actions = new StackPanel();
+            actions.Orientation = Orientation.Horizontal;
+            actions.Margin = new Thickness(0, 16, 0, 0);
+            Button delete = MakeButton("Удалить блок", delegate { DeleteBlock(node.Coord); }, "Удалить блок из проекта");
+            delete.Foreground = new SolidColorBrush(Color.FromRgb(0xC0, 0x39, 0x2B));
+            actions.Children.Add(delete);
+            inspector.Children.Add(actions);
+        }
+
+        void AddFieldEdit(string label, string value, EditTag tag, string tooltip)
+        {
+            StackPanel block = new StackPanel();
+            block.Margin = new Thickness(0, 0, 0, 7);
+            TextBlock name = new TextBlock();
+            name.Text = label;
+            name.FontSize = 10.5;
+            name.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A));
+            name.Margin = new Thickness(0, 0, 0, 2);
+            block.Children.Add(name);
+
+            TextBox edit = new TextBox();
+            edit.Text = value;
+            edit.Tag = tag;
+            edit.FontFamily = new FontFamily("Consolas");
+            edit.Height = 26;
+            edit.Padding = new Thickness(4, 2, 4, 2);
+            edit.VerticalContentAlignment = VerticalAlignment.Center;
+            edit.ToolTip = tooltip;
+            edit.LostFocus += FieldLostFocus;
+            edit.KeyDown += FieldKeyDown;
+            block.Children.Add(edit);
+            inspector.Children.Add(block);
+        }
+
+        void FieldLostFocus(object sender, RoutedEventArgs e)
+        {
+            if (rebuildingInspector) return;
+            TextBox box = sender as TextBox;
+            EditTag tag = box == null ? null : box.Tag as EditTag;
+            if (tag == null) return;
+            ApplyField(tag, box.Text);
+        }
+
+        void FieldKeyDown(object sender, KeyEventArgs e)
+        {
+            TextBox box = sender as TextBox;
+            EditTag tag = box == null ? null : box.Tag as EditTag;
+            if (tag == null) return;
+            if (e.Key == Key.Enter)
+            {
+                ApplyField(tag, box.Text);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                RenderInspector();
+                e.Handled = true;
+            }
+        }
+
+        void ApplyField(EditTag tag, string value)
+        {
+            if (doc == null) return;
+            string error;
+            bool ok = true;
+            if (tag.Field == "name") ok = doc.SetName(tag.Coord, value, out error);
+            else if (tag.Field == "output") ok = doc.SetOutput(tag.Coord, tag.Name, value, out error);
+            else if (tag.Field == "param") ok = doc.SetParam(tag.Coord, tag.Name, value, out error);
+            else return;
+            if (!ok) { SetStatus(error); return; }
+            RefreshAfterEdit(tag.Coord, tag.Field == "output" ? tag.Name : "");
+            SetStatus("Изменено: " + tag.Coord + " · " + tag.Field);
+        }
+
+        void PlusClicked(object sender, RoutedEventArgs e)
+        {
+            CheckBox box = sender as CheckBox;
+            EditTag tag = box == null ? null : box.Tag as EditTag;
+            if (tag == null || doc == null) return;
+            string error;
+            if (!doc.SetPlus(tag.Coord, box.IsChecked == true, out error)) { SetStatus(error); return; }
+            RefreshAfterEdit(tag.Coord, "");
+        }
+
+        void DeleteBlock(string coord)
+        {
+            if (doc == null) return;
+            if (MessageBox.Show(this, "Удалить блок " + coord + "?", "Удаление блока",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            string error;
+            if (!doc.DeleteBlock(coord, out error)) { SetStatus(error); return; }
+            undoStack.Clear();
+            redoStack.Clear();
+            selectedNode = null;
+            selectedPort = "";
+            selectedEdge = null;
+            diagram.SetDocument(doc, false);
+            RenderInspector();
+            UpdateTitle();
+            UpdateStats();
+            SetStatus("Удалён блок " + coord);
         }
 
         void AddInputRow(GnrcNode node, InputPort p)
@@ -767,9 +989,11 @@ namespace GnrcStudio
         {
             MessageBox.Show(this,
                 "GNRC Studio\n\n" +
+                "Новый проект — Файл → Новый проект (Ctrl+N).\n" +
+                "Добавить блок — кнопка «Блок +» или Ctrl+B.\n" +
                 "Открыть книгу — Файл → Открыть (Ctrl+O).\n" +
-                "Выберите блок на схеме; справа редактируются входы.\n" +
-                "Пустое поле — отключить вход; @ в начале — инверсия.\n\n" +
+                "Выберите блок на схеме; справа правятся имя, входы, выходы, параметры и признак «+».\n" +
+                "Пустое поле входа — отключить; @ в начале — инверсия.\n\n" +
                 "Связь: нажмите выход блока, затем вход другого блока.\n" +
                 "Отключить: × в карточке входа или Delete на выбранной связи.\n\n" +
                 "Колесо — масштаб, правая кнопка мыши — панорама.\n" +

@@ -234,7 +234,7 @@ namespace GnrcStudio
             }
 
             SortedDictionary<int, List<GnrcNode>> groups = new SortedDictionary<int, List<GnrcNode>>();
-            foreach (GnrcNode n in doc.Nodes)
+            foreach (GnrcNode n in doc.AllNodes)
             {
                 int sheet = SheetNumber(n);
                 List<GnrcNode> list;
@@ -323,6 +323,7 @@ namespace GnrcStudio
         static List<string> MetaLines(GnrcNode n)
         {
             List<string> lines = new List<string>();
+            if (!n.Enabled) lines.Add("ВЫКЛЮЧЕН (нет +)");
             foreach (NameValue p in n.Params)
                 lines.Add("P: " + p.Name + (p.Value.Length > 0 ? "=" + p.Value : ""));
             if (n.State.Count > 4)
@@ -482,6 +483,7 @@ namespace GnrcStudio
 
         static Brush HeaderBrush(GnrcNode n)
         {
+            if (!n.Enabled) return Muted;
             if (n.Type == "PRESS_DYN" || n.Type == "LOCKED" || n.Type == "FOLLOW") return PhysicalHeader;
             switch (n.Type)
             {
