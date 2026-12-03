@@ -325,6 +325,15 @@
   search.addEventListener("input", applyFilter);
   sheetSel.addEventListener("change", applyFilter);
 
+  var helpModal = document.getElementById("help-modal");
+  function openHelp() { helpModal.classList.remove("hidden"); }
+  function closeHelp() { helpModal.classList.add("hidden"); }
+  document.getElementById("help").addEventListener("click", openHelp);
+  document.getElementById("help-close").addEventListener("click", closeHelp);
+  helpModal.addEventListener("click", function (e) { if (e.target === helpModal) closeHelp(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeHelp(); });
+  if (new URLSearchParams(window.location.search).get("help") === "1") openHelp();
+
   // ---------- init ----------
   var sheets = {};
   G.nodes.forEach(function (n) { if (n.sheet) sheets[n.sheet] = 1; });
