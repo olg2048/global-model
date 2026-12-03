@@ -6,13 +6,13 @@ Imports System.Collections.Generic
 Imports System.Xml
 Imports Microsoft.VisualBasic
 
-Module Program
+Public Module Program
 
-    Dim TemplatesDir As String
-    Dim Writer As StreamWriter
-    Dim Errors As Integer = 0
+    Public TemplatesDir As String
+    Public Writer As TextWriter
+    Public Errors As Integer = 0
 
-    Sub Main(args As String())
+    Public Sub Main(args As String())
         Dim gnrcPath As String = "generator\data\GNRC.xlsx"
         Dim outPath As String = "out\Программа С для АСУСИМ.txt"
         TemplatesDir = "generator\templates"
@@ -30,17 +30,17 @@ Module Program
                     i += 1
                     If i < args.Length Then outPath = args(i)
                 Case Else
-                    Console.WriteLine("Неизвестный параметр: " & args(i))
+                    Console.Error.WriteLine("Неизвестный параметр: " & args(i))
             End Select
             i += 1
         End While
 
         If Not File.Exists(gnrcPath) Then
-            Console.WriteLine("Не найден GNRC: " & gnrcPath)
+            Console.Error.WriteLine("Не найден GNRC: " & gnrcPath)
             Environment.Exit(2)
         End If
         If Not Directory.Exists(TemplatesDir) Then
-            Console.WriteLine("Не найдена папка шаблонов: " & TemplatesDir)
+            Console.Error.WriteLine("Не найдена папка шаблонов: " & TemplatesDir)
             Environment.Exit(2)
         End If
 
@@ -54,19 +54,21 @@ Module Program
         Writer.NewLine = vbCrLf
         Try
             Cmain(rows)
+        Catch ex As Exception
+            Console.Error.WriteLine("ОШИБКА: " & ex.Message)
+            Errors += 1
         Finally
             Writer.Close()
         End Try
 
-        Console.WriteLine("Готово: " & outPath)
-        Console.WriteLine("Ошибок: " & Errors)
+        Environment.Exit(If(Errors > 0, 1, 0))
     End Sub
 
-    Function LoadRows(path As String) As List(Of String())
+    Public Function LoadRows(path As String) As List(Of String())
         Return LoadXlsx(path)
     End Function
 
-    Function LoadXlsx(path As String) As List(Of String())
+    Public Function LoadXlsx(path As String) As List(Of String())
         Dim sharedStrings As New List(Of String)
         Dim rows As New List(Of String())
         Using zip As ZipArchive = ZipFile.OpenRead(path)
@@ -164,7 +166,7 @@ Module Program
         Return rows
     End Function
 
-    Function ColumnIndex(cellRef As String) As Integer
+    Public Function ColumnIndex(cellRef As String) As Integer
         Dim col As Integer = 0
         For Each ch As Char In cellRef
             If Char.IsLetter(ch) Then
@@ -176,21 +178,21 @@ Module Program
         Return col
     End Function
 
-    Function GetField(row As String(), idx As Integer) As String
+    Public Function GetField(row As String(), idx As Integer) As String
         If idx < row.Length Then Return row(idx)
         Return ""
     End Function
 
-    Sub WriteOut(s As String)
+    Public Sub WriteOut(s As String)
         Writer.WriteLine(s)
     End Sub
 
-    Sub ErrorOut(kind As String, msg As String)
-        WriteOut("// ОШИБКА " & kind & ": " & msg)
+    Public Sub ErrorOut(kind As String, msg As String)
+        Console.Error.WriteLine("ОШИБКА " & kind & ": " & msg)
         Errors += 1
     End Sub
 
-    Function IsTemplateType(t As String) As Boolean
+    Public Function IsTemplateType(t As String) As Boolean
         Select Case t
             Case "First_OUT", "MODELF", "LOCKCO", "FACTS", "MOVEN", "GT4", "EQ4",
                  "SELECT_INT", "LIMIT", "CTU", "TP_RESET", "TOF", "TON", "RS",
@@ -201,7 +203,7 @@ Module Program
         End Select
     End Function
 
-    Sub Cmain(rows As List(Of String()))
+    Public Sub Cmain(rows As List(Of String()))
         For r As Integer = 1 To rows.Count - 1
             Dim row As String() = rows(r)
             If row.Length = 0 Then Exit For
@@ -271,7 +273,7 @@ Module Program
         Next
     End Sub
 
-    Function SelectInPosition(Field1 As String) As String
+    Public Function SelectInPosition(Field1 As String) As String
         Dim Outs As String = Field1
         If InStr("-0123456789", Mid(Outs, 1, 1)) > 0 Then Return Field1
         If InStr(Outs, "-") > 0 Then
@@ -282,7 +284,7 @@ Module Program
         End If
     End Function
 
-    Function InversPosition(Field1 As String) As String
+    Public Function InversPosition(Field1 As String) As String
         If InStr(Field1, "@") > 0 Then
             Dim s2 As String = Replace(Field1, "@", "")
             Return "(" & s2 & ">0 ? 0:1)"
@@ -291,7 +293,7 @@ Module Program
         End If
     End Function
 
-    Function SelectOutPosition(Field1 As String) As String
+    Public Function SelectOutPosition(Field1 As String) As String
         Dim Outs As String = Field1
         If InStr("-0123456789", Mid(Outs, 1, 1)) > 0 Then Return Field1
         If InStr(Outs, "-") > 0 Then
@@ -302,7 +304,7 @@ Module Program
         End If
     End Function
 
-    Sub GetParam1(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub GetParam1(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         If InStr(Ins, "=") = 0 Then Exit Sub
         Dim i1 As Integer = 1
         Dim i11 As Integer = 1
@@ -347,7 +349,7 @@ Module Program
         Loop
     End Sub
 
-    Sub PutParam1(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub PutParam1(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         If InStr(Outs, "=") = 0 Then Exit Sub
         Dim i1 As Integer = 1
         Do While i1 < Len(Outs)
@@ -371,7 +373,7 @@ Module Program
         Loop
     End Sub
 
-    Sub NUMBITC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub NUMBITC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         Dim s3 As String = SelectOutPosition(Outs)
         If Len(s3) = 0 Then
             ErrorOut(TypeS, "пустой выход")
@@ -392,23 +394,23 @@ Module Program
         WriteOut(s1 & "  // " & TypeS)
     End Sub
 
-    Sub ADDC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub ADDC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         BinaryOp(TypeS, Ins, Outs, "+")
     End Sub
 
-    Sub SUBC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub SUBC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         BinaryOp(TypeS, Ins, Outs, "-")
     End Sub
 
-    Sub MULC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub MULC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         BinaryOp(TypeS, Ins, Outs, "*")
     End Sub
 
-    Sub DIVC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub DIVC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         BinaryOp(TypeS, Ins, Outs, "/")
     End Sub
 
-    Sub BinaryOp(TypeS As String, Ins As String, Outs As String, op As String)
+    Public Sub BinaryOp(TypeS As String, Ins As String, Outs As String, op As String)
         Dim s3 As String = SelectOutPosition(Outs)
         If Len(s3) = 0 Then
             ErrorOut(TypeS, "пустой выход")
@@ -430,23 +432,23 @@ Module Program
         WriteOut(s3 & "=" & s1 & op & s2 & ";" & "  // " & TypeS)
     End Sub
 
-    Sub EQC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub EQC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         BinaryCmp(TypeS, Ins, Outs, "==")
     End Sub
 
-    Sub LTC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub LTC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         BinaryCmp(TypeS, Ins, Outs, "<")
     End Sub
 
-    Sub LEC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub LEC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         BinaryCmp(TypeS, Ins, Outs, "<=")
     End Sub
 
-    Sub GEC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub GEC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         BinaryCmp(TypeS, Ins, Outs, ">=")
     End Sub
 
-    Sub BinaryCmp(TypeS As String, Ins As String, Outs As String, op As String)
+    Public Sub BinaryCmp(TypeS As String, Ins As String, Outs As String, op As String)
         Dim s3 As String = SelectOutPosition(Outs)
         If Len(s3) = 0 Then
             ErrorOut(TypeS, "пустой выход")
@@ -468,7 +470,7 @@ Module Program
         WriteOut(s3 & "=(" & s1 & op & s2 & " ? 1:0);" & "  // " & TypeS)
     End Sub
 
-    Sub MOVEC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub MOVEC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         If Len(Outs) = 0 Then
             ErrorOut(TypeS, "пустой выход")
             Exit Sub
@@ -482,15 +484,15 @@ Module Program
         WriteOut(s3 & "=" & s2 & ";" & "  // " & TypeS)
     End Sub
 
-    Sub ORC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub ORC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         LogicOp(TypeS, Ins, Outs, "||")
     End Sub
 
-    Sub ANDC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
+    Public Sub ANDC(TypeS As String, XYS As String, NameS As String, Ins As String, Outs As String)
         LogicOp(TypeS, Ins, Outs, "&&")
     End Sub
 
-    Sub LogicOp(TypeS As String, Ins As String, Outs As String, op As String)
+    Public Sub LogicOp(TypeS As String, Ins As String, Outs As String, op As String)
         Dim s3 As String = SelectOutPosition(Outs)
         If Len(s3) = 0 Then
             ErrorOut(TypeS, "пустой выход")

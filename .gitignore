@@ -12,4 +12,8 @@ _INVENTORY/_tmp/
 
 # Собранный раннер и тестовый вывод
 generator/runner/*.exe
+generator/runner/*.dll
+generator/tests/*.exe
+generator/tests/*.dll
+generator/tests/*.pdb
 out/

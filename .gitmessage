@@ -10,4 +10,5 @@
 # - файлы, разделы, поведение
 #
 # Проверка:
+# - generator\tests\run-tests.cmd: PASS=... FAIL=0
 # - ...
