@@ -126,6 +126,10 @@ public static class GraphExport
                 foreach (string p in outPorts)
                 {
                     string signal = emap.ContainsKey(p) ? emap[p] : "";
+                    // Если выход не переименован в колонке E, генератор пишет его
+                    // в __private["<координата>_<порт>"]. Это же имя используют
+                    // потребители, поэтому экспорт должен показывать его как сигнал.
+                    if (signal.Length == 0) signal = coord + "_" + p;
                     AddOutput(outputList, producers, id, p, signal);
                 }
             }

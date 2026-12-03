@@ -12,6 +12,8 @@
 | `runner/build.cmd` | сборка `ck201-gen.exe` |
 | `runner/run.cmd` | запуск с путями по умолчанию |
 | `tests/golden.txt` | эталон: 1363 строки, MD5 `f3cdaa…` |
+| `graph/`, `viewer/` | FB-диаграмма `GNRC` |
+| `editor/` | локальный редактор связей с записью в книгу |
 
 ## Сборка
 
@@ -57,7 +59,7 @@ generator\runner\ck201-gen.exe --gnrc generator\data\GNRC.xlsx --templates gener
 generator\tests\run-tests.cmd
 ```
 
-Уровни: `--unit` (35), `--integration` (12), `--e2e` (6 сценариев). Подробно — `docs/14_ТЕСТЫ.md`.
+Уровни: `--unit` (46), `--integration` (12), `--e2e` (6 сценариев, 15 проверок). Подробно — `docs/14_ТЕСТЫ.md`.
 
 ## Просмотрщик FB-диаграммы
 
@@ -68,10 +70,18 @@ start generator\viewer\index.html
 
 Собирает `graph.js`/`graph.json` из `GNRC.xlsx` и `ports.json`. Подробно — `generator/viewer/README.md`.
 
+Правка связей с записью в книгу:
+
+```bat
+generator\editor\serve.cmd
+```
+
+Подробно — `generator/editor/README.md`.
+
 ## Как обновлять конфигурацию
 
-1. Открыть `data/GNRC.xlsx` в Excel.
-2. Изменить лист `GNRC`.
+1. Открыть `data/GNRC.xlsx` в Excel или запустить `editor\serve.cmd` и править связи в браузере.
+2. Изменить лист `GNRC` (колонка D — входы).
 3. Сохранить и запустить `run.cmd`.
 
 Excel нужен только для редактирования; при генерации он не открывается.

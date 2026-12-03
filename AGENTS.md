@@ -21,6 +21,7 @@
 | `generator/templates/` | 26 txt-шаблонов |
 | `generator/runner/` | C#-раннер `ck201-gen.exe`, `build.cmd`, `run.cmd` |
 | `generator/graph/` | экспортёр `GNRC.xlsx` → `graph.js`/`graph.json` |
+| `generator/editor/` | локальный редактор связей: HTTP-сервер + запись колонки D через Excel |
 | `generator/viewer/` | FB-диаграмма: `index.html`, `viewer.js`, `graph.js` |
 | `generator/tests/` | `golden.txt` — эталонный вывод 1363 строки |
 | `11_Письмо_коллегам_и_план/` | служебная записка с тремя шаблонами 3a–3c |

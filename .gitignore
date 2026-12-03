@@ -18,5 +18,8 @@ generator/tests/*.dll
 generator/tests/*.pdb
 generator/graph/*.exe
 generator/graph/*.dll
+generator/editor/*.exe
+generator/editor/*.dll
+generator/data/backups/
 generator/viewer/screenshot.png
 out/

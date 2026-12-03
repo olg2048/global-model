@@ -13,6 +13,7 @@
   var scene = document.getElementById("scene");
   var bandsLayer = document.getElementById("bands");
   var edgesLayer = document.getElementById("edges");
+  var wiresLayer = document.getElementById("wires");
   var nodesLayer = document.getElementById("nodes");
   var stats = document.getElementById("stats");
   var search = document.getElementById("search");
@@ -35,13 +36,22 @@
   var incoming = {};
   var outgoing = {};
   var selected = null;
+  var selectedId = null;
+  var selectedEdge = null;
 
-  G.nodes.forEach(function (n) { nodeById[n.id] = n; });
-  G.edges.forEach(function (e) {
-    if (!incoming[e.to]) incoming[e.to] = [];
-    incoming[e.to].push(e);
-    if (!outgoing[e.from]) outgoing[e.from] = [];
-    outgoing[e.from].push(e);
+  // --- режим правки связей ---
+  var editMode = false;
+  var pending = null;          // { node, port, signal }
+  var changes = {};            // coord|port -> { coord, port, signal, inverted }
+  var history = [];            // снимки для отмены
+  var originalInputs = {};     // coord|port -> исходное значение
+  var isHttp = location.protocol === "http:" || location.protocol === "https:";
+
+  G.nodes.forEach(function (n) {
+    nodeById[n.id] = n;
+    (n.inputs || []).forEach(function (p) {
+      originalInputs[n.coord + "|" + p.port] = { signal: p.signal || "", inverted: !!p.inverted };
+    });
   });
 
   function esc(s) {
@@ -171,64 +181,341 @@
     (n.outputs || []).forEach(function (p, i) { n._outPin[p.port] = { x: n._x + n._w, y: n._y + pt + i * 16 + 8 }; });
   });
 
-  // ---------- edges ----------
-  G.edges.forEach(function (e) {
+  // ---------- связи ----------
+  function isLiteralSignal(s) { return /^[0-9-]/.test(s); }
+  function hasOperator(s) { return /[=><#]/.test(s); }
+  function edgeKey(e) {
+    return e.from + "|" + e.fromPort + "|" + e.to + "|" + e.toPort + "|" + e.signal;
+  }
+
+  function rebuildEdges() {
+    var producers = {};
+    G.nodes.forEach(function (n) {
+      (n.outputs || []).forEach(function (o) {
+        if (!o.signal) return;
+        if (!producers[o.signal]) producers[o.signal] = [];
+        producers[o.signal].push({ node: n.id, port: o.port });
+      });
+    });
+
+    G.edges = [];
+    incoming = {};
+    outgoing = {};
+    var externals = {};
+    var multiple = 0;
+    Object.keys(producers).forEach(function (s) { if (producers[s].length > 1) multiple++; });
+
+    G.nodes.forEach(function (n) {
+      (n.inputs || []).forEach(function (p) {
+        var signal = p.signal || "";
+        if (signal.length === 0) { p.kind = "empty"; return; }
+        if (isLiteralSignal(signal)) { p.kind = "constant"; return; }
+        if (hasOperator(signal)) { p.kind = "expression"; return; }
+
+        var list = producers[signal];
+        if (list && list.length) {
+          p.kind = list.length > 1 ? "multiple" : "edge";
+          list.forEach(function (prod) {
+            var e = {
+              from: prod.node, fromPort: prod.port,
+              to: n.id, toPort: p.port,
+              signal: signal, inverted: !!p.inverted,
+              multiple: list.length > 1
+            };
+            G.edges.push(e);
+            if (!incoming[e.to]) incoming[e.to] = [];
+            incoming[e.to].push(e);
+            if (!outgoing[e.from]) outgoing[e.from] = [];
+            outgoing[e.from].push(e);
+          });
+        } else {
+          p.kind = "external";
+          externals[signal] = 1;
+        }
+      });
+    });
+    G.stats.edges = G.edges.length;
+    G.stats.externals = Object.keys(externals).length;
+    G.stats.multipleDrivers = multiple;
+  }
+
+  function renderEdges() {
+    edgesLayer.innerHTML = "";
+    G.edges.forEach(function (e) {
+      var a = nodeById[e.from], b = nodeById[e.to];
+      if (!a || !b) return;
+      var p1 = a._outPin && a._outPin[e.fromPort];
+      var p2 = b._inPin && b._inPin[e.toPort];
+      if (!p1 || !p2) return;
+      var d = "M " + p1.x + " " + p1.y + " C " + (p1.x + 70) + " " + p1.y + ", " +
+              (p2.x - 70) + " " + p2.y + ", " + p2.x + " " + p2.y;
+      var cls = "edge" + (e.multiple ? " multiple" : "") + (e.inverted ? " inverted" : "");
+      if (selectedEdge && edgeKey(selectedEdge) === edgeKey(e)) cls += " selected";
+      var path = el("path", { d: d, "class": cls });
+      path.appendChild(el("title", null, (e.signal || "") + (e.inverted ? " (инверсия)" : "")));
+      path.__from = e.from;
+      path.__to = e.to;
+      path.__edge = e;
+      path.addEventListener("click", function (ev) {
+        if (!editMode) return;
+        ev.stopPropagation();
+        selectEdge(e);
+      });
+      edgesLayer.appendChild(path);
+    });
+  }
+
+  function selectEdge(e) {
+    selectedEdge = e;
+    selectedId = null;
+    if (selected) { selected.classList.remove("selected"); selected = null; }
+    renderEdges();
+    showEdgeDetails(e);
+  }
+
+  function showEdgeDetails(e) {
     var a = nodeById[e.from], b = nodeById[e.to];
     if (!a || !b) return;
-    var p1 = a._outPin && a._outPin[e.fromPort];
-    var p2 = b._inPin && b._inPin[e.toPort];
-    if (!p1 || !p2) return;
-    var d = "M " + p1.x + " " + p1.y + " C " + (p1.x + 70) + " " + p1.y + ", " +
-            (p2.x - 70) + " " + p2.y + ", " + p2.x + " " + p2.y;
-    var cls = "edge" + (e.multiple ? " multiple" : "") + (e.inverted ? " inverted" : "");
-    var path = el("path", { d: d, "class": cls });
-    path.appendChild(el("title", null, (e.signal || "") + (e.inverted ? " (инверсия)" : "")));
-    path.__from = e.from;
-    path.__to = e.to;
-    edgesLayer.appendChild(path);
-  });
+    var html = "<h2>Связь <span class='mono'>" + esc(e.signal) + "</span></h2>";
+    html += "<div class='sub'>" + esc(a.coord) + " : " + esc(e.fromPort) +
+            " → " + esc(b.coord) + " : " + esc(e.toPort) +
+            (e.inverted ? " · инверсия" : "") + "</div>";
+    html += "<p>Вход блока <b>" + esc(b.coord) + "</b>, порт <b>" + esc(e.toPort) + "</b>.</p>";
+    html += "<button id='unlink-edge'>Удалить связь</button>";
+    details.innerHTML = html;
+    var btn = document.getElementById("unlink-edge");
+    if (btn) btn.addEventListener("click", function () { disconnectInput(b, e.toPort); });
+  }
 
-  // ---------- nodes ----------
-  G.nodes.forEach(function (n) {
-    var g = el("g", { "class": "node", transform: "translate(" + n._x + "," + n._y + ")", "data-id": n.id });
-    g.appendChild(el("rect", { x: 0, y: 0, width: n._w, height: n._h, rx: 4, "class": "box" }));
-    g.appendChild(el("rect", { x: 0, y: 0, width: n._w, height: 34, rx: 4, "class": headerClass(n) }));
-    g.appendChild(el("text", { x: 8, y: 14, "class": "type" }, truncate(n.type, 20)));
-    g.appendChild(el("text", { x: n._w - 8, y: 14, "class": "coord", "text-anchor": "end" }, n.coord || ""));
-    if (n.name) g.appendChild(el("text", { x: 8, y: 27, "class": "name" }, truncate(n.name, 34)));
+  // ---------- узлы ----------
+  function pinKindClass(kind) {
+    return kind === "external" ? "ext" : kind === "constant" ? "const" :
+           kind === "expression" ? "expr" : kind === "multiple" ? "multi" : "in";
+  }
 
-    metaLines(n).forEach(function (line, i) {
-      g.appendChild(el("text", { x: 8, y: 46 + i * 13, "class": "meta" }, truncate(line, 44)));
+  function addPin(g, n, p, dir, cy) {
+    var x = dir === "out" ? n._w : 0;
+    var kind = p.kind || (p.signal ? "unresolved" : "empty");
+    var cls = dir === "out" ? "out" : pinKindClass(kind);
+    g.appendChild(el("circle", { cx: x, cy: cy, r: 3, "class": "pin " + cls }));
+    var hit = el("circle", {
+      cx: x, cy: cy, r: 10, "class": "pin-hit",
+      "data-node": n.id, "data-port": p.port, "data-dir": dir
     });
-
-    var pt = pinTop(n);
-    (n.inputs || []).forEach(function (p, i) {
-      var cy = pt + i * 16 + 8;
-      var kind = p.kind || (p.signal ? "unresolved" : "empty");
-      var pinCls = kind === "external" ? "ext" : kind === "constant" ? "const" :
-                   kind === "expression" ? "expr" : kind === "multiple" ? "multi" : "in";
-      g.appendChild(el("circle", { cx: 0, cy: cy, r: 3, "class": "pin " + pinCls }));
-      g.appendChild(el("text", { x: 8, y: cy + 3, "class": "port", fill: "var(--in)" }, truncate(p.port, 12)));
-      g.appendChild(el("text", { x: 48, y: cy + 3, "class": "sig" }, truncate(p.signal || "—", 25)));
-      g.appendChild(el("title", null, p.port + " ← " + (p.signal || "—") + " [" + kind + "]"));
-    });
-
-    (n.outputs || []).forEach(function (p, i) {
-      var cy = pt + i * 16 + 8;
-      g.appendChild(el("circle", { cx: n._w, cy: cy, r: 3, "class": "pin out" }));
-      g.appendChild(el("text", { x: n._w - 8, y: cy + 3, "class": "port", fill: "var(--out)", "text-anchor": "end" }, truncate(p.port, 12)));
-      g.appendChild(el("text", { x: n._w - 48, y: cy + 3, "class": "sig", "text-anchor": "end" }, truncate(p.signal || "—", 25)));
-      g.appendChild(el("title", null, p.port + " → " + (p.signal || "—")));
-    });
-
-    g.addEventListener("click", function (ev) {
+    hit.__node = n;
+    hit.__port = p.port;
+    hit.__dir = dir;
+    hit.addEventListener("click", function (ev) {
+      if (!editMode) return;
       ev.stopPropagation();
-      if (moved) return;
-      select(n, g);
+      if (dir === "out") startWire(n, p);
+      else finishWire(n, p);
     });
-    nodeEls[n.id] = g;
-    nodesLayer.appendChild(g);
-  });
+    g.appendChild(hit);
+  }
+
+  function renderNodes() {
+    nodesLayer.innerHTML = "";
+    nodeEls = {};
+    G.nodes.forEach(function (n) {
+      var g = el("g", { "class": "node", transform: "translate(" + n._x + "," + n._y + ")", "data-id": n.id });
+      if (n.id === selectedId) g.classList.add("selected");
+      g.appendChild(el("rect", { x: 0, y: 0, width: n._w, height: n._h, rx: 4, "class": "box" }));
+      g.appendChild(el("rect", { x: 0, y: 0, width: n._w, height: 34, rx: 4, "class": headerClass(n) }));
+      g.appendChild(el("text", { x: 8, y: 14, "class": "type" }, truncate(n.type, 20)));
+      g.appendChild(el("text", { x: n._w - 8, y: 14, "class": "coord", "text-anchor": "end" }, n.coord || ""));
+      if (n.name) g.appendChild(el("text", { x: 8, y: 27, "class": "name" }, truncate(n.name, 34)));
+
+      metaLines(n).forEach(function (line, i) {
+        g.appendChild(el("text", { x: 8, y: 46 + i * 13, "class": "meta" }, truncate(line, 44)));
+      });
+
+      var pt = pinTop(n);
+      (n.inputs || []).forEach(function (p, i) {
+        var cy = pt + i * 16 + 8;
+        var kind = p.kind || (p.signal ? "unresolved" : "empty");
+        addPin(g, n, p, "in", cy);
+        g.appendChild(el("text", { x: 8, y: cy + 3, "class": "port", fill: "var(--in)" }, truncate(p.port, 12)));
+        g.appendChild(el("text", { x: 48, y: cy + 3, "class": "sig" }, truncate(p.signal || "—", 25)));
+        g.appendChild(el("title", null, p.port + " ← " + (p.signal || "—") + " [" + kind + "]"));
+      });
+
+      (n.outputs || []).forEach(function (p, i) {
+        var cy = pt + i * 16 + 8;
+        addPin(g, n, p, "out", cy);
+        g.appendChild(el("text", { x: n._w - 8, y: cy + 3, "class": "port", fill: "var(--out)", "text-anchor": "end" }, truncate(p.port, 12)));
+        g.appendChild(el("text", { x: n._w - 48, y: cy + 3, "class": "sig", "text-anchor": "end" }, truncate(p.signal || "—", 25)));
+        g.appendChild(el("title", null, p.port + " → " + (p.signal || "—")));
+      });
+
+      g.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (moved) return;
+        select(n, g);
+      });
+      nodeEls[n.id] = g;
+      nodesLayer.appendChild(g);
+    });
+  }
+
+  // ---------- действия редактора ----------
+  function outputSignal(n, port) {
+    var o = (n.outputs || []).filter(function (x) { return x.port === port; })[0];
+    if (!o) return "";
+    if (o.signal) return o.signal;
+    return BUILTINS[n.type] ? n.coord : n.coord + "_" + port;
+  }
+
+  function startWire(n, p) {
+    var signal = outputSignal(n, p.port);
+    if (!signal) return;
+    pending = { node: n, port: p.port, signal: signal };
+    svg.classList.add("wiring");
+    updatePendingPath(null);
+  }
+
+  function cancelWire() {
+    pending = null;
+    svg.classList.remove("wiring");
+    wiresLayer.innerHTML = "";
+  }
+
+  function toWorld(evt) {
+    var r = svg.getBoundingClientRect();
+    return { x: (evt.clientX - r.left - tx) / scale, y: (evt.clientY - r.top - ty) / scale };
+  }
+
+  function updatePendingPath(pt) {
+    wiresLayer.innerHTML = "";
+    if (!pending) return;
+    var src = pending.node._outPin && pending.node._outPin[pending.port];
+    if (!src) return;
+    var end = pt || src;
+    var d = "M " + src.x + " " + src.y + " C " + (src.x + 70) + " " + src.y + ", " +
+            (end.x - 70) + " " + end.y + ", " + end.x + " " + end.y;
+    wiresLayer.appendChild(el("path", { d: d, "class": "wire-pending" }));
+  }
+
+  function finishWire(n, p) {
+    if (!pending) return;
+    if (pending.node === n) { cancelWire(); return; }
+    var inp = (n.inputs || []).filter(function (x) { return x.port === p.port; })[0];
+    if (!inp) { cancelWire(); return; }
+
+    pushHistory(n, p.port);
+    inp.signal = pending.signal;
+    inp.inverted = false;
+    markChange(n, p.port);
+    cancelWire();
+    renderAll();
+    select(n, nodeEls[n.id]);
+  }
+
+  function disconnectInput(n, port) {
+    var inp = (n.inputs || []).filter(function (x) { return x.port === port; })[0];
+    if (!inp) return;
+    pushHistory(n, port);
+    // У встроенного блока пустой вход — ошибка генератора, поэтому ставим 0.
+    inp.signal = BUILTINS[n.type] ? "0" : "";
+    inp.inverted = false;
+    markChange(n, port);
+    renderAll();
+    select(n, nodeEls[n.id]);
+  }
+
+  function pushHistory(n, port) {
+    var inp = (n.inputs || []).filter(function (x) { return x.port === port; })[0];
+    if (!inp) return;
+    history.push({
+      nodeId: n.id, coord: n.coord, port: port,
+      before: { signal: inp.signal || "", inverted: !!inp.inverted }
+    });
+  }
+
+  function markChange(n, port) {
+    var inp = (n.inputs || []).filter(function (x) { return x.port === port; })[0];
+    if (!inp) return;
+    var key = n.coord + "|" + port;
+    var orig = originalInputs[key] || { signal: "", inverted: false };
+    if ((inp.signal || "") === orig.signal && !!inp.inverted === !!orig.inverted) delete changes[key];
+    else changes[key] = { coord: n.coord, port: port, signal: inp.signal || "", inverted: !!inp.inverted };
+    updateDirty();
+  }
+
+  function undo() {
+    var h = history.pop();
+    if (!h) return;
+    var n = nodeById[h.nodeId];
+    var inp = n && (n.inputs || []).filter(function (x) { return x.port === h.port; })[0];
+    if (!n || !inp) return;
+    inp.signal = h.before.signal;
+    inp.inverted = h.before.inverted;
+    markChange(n, h.port);
+    renderAll();
+    if (nodeEls[n.id]) select(n, nodeEls[n.id]);
+  }
+
+  function updateDirty() {
+    var count = Object.keys(changes).length;
+    var save = document.getElementById("save");
+    var undoBtn = document.getElementById("undo");
+    save.disabled = count === 0;
+    undoBtn.disabled = history.length === 0;
+    save.textContent = count ? "Сохранить (" + count + ")" : "Сохранить";
+  }
+
+  function renderAll() {
+    rebuildEdges();
+    renderEdges();
+    renderNodes();
+    applyFilter();
+    updateStats();
+  }
+
+  function updateStats() {
+    stats.textContent = G.stats.nodes + " блоков · " + G.stats.edges + " связей · " +
+      G.stats.externals + " внешних · " + G.stats.multipleDrivers + " мультидрайверов";
+  }
+
+  // ---------- сохранение ----------
+  function saveChanges() {
+    var list = Object.keys(changes).map(function (k) { return changes[k]; });
+    if (list.length === 0) return;
+
+    if (!isHttp) {
+      var blob = new Blob([JSON.stringify({ changes: list }, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "gnrc-changes.json";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      details.innerHTML = "<div class='empty'>Изменения скачаны в <code>gnrc-changes.json</code>. " +
+        "Для записи в GNRC запустите <code>generator\\editor\\serve.cmd</code> и откройте " +
+        "<code>http://127.0.0.1:8765/</code>.</div>";
+      return;
+    }
+
+    var save = document.getElementById("save");
+    save.disabled = true;
+    save.textContent = "Сохранение…";
+    fetch("/api/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ changes: list })
+    }).then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+      .then(function (res) {
+        if (!res.body.ok) throw new Error(res.body.error || ("HTTP " + res.status));
+        window.location.reload();
+      })
+      .catch(function (err) {
+        updateDirty();
+        details.innerHTML = "<div class='empty'>Не удалось сохранить: " + esc(err.message) + "</div>";
+      });
+  }
+
+  rebuildEdges();
+  renderEdges();
+  renderNodes();
 
   // ---------- details ----------
   function pill(kind) {
@@ -238,6 +525,8 @@
   function select(n, g) {
     if (selected) selected.classList.remove("selected");
     selected = g;
+    selectedId = n.id;
+    selectedEdge = null;
     g.classList.add("selected");
     var inEdges = incoming[n.id] || [];
     var outEdges = outgoing[n.id] || [];
@@ -252,9 +541,15 @@
                         .map(function (e) { return e.from; }).join(", ");
       var kind = p.kind || (p.signal ? "unresolved" : "empty");
       html += "<tr><td class='mono'>" + esc(p.port) + "</td><td class='mono'>" + esc(p.signal || "—") +
-              "</td><td>" + pill(kind) + "</td><td class='mono'>" + esc(from || "—") + "</td></tr>";
+              "</td><td>" + pill(kind) +
+              (editMode ? " <button class='unlink' data-port='" + esc(p.port) + "' title='Отключить вход'>×</button>" : "") +
+              "</td><td class='mono'>" + esc(from || "—") + "</td></tr>";
     });
     html += "</table>";
+    if (editMode) {
+      html += "<div class='edit-hint'>Правка: потяните от выхода <b>→</b> к входу. " +
+              "Клик по связи — удалить.</div>";
+    }
 
     html += "<h3>Выходы</h3><table><tr><th>порт</th><th>сигнал</th><th>потребители</th></tr>";
     (n.outputs || []).forEach(function (p) {
@@ -280,6 +575,12 @@
       html += "</table>";
     }
     details.innerHTML = html;
+    Array.prototype.forEach.call(details.querySelectorAll(".unlink"), function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        disconnectInput(n, btn.getAttribute("data-port"));
+      });
+    });
   }
 
   // ---------- filter ----------
@@ -339,6 +640,7 @@
     svg.classList.add("dragging");
   });
   window.addEventListener("mousemove", function (e) {
+    if (pending) updatePendingPath(toWorld(e));
     if (!drag) return;
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
@@ -355,7 +657,23 @@
     var rect = svg.getBoundingClientRect();
     zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - rect.left, e.clientY - rect.top);
   }, { passive: false });
-  svg.addEventListener("click", function () { if (!moved) { /* keep selection */ } });
+  svg.addEventListener("click", function () { if (!moved && pending) cancelWire(); });
+
+  function setEditMode(on) {
+    editMode = on;
+    document.body.classList.toggle("editing", on);
+    document.getElementById("edit").textContent = on ? "Выход из правки" : "Правка";
+    cancelWire();
+    if (selectedId && nodeEls[selectedId]) select(nodeById[selectedId], nodeEls[selectedId]);
+    else if (selectedEdge) renderEdges();
+    updateDirty();
+  }
+
+  document.getElementById("edit").addEventListener("click", function () {
+    setEditMode(!editMode);
+  });
+  document.getElementById("save").addEventListener("click", saveChanges);
+  document.getElementById("undo").addEventListener("click", undo);
 
   document.getElementById("fit").addEventListener("click", fit);
   document.getElementById("zoom-in").addEventListener("click", function () {
@@ -373,7 +691,15 @@
   document.getElementById("help").addEventListener("click", openHelp);
   document.getElementById("help-close").addEventListener("click", closeHelp);
   helpModal.addEventListener("click", function (e) { if (e.target === helpModal) closeHelp(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeHelp(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeHelp(); cancelWire(); }
+    if ((e.key === "Delete" || e.key === "Backspace") && editMode && !pending) {
+      if (selectedEdge) {
+        var to = nodeById[selectedEdge.to];
+        if (to) { e.preventDefault(); disconnectInput(to, selectedEdge.toPort); }
+      }
+    }
+  });
   if (new URLSearchParams(window.location.search).get("help") === "1") openHelp();
 
   // ---------- init ----------

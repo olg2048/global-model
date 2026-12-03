@@ -121,6 +121,40 @@ main { flex: 1 1 auto; display: flex; min-height: 0; }
   letter-spacing: .03em;
 }
 
+/* ---------- режим правки ---------- */
+body.editing #canvas { cursor: crosshair; }
+body.editing .node { cursor: default; }
+.pin-hit { fill: transparent; }
+body.editing .pin-hit { cursor: crosshair; }
+body.editing .pin-hit:hover { fill: rgba(37, 99, 235, .18); }
+.wire-pending {
+  fill: none;
+  stroke: var(--in);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+.edge.selected { stroke: var(--multi); stroke-width: 3; }
+.unlink {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--multi);
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+  padding: 0 5px;
+}
+.unlink:hover { background: #fdeceb; }
+.edit-hint {
+  margin-top: 10px;
+  padding: 8px;
+  border-left: 3px solid var(--in);
+  background: #f2f6fb;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .node { cursor: pointer; }
 .node .box { fill: #fff; stroke: #9fb0c7; stroke-width: 1; }
 .node .hdr { fill: var(--header); }

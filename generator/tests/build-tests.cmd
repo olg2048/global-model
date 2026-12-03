@@ -14,6 +14,8 @@ if errorlevel 1 exit /b 1
   "%~dp0Unit\UnitPositions.cs" ^
   "%~dp0Unit\UnitParams.cs" ^
   "%~dp0Unit\UnitBuiltins.cs" ^
+  "%~dp0..\editor\GnrcInputs.cs" ^
+  "%~dp0Unit\UnitEditor.cs" ^
   "%~dp0Integration\IntegrationCmain.cs" ^
   "%~dp0E2E\E2ECli.cs"
 if errorlevel 1 exit /b 1

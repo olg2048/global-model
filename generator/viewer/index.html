@@ -15,6 +15,9 @@
     <div class="controls">
       <input id="search" type="search" placeholder="Поиск: координата, тип, имя, сигнал">
       <select id="sheet"><option value="">Все листы</option></select>
+      <button id="edit" title="Режим правки связей">Правка</button>
+      <button id="save" title="Сохранить связи в GNRC" disabled>Сохранить</button>
+      <button id="undo" title="Отменить последнее изменение" disabled>Отменить</button>
       <button id="fit" title="Вписать">Вписать</button>
       <button id="zoom-in" title="Приблизить">+</button>
       <button id="zoom-out" title="Отдалить">−</button>
@@ -27,6 +30,7 @@
       <g id="scene">
         <g id="bands"></g>
         <g id="edges"></g>
+        <g id="wires"></g>
         <g id="nodes"></g>
       </g>
     </svg>
@@ -48,7 +52,7 @@
     <div class="modal-card">
       <button class="modal-close" id="help-close" title="Закрыть">×</button>
       <h2>Как пользоваться просмотрщиком</h2>
-      <p>Диаграмма показывает блоки <code>GNRC</code>, их входы, выходы, параметры и состояние. Это режим просмотра — ничего не редактируется.</p>
+      <p>Диаграмма показывает блоки <code>GNRC</code>, их входы, выходы, параметры и состояние. Просмотр работает без сервера; правка связей с записью в книгу — через <code>generator\editor\serve.cmd</code>.</p>
 
       <h3>Поиск и фильтр</h3>
       <ul>
@@ -71,6 +75,15 @@
         <li><b>Красный</b> — несколько драйверов одного сигнала.</li>
         <li><b>Серый</b> — константа, <b>фиолетовый</b> — выражение/сравнение.</li>
         <li>Пунктирная связь — инверсия <code>@</code>.</li>
+      </ul>
+
+      <h3>Правка связей</h3>
+      <ul>
+        <li>Запустите <code>generator\editor\serve.cmd</code> и откройте <code>http://127.0.0.1:8765/</code>.</li>
+        <li>Нажмите «Правка», затем выход блока и вход другого блока.</li>
+        <li>Крестик у входа или «Удалить связь» отключает вход.</li>
+        <li>«Отменить» откатывает последнее изменение.</li>
+        <li>«Сохранить» создаёт резервную копию и пишет колонку D в <code>GNRC.xlsx</code>.</li>
       </ul>
 
       <h3>Карточка блока</h3>
