@@ -16,10 +16,8 @@ generator/runner/*.dll
 generator/tests/*.exe
 generator/tests/*.dll
 generator/tests/*.pdb
-generator/graph/*.exe
-generator/graph/*.dll
-generator/editor/*.exe
-generator/editor/*.dll
+generator/studio/*.exe
+generator/studio/*.dll
+generator/studio/*.pdb
 generator/data/backups/
-generator/viewer/screenshot.png
 out/

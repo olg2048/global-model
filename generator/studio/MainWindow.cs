@@ -1,0 +1,786 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace GnrcStudio
+{
+    public class MainWindow : Window
+    {
+        class InputChange
+        {
+            public string Coord = "";
+            public string Port = "";
+            public string Before = "";
+            public string After = "";
+        }
+
+        class InputTag
+        {
+            public string Coord = "";
+            public string Port = "";
+            public InputTag(string coord, string port) { Coord = coord; Port = port; }
+        }
+
+        readonly string root;
+        readonly string backupsDir;
+        readonly string templatesDir;
+        readonly string defaultOutput;
+
+        string gnrcPath = "";
+        string portsPath = "";
+        GnrcDocument doc;
+        DiagramView diagram;
+        StackPanel inspector;
+        TextBlock statusText;
+        TextBlock statsText;
+        TextBox searchBox;
+        MenuItem undoMenu;
+        MenuItem redoMenu;
+
+        readonly Stack<InputChange> undoStack = new Stack<InputChange>();
+        readonly Stack<InputChange> redoStack = new Stack<InputChange>();
+
+        GnrcNode selectedNode;
+        string selectedPort = "";
+        GnrcEdge selectedEdge;
+        bool rebuildingInspector;
+
+        public MainWindow(string[] args)
+        {
+            root = FindRoot();
+            backupsDir = Path.Combine(root, @"generator\data\backups");
+            templatesDir = Path.Combine(root, @"generator\templates");
+            defaultOutput = Path.Combine(root, @"out\Программа С для АСУСИМ.txt");
+
+            Title = "ЦК201 — GNRC Studio";
+            Width = 1400;
+            Height = 850;
+            MinWidth = 1000;
+            MinHeight = 600;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            WindowState = WindowState.Maximized;
+            FontFamily = new FontFamily("Segoe UI");
+            FontSize = 12;
+            Background = new SolidColorBrush(Color.FromRgb(0xF4, 0xF6, 0xF8));
+
+            BuildUi();
+            Loaded += delegate
+            {
+                string initial = Path.Combine(root, @"generator\data\GNRC.xlsx");
+                string select = "";
+                for (int i = 0; i < args.Length; i++)
+                {
+                    if (args[i] == "--gnrc" && i + 1 < args.Length) initial = args[i + 1];
+                    if (args[i] == "--select" && i + 1 < args.Length) select = args[i + 1];
+                }
+                LoadDocument(initial);
+                if (select.Length > 0) diagram.SelectCoord(select, "");
+            };
+            Closing += OnClosing;
+        }
+
+        static string FindRoot()
+        {
+            string dir = AppDomain.CurrentDomain.BaseDirectory;
+            for (int i = 0; i < 6; i++)
+            {
+                if (File.Exists(Path.Combine(dir, @"generator\data\ports.json"))) return dir;
+                DirectoryInfo parent = Directory.GetParent(dir);
+                if (parent == null) break;
+                dir = parent.FullName;
+            }
+            return Directory.GetCurrentDirectory();
+        }
+
+        void BuildUi()
+        {
+            DockPanel rootPanel = new DockPanel();
+            Content = rootPanel;
+
+            Menu menu = new Menu();
+            MenuItem file = new MenuItem();
+            file.Header = "_Файл";
+            AddItem(file, "Открыть…", "Ctrl+O", delegate { OpenFile(); });
+            AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
+            AddItem(file, "Экспорт в C#", "Ctrl+E", delegate { ExportDefault(); });
+            AddItem(file, "Экспорт в C#…", "", delegate { ExportAs(); });
+            file.Items.Add(new Separator());
+            AddItem(file, "Выход", "", delegate { Close(); });
+            menu.Items.Add(file);
+
+            MenuItem edit = new MenuItem();
+            edit.Header = "_Правка";
+            undoMenu = AddItem(edit, "Отменить", "Ctrl+Z", delegate { Undo(); });
+            redoMenu = AddItem(edit, "Повторить", "Ctrl+Y", delegate { Redo(); });
+            edit.Items.Add(new Separator());
+            AddItem(edit, "Найти", "Ctrl+F", delegate { searchBox.Focus(); searchBox.SelectAll(); });
+            menu.Items.Add(edit);
+
+            MenuItem view = new MenuItem();
+            view.Header = "_Вид";
+            AddItem(view, "Вписать", "", delegate { diagram.Fit(); });
+            AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
+            AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
+            menu.Items.Add(view);
+
+            MenuItem help = new MenuItem();
+            help.Header = "_Справка";
+            AddItem(help, "Как работать", "F1", delegate { ShowHelp(); });
+            menu.Items.Add(help);
+
+            DockPanel.SetDock(menu, Dock.Top);
+            rootPanel.Children.Add(menu);
+
+            Border toolbar = new Border();
+            toolbar.Background = Brushes.White;
+            toolbar.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD7, 0xDE, 0xE6));
+            toolbar.BorderThickness = new Thickness(0, 0, 0, 1);
+            toolbar.Padding = new Thickness(8, 6, 8, 6);
+            StackPanel tools = new StackPanel();
+            tools.Orientation = Orientation.Horizontal;
+            toolbar.Child = tools;
+
+            tools.Children.Add(MakeButton("Открыть", delegate { OpenFile(); }, "Открыть GNRC.xlsx"));
+            tools.Children.Add(MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx"));
+            tools.Children.Add(MakeButton("Экспорт", delegate { ExportDefault(); }, "Собрать программу C# для АСУСИМ"));
+            tools.Children.Add(Separator());
+            tools.Children.Add(MakeButton("Вписать", delegate { diagram.Fit(); }, "Показать всю схему"));
+            tools.Children.Add(MakeButton("−", delegate { diagram.ZoomOut(); }, "Отдалить"));
+            tools.Children.Add(MakeButton("+", delegate { diagram.ZoomIn(); }, "Приблизить"));
+            tools.Children.Add(Separator());
+
+            TextBlock searchLabel = new TextBlock();
+            searchLabel.Text = "Поиск:";
+            searchLabel.VerticalAlignment = VerticalAlignment.Center;
+            searchLabel.Margin = new Thickness(4, 0, 6, 0);
+            searchLabel.Foreground = new SolidColorBrush(Color.FromRgb(0x45, 0x5A, 0x64));
+            tools.Children.Add(searchLabel);
+
+            searchBox = new TextBox();
+            searchBox.Width = 210;
+            searchBox.Height = 28;
+            searchBox.VerticalContentAlignment = VerticalAlignment.Center;
+            searchBox.ToolTip = "Координата, тип, имя блока или сигнал. Enter — следующий.";
+            searchBox.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.Key == Key.Enter)
+                {
+                    if (!diagram.FindNext(searchBox.Text)) SetStatus("Не найдено: " + searchBox.Text);
+                    e.Handled = true;
+                }
+            };
+            tools.Children.Add(searchBox);
+            tools.Children.Add(MakeButton("Найти", delegate { if (!diagram.FindNext(searchBox.Text)) SetStatus("Не найдено: " + searchBox.Text); }, "Найти"));
+
+            DockPanel.SetDock(toolbar, Dock.Top);
+            rootPanel.Children.Add(toolbar);
+
+            Border statusBar = new Border();
+            statusBar.Background = Brushes.White;
+            statusBar.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD7, 0xDE, 0xE6));
+            statusBar.BorderThickness = new Thickness(0, 1, 0, 0);
+            statusBar.Padding = new Thickness(8, 4, 8, 4);
+            DockPanel statusPanel = new DockPanel();
+            statusText = new TextBlock();
+            statusText.Foreground = new SolidColorBrush(Color.FromRgb(0x45, 0x5A, 0x64));
+            statusText.VerticalAlignment = VerticalAlignment.Center;
+            statsText = new TextBlock();
+            statsText.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+            statsText.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(statsText, Dock.Right);
+            statusPanel.Children.Add(statsText);
+            statusPanel.Children.Add(statusText);
+            statusBar.Child = statusPanel;
+            DockPanel.SetDock(statusBar, Dock.Bottom);
+            rootPanel.Children.Add(statusBar);
+
+            Grid grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(370) });
+            diagram = new DiagramView();
+            diagram.SelectionChanged += OnSelectionChanged;
+            diagram.EdgePicked += OnEdgeSelected;
+            diagram.InputChanged += ApplyInput;
+            diagram.StatusChanged += delegate(string text) { if (text.Length > 0) SetStatus(text); };
+            Grid.SetColumn(diagram, 0);
+            grid.Children.Add(diagram);
+
+            Border right = new Border();
+            right.Background = Brushes.White;
+            right.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD7, 0xDE, 0xE6));
+            right.BorderThickness = new Thickness(1, 0, 0, 0);
+            DockPanel rightPanel = new DockPanel();
+            TextBlock rightHeader = new TextBlock();
+            rightHeader.Text = "Свойства";
+            rightHeader.FontSize = 14;
+            rightHeader.FontWeight = FontWeights.SemiBold;
+            rightHeader.Margin = new Thickness(12, 10, 12, 8);
+            DockPanel.SetDock(rightHeader, Dock.Top);
+            rightPanel.Children.Add(rightHeader);
+            ScrollViewer scroll = new ScrollViewer();
+            scroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            inspector = new StackPanel();
+            inspector.Margin = new Thickness(12, 0, 12, 12);
+            scroll.Content = inspector;
+            rightPanel.Children.Add(scroll);
+            right.Child = rightPanel;
+            Grid.SetColumn(right, 1);
+            grid.Children.Add(right);
+            rootPanel.Children.Add(grid);
+
+            PreviewKeyDown += OnPreviewKeyDown;
+            RenderInspector();
+            UpdateStats();
+        }
+
+        static Button MakeButton(string text, RoutedEventHandler click, string tip)
+        {
+            Button b = new Button();
+            b.Content = text;
+            b.MinWidth = 78;
+            b.Height = 28;
+            b.Padding = new Thickness(10, 0, 10, 0);
+            b.Margin = new Thickness(0, 0, 6, 0);
+            b.ToolTip = tip;
+            b.Click += click;
+            return b;
+        }
+
+        static Border Separator()
+        {
+            Border b = new Border();
+            b.Width = 1;
+            b.Margin = new Thickness(6, 2, 10, 2);
+            b.Background = new SolidColorBrush(Color.FromRgb(0xD7, 0xDE, 0xE6));
+            return b;
+        }
+
+        static MenuItem AddItem(MenuItem parent, string header, string gesture, RoutedEventHandler click)
+        {
+            MenuItem item = new MenuItem();
+            item.Header = header;
+            item.InputGestureText = gesture;
+            item.Click += click;
+            parent.Items.Add(item);
+            return item;
+        }
+
+        void OnPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+            if (ctrl && e.Key == Key.O) { OpenFile(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.S) { SaveDocument(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.E) { ExportDefault(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.F) { searchBox.Focus(); searchBox.SelectAll(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Z && !(Keyboard.FocusedElement is TextBox)) { Undo(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Y && !(Keyboard.FocusedElement is TextBox)) { Redo(); e.Handled = true; }
+            else if (e.Key == Key.F1) { ShowHelp(); e.Handled = true; }
+        }
+
+        void LoadDocument(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            {
+                SetStatus("Не найден GNRC: " + path);
+                RenderInspector();
+                return;
+            }
+            try
+            {
+                string ports = Path.Combine(root, @"generator\data\ports.json");
+                string nearby = Path.Combine(Path.GetDirectoryName(path), "ports.json");
+                if (File.Exists(nearby)) ports = nearby;
+                GnrcDocument loaded = GnrcDocument.Load(path, ports);
+                doc = loaded;
+                gnrcPath = path;
+                portsPath = ports;
+                undoStack.Clear();
+                redoStack.Clear();
+                selectedNode = null;
+                selectedPort = "";
+                selectedEdge = null;
+                diagram.SetDocument(doc, true);
+                searchBox.Text = "";
+                RenderInspector();
+                UpdateTitle();
+                UpdateStats();
+                SetStatus("Открыт " + Path.GetFileName(path) + " · блоков " + doc.Nodes.Count);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Не удалось открыть GNRC", MessageBoxButton.OK, MessageBoxImage.Error);
+                SetStatus("Ошибка открытия: " + ex.Message);
+            }
+        }
+
+        void OpenFile()
+        {
+            if (!ConfirmSave()) return;
+            OpenFileDialog dlg = new OpenFileDialog();
+            dlg.Filter = "Книга Excel (*.xlsx)|*.xlsx|Все файлы (*.*)|*.*";
+            dlg.FileName = gnrcPath;
+            if (dlg.ShowDialog(this) == true) LoadDocument(dlg.FileName);
+        }
+
+        bool SaveDocument()
+        {
+            if (doc == null) return false;
+            if (!doc.HasChanges)
+            {
+                SetStatus("Изменений нет");
+                return true;
+            }
+            try
+            {
+                SaveResult result = doc.SaveToExcel(backupsDir);
+                undoStack.Clear();
+                redoStack.Clear();
+                UpdateTitle();
+                UpdateStats();
+                RenderInspector();
+                SetStatus("Сохранено строк: " + result.Changed + " · резервная копия: " + Path.GetFileName(result.BackupPath));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Не удалось сохранить GNRC", MessageBoxButton.OK, MessageBoxImage.Error);
+                SetStatus("Ошибка сохранения: " + ex.Message);
+                return false;
+            }
+        }
+
+        bool ConfirmSave()
+        {
+            if (doc == null || !doc.HasChanges) return true;
+            MessageBoxResult r = MessageBox.Show(this, "В GNRC есть несохранённые изменения. Сохранить?",
+                "ЦК201", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (r == MessageBoxResult.Yes) return SaveDocument();
+            return r == MessageBoxResult.No;
+        }
+
+        void ExportDefault()
+        {
+            ExportTo(defaultOutput);
+        }
+
+        void ExportAs()
+        {
+            SaveFileDialog dlg = new SaveFileDialog();
+            dlg.Filter = "Текст (*.txt)|*.txt|Все файлы (*.*)|*.*";
+            dlg.FileName = Path.GetFileName(defaultOutput);
+            dlg.InitialDirectory = Path.GetDirectoryName(defaultOutput);
+            if (dlg.ShowDialog(this) == true) ExportTo(dlg.FileName);
+        }
+
+        void ExportTo(string path)
+        {
+            if (doc == null) return;
+            try
+            {
+                ExportResult result = doc.Export(templatesDir, path);
+                if (result.Ok)
+                {
+                    SetStatus("Экспортировано: " + result.OutputPath);
+                    MessageBox.Show(this, "Программа собрана:\n" + result.OutputPath,
+                        "Экспорт", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                else
+                {
+                    string text = result.ErrorText.Length > 0 ? result.ErrorText : "Неизвестная ошибка генератора";
+                    SetStatus("Ошибка экспорта");
+                    MessageBox.Show(this, "Генератор сообщил об ошибках:\n\n" + text,
+                        "Экспорт", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                SetStatus("Ошибка экспорта: " + ex.Message);
+                MessageBox.Show(this, ex.Message, "Экспорт", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        void ApplyInput(string coord, string port, string value)
+        {
+            if (doc == null) return;
+            string before = doc.GetInputValue(coord, port);
+            string error;
+            if (!doc.SetInput(coord, port, value, out error))
+            {
+                SetStatus(error);
+                return;
+            }
+            string after = doc.GetInputValue(coord, port);
+            if (!string.Equals(before, after, StringComparison.Ordinal))
+            {
+                InputChange change = new InputChange();
+                change.Coord = coord;
+                change.Port = port;
+                change.Before = before;
+                change.After = after;
+                undoStack.Push(change);
+                redoStack.Clear();
+            }
+            RefreshAfterEdit(coord, port);
+            SetStatus(coord + "." + port + " = " + (after.Length > 0 ? after : "—"));
+        }
+
+        void RefreshAfterEdit(string coord, string port)
+        {
+            diagram.SetDocument(doc, false);
+            if (coord.Length > 0) diagram.SelectCoord(coord, port);
+            UpdateTitle();
+            UpdateStats();
+            UpdateEditMenus();
+            RenderInspector();
+        }
+
+        void Undo()
+        {
+            if (doc == null || undoStack.Count == 0) { SetStatus("Нечего отменять"); return; }
+            InputChange c = undoStack.Pop();
+            string error;
+            if (!doc.SetInput(c.Coord, c.Port, c.Before, out error)) { SetStatus(error); return; }
+            redoStack.Push(c);
+            RefreshAfterEdit(c.Coord, c.Port);
+            SetStatus("Отменено: " + c.Coord + "." + c.Port);
+        }
+
+        void Redo()
+        {
+            if (doc == null || redoStack.Count == 0) { SetStatus("Нечего повторять"); return; }
+            InputChange c = redoStack.Pop();
+            string error;
+            if (!doc.SetInput(c.Coord, c.Port, c.After, out error)) { SetStatus(error); return; }
+            undoStack.Push(c);
+            RefreshAfterEdit(c.Coord, c.Port);
+            SetStatus("Повторено: " + c.Coord + "." + c.Port);
+        }
+
+        void OnSelectionChanged(GnrcNode node, string port)
+        {
+            selectedNode = node;
+            selectedPort = port == null ? "" : port;
+            selectedEdge = null;
+            RenderInspector();
+        }
+
+        void OnEdgeSelected(GnrcEdge edge)
+        {
+            selectedNode = null;
+            selectedPort = "";
+            selectedEdge = edge;
+            RenderInspector();
+        }
+
+        void RenderInspector()
+        {
+            if (inspector == null) return;
+            rebuildingInspector = true;
+            try
+            {
+                inspector.Children.Clear();
+                if (selectedEdge != null) { RenderEdgeInspector(selectedEdge); return; }
+                if (selectedNode == null)
+                {
+                    AddHint("Выберите блок на схеме.\n\nПротяните связь: нажмите выход → вход.\nПравая кнопка мыши — панорама, колесо — масштаб.");
+                    return;
+                }
+                RenderNodeInspector(selectedNode);
+            }
+            finally
+            {
+                rebuildingInspector = false;
+                UpdateEditMenus();
+            }
+        }
+
+        void RenderNodeInspector(GnrcNode node)
+        {
+            TextBlock coord = new TextBlock();
+            coord.Text = node.Coord;
+            coord.FontSize = 20;
+            coord.FontWeight = FontWeights.SemiBold;
+            coord.Foreground = new SolidColorBrush(Color.FromRgb(0x26, 0x32, 0x38));
+            inspector.Children.Add(coord);
+
+            TextBlock type = new TextBlock();
+            type.Text = node.Type + (node.Name.Length > 0 ? " · " + node.Name : "");
+            type.FontSize = 13;
+            type.Margin = new Thickness(0, 2, 0, 0);
+            type.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A));
+            inspector.Children.Add(type);
+
+            TextBlock row = new TextBlock();
+            row.Text = "Строка " + node.ExcelRow + " · лист " + (node.Sheet.Length > 0 ? node.Sheet : "—");
+            row.FontSize = 11;
+            row.Margin = new Thickness(0, 4, 0, 10);
+            row.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+            inspector.Children.Add(row);
+
+            AddSection("Входы");
+            foreach (InputPort p in node.Inputs)
+                AddInputRow(node, p);
+
+            AddSection("Выходы");
+            foreach (OutputPort p in node.Outputs)
+            {
+                StackPanel block = new StackPanel();
+                block.Margin = new Thickness(0, 0, 0, 7);
+                TextBlock line = new TextBlock();
+                line.Text = p.Port + " → " + (p.Signal.Length > 0 ? p.Signal : "—");
+                line.FontFamily = new FontFamily("Consolas");
+                line.FontSize = 12;
+                line.TextWrapping = TextWrapping.Wrap;
+                block.Children.Add(line);
+
+                List<string> consumers = new List<string>();
+                foreach (GnrcEdge e in node.OutEdges)
+                    if (e.FromPort == p.Port) consumers.Add(e.ToNode.Coord + "." + e.ToPort);
+                if (consumers.Count > 0)
+                {
+                    TextBlock c = new TextBlock();
+                    c.Text = "потребители: " + string.Join(", ", consumers.ToArray());
+                    c.FontSize = 10.5;
+                    c.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+                    c.TextWrapping = TextWrapping.Wrap;
+                    block.Children.Add(c);
+                }
+                inspector.Children.Add(block);
+            }
+
+            if (node.Params.Count > 0)
+            {
+                AddSection("Параметры");
+                foreach (NameValue p in node.Params) AddValueLine("P: " + p.Name, p.Value);
+            }
+            if (node.State.Count > 0)
+            {
+                AddSection("Состояние");
+                foreach (NameValue s in node.State) AddValueLine("S: " + s.Name, s.Value);
+            }
+        }
+
+        void AddInputRow(GnrcNode node, InputPort p)
+        {
+            StackPanel block = new StackPanel();
+            block.Margin = new Thickness(0, 0, 0, 9);
+
+            Grid line = new Grid();
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+
+            TextBlock name = new TextBlock();
+            name.Text = p.Port;
+            name.FontFamily = new FontFamily("Consolas");
+            name.FontWeight = FontWeights.SemiBold;
+            name.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(name, 0);
+            line.Children.Add(name);
+
+            TextBox edit = new TextBox();
+            edit.Text = p.DisplayValue;
+            edit.Tag = new InputTag(node.Coord, p.Port);
+            edit.FontFamily = new FontFamily("Consolas");
+            edit.Height = 26;
+            edit.Padding = new Thickness(4, 2, 4, 2);
+            edit.VerticalContentAlignment = VerticalAlignment.Center;
+            edit.ToolTip = "Сигнал. @ в начале — инверсия. Пусто — отключить.";
+            edit.LostFocus += InputLostFocus;
+            edit.KeyDown += InputKeyDown;
+            Grid.SetColumn(edit, 1);
+            line.Children.Add(edit);
+
+            Button unlink = new Button();
+            unlink.Content = "×";
+            unlink.Width = 24;
+            unlink.Height = 24;
+            unlink.Margin = new Thickness(4, 0, 0, 0);
+            unlink.ToolTip = "Отключить вход";
+            InputTag tag = new InputTag(node.Coord, p.Port);
+            unlink.Tag = tag;
+            unlink.Click += delegate { ApplyInput(tag.Coord, tag.Port, ""); };
+            Grid.SetColumn(unlink, 2);
+            line.Children.Add(unlink);
+
+            block.Children.Add(line);
+
+            string source = SourceText(p);
+            if (source.Length > 0)
+            {
+                TextBlock info = new TextBlock();
+                info.Text = source;
+                info.FontSize = 10.5;
+                info.Margin = new Thickness(62, 2, 0, 0);
+                info.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+                info.TextWrapping = TextWrapping.Wrap;
+                block.Children.Add(info);
+            }
+            inspector.Children.Add(block);
+        }
+
+        static string SourceText(InputPort p)
+        {
+            if (p.Kind == "empty") return "не задан";
+            if (p.Kind == "constant") return "константа";
+            if (p.Kind == "expression") return "выражение";
+            if (p.Kind == "external") return "внешний сигнал";
+            if (p.Producers.Count > 0)
+            {
+                List<string> list = new List<string>();
+                foreach (GnrcNode n in p.Producers) list.Add(n.Coord);
+                return (p.Kind == "multiple" ? "несколько источников: " : "источник: ") + string.Join(", ", list.ToArray());
+            }
+            return "";
+        }
+
+        void InputLostFocus(object sender, RoutedEventArgs e)
+        {
+            if (rebuildingInspector) return;
+            TextBox box = sender as TextBox;
+            InputTag tag = box == null ? null : box.Tag as InputTag;
+            if (tag == null) return;
+            ApplyInput(tag.Coord, tag.Port, box.Text);
+        }
+
+        void InputKeyDown(object sender, KeyEventArgs e)
+        {
+            TextBox box = sender as TextBox;
+            InputTag tag = box == null ? null : box.Tag as InputTag;
+            if (tag == null) return;
+            if (e.Key == Key.Enter)
+            {
+                ApplyInput(tag.Coord, tag.Port, box.Text);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                box.Text = doc == null ? "" : doc.GetInputValue(tag.Coord, tag.Port);
+                e.Handled = true;
+            }
+        }
+
+        void RenderEdgeInspector(GnrcEdge edge)
+        {
+            TextBlock title = new TextBlock();
+            title.Text = "Связь";
+            title.FontSize = 20;
+            title.FontWeight = FontWeights.SemiBold;
+            inspector.Children.Add(title);
+
+            TextBlock line = new TextBlock();
+            line.Text = edge.From + "." + edge.FromPort + "  →  " + edge.To + "." + edge.ToPort;
+            line.FontFamily = new FontFamily("Consolas");
+            line.FontSize = 13;
+            line.Margin = new Thickness(0, 8, 0, 4);
+            line.TextWrapping = TextWrapping.Wrap;
+            inspector.Children.Add(line);
+
+            TextBlock signal = new TextBlock();
+            signal.Text = "сигнал: " + edge.Signal + (edge.Inverted ? "  (инверсия)" : "") + (edge.Multiple ? "  (несколько драйверов)" : "");
+            signal.FontSize = 11;
+            signal.Margin = new Thickness(0, 0, 0, 14);
+            signal.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+            signal.TextWrapping = TextWrapping.Wrap;
+            inspector.Children.Add(signal);
+
+            StackPanel buttons = new StackPanel();
+            buttons.Orientation = Orientation.Horizontal;
+            Button disconnect = MakeButton("Отключить", delegate
+            {
+                ApplyInput(edge.To, edge.ToPort, "");
+                selectedEdge = null;
+                RenderInspector();
+            }, "Убрать вход у приёмника");
+            buttons.Children.Add(disconnect);
+            Button go = MakeButton("К источнику", delegate { diagram.SelectId(edge.From); }, "Показать блок-источник");
+            buttons.Children.Add(go);
+            inspector.Children.Add(buttons);
+        }
+
+        void AddHint(string text)
+        {
+            TextBlock hint = new TextBlock();
+            hint.Text = text;
+            hint.TextWrapping = TextWrapping.Wrap;
+            hint.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+            hint.Margin = new Thickness(0, 4, 0, 0);
+            inspector.Children.Add(hint);
+        }
+
+        void AddSection(string title)
+        {
+            TextBlock header = new TextBlock();
+            header.Text = title;
+            header.FontSize = 12;
+            header.FontWeight = FontWeights.SemiBold;
+            header.Margin = new Thickness(0, 12, 0, 6);
+            header.Foreground = new SolidColorBrush(Color.FromRgb(0x45, 0x5A, 0x64));
+            inspector.Children.Add(header);
+        }
+
+        void AddValueLine(string name, string value)
+        {
+            TextBlock line = new TextBlock();
+            line.Text = name + (value.Length > 0 ? " = " + value : "");
+            line.FontFamily = new FontFamily("Consolas");
+            line.FontSize = 11.5;
+            line.TextWrapping = TextWrapping.Wrap;
+            line.Margin = new Thickness(0, 0, 0, 3);
+            line.Foreground = new SolidColorBrush(Color.FromRgb(0x45, 0x5A, 0x64));
+            inspector.Children.Add(line);
+        }
+
+        void UpdateTitle()
+        {
+            string name = gnrcPath.Length > 0 ? Path.GetFileName(gnrcPath) : "GNRC";
+            bool dirty = doc != null && doc.HasChanges;
+            Title = "ЦК201 — " + name + (dirty ? " *" : "") + " — GNRC Studio";
+        }
+
+        void UpdateStats()
+        {
+            if (doc == null) { statsText.Text = ""; return; }
+            statsText.Text = "Блоков: " + doc.Nodes.Count + " · связей: " + doc.Edges.Count +
+                " · внешних: " + doc.Externals.Count + " · мультидрайверов: " + doc.MultipleDrivers;
+        }
+
+        void UpdateEditMenus()
+        {
+            if (undoMenu != null) undoMenu.IsEnabled = undoStack.Count > 0;
+            if (redoMenu != null) redoMenu.IsEnabled = redoStack.Count > 0;
+        }
+
+        void SetStatus(string text)
+        {
+            if (statusText != null) statusText.Text = text;
+        }
+
+        void ShowHelp()
+        {
+            MessageBox.Show(this,
+                "GNRC Studio\n\n" +
+                "Открыть книгу — Файл → Открыть (Ctrl+O).\n" +
+                "Выберите блок на схеме; справа редактируются входы.\n" +
+                "Пустое поле — отключить вход; @ в начале — инверсия.\n\n" +
+                "Связь: нажмите выход блока, затем вход другого блока.\n" +
+                "Отключить: × в карточке входа или Delete на выбранной связи.\n\n" +
+                "Колесо — масштаб, правая кнопка мыши — панорама.\n" +
+                "Ctrl+S — записать GNRC.xlsx, Ctrl+E — собрать программу C#.\n" +
+                "Ctrl+Z / Ctrl+Y — отмена и повтор.",
+                "Как работать", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            if (!ConfirmSave()) e.Cancel = true;
+        }
+    }
+}

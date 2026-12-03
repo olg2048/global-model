@@ -12,8 +12,7 @@
 | `runner/build.cmd` | сборка `ck201-gen.exe` |
 | `runner/run.cmd` | запуск с путями по умолчанию |
 | `tests/golden.txt` | эталон: 1363 строки, MD5 `f3cdaa…` |
-| `graph/`, `viewer/` | FB-диаграмма `GNRC` |
-| `editor/` | локальный редактор связей с записью в книгу |
+| `studio/` | нативное приложение: FB-диаграмма, правка, сохранение, экспорт |
 
 ## Сборка
 
@@ -59,32 +58,23 @@ generator\runner\ck201-gen.exe --gnrc generator\data\GNRC.xlsx --templates gener
 generator\tests\run-tests.cmd
 ```
 
-Уровни: `--unit` (46), `--integration` (12), `--e2e` (6 сценариев, 15 проверок). Подробно — `docs/14_ТЕСТЫ.md`.
+Уровни: `--unit` (64), `--integration` (12), `--e2e` (6 сценариев, 15 проверок). Подробно — `docs/14_ТЕСТЫ.md`.
 
-## Просмотрщик FB-диаграммы
-
-```bat
-generator\graph\build-graph.cmd
-start generator\viewer\index.html
-```
-
-Собирает `graph.js`/`graph.json` из `GNRC.xlsx` и `ports.json`. Подробно — `generator/viewer/README.md`.
-
-Правка связей с записью в книгу:
+## Gnrc Studio
 
 ```bat
-generator\editor\serve.cmd
+generator\studio\run-studio.cmd
 ```
 
-Подробно — `generator/editor/README.md`.
+Одно окно: открыть `GNRC.xlsx`, посмотреть FB-диаграмму, поправить входы, сохранить книгу, экспортировать C#. Подробно — `generator/studio/README.md`.
 
 ## Как обновлять конфигурацию
 
-1. Открыть `data/GNRC.xlsx` в Excel или запустить `editor\serve.cmd` и править связи в браузере.
+1. Открыть `data/GNRC.xlsx` в Excel или запустить `studio\run-studio.cmd` и править входы в приложении.
 2. Изменить лист `GNRC` (колонка D — входы).
 3. Сохранить и запустить `run.cmd`.
 
-Excel нужен только для редактирования; при генерации он не открывается.
+Excel нужен только для правки и сохранения книги; при генерации он не открывается.
 
 ## Отличия от прежней версии
 

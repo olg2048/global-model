@@ -18,7 +18,8 @@ public static class TestRunner
             UnitPositions.Run();
             UnitParams.Run();
             UnitBuiltins.Run();
-            UnitEditor.Run();
+            UnitInputs.Run();
+            UnitStudio.Run();
         }
         if (mode == "--integration" || mode == "--all") IntegrationCmain.Run();
         if (mode == "--e2e" || mode == "--all") E2ECli.Run();

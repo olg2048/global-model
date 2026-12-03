@@ -1,0 +1,34 @@
+@echo off
+setlocal
+set "CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if not exist "%CSC%" set "CSC=%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+if not exist "%CSC%" (
+  echo csc.exe not found
+  exit /b 1
+)
+
+set "REF=C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.0"
+if not exist "%REF%\PresentationFramework.dll" (
+  echo .NET Framework 4.0 reference assemblies not found: "%REF%"
+  exit /b 1
+)
+
+set "BASE=-r:System.dll -r:System.Core.dll -r:System.Xml.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll -r:System.Web.Extensions.dll -r:Microsoft.CSharp.dll"
+set WPF=-r:"%REF%\PresentationFramework.dll" -r:"%REF%\PresentationCore.dll" -r:"%REF%\WindowsBase.dll" -r:"%REF%\System.Xaml.dll"
+
+echo [1/3] GeneratorLib.dll
+"%CSC%" -nologo -target:library -out:"%~dp0GeneratorLib.dll" %BASE% "%~dp0..\runner\Generator.cs"
+if errorlevel 1 exit /b 1
+
+echo [2/3] GnrcStudioLib.dll
+"%CSC%" -nologo -target:library -out:"%~dp0GnrcStudioLib.dll" %BASE% -r:"%~dp0GeneratorLib.dll" ^
+  "%~dp0GnrcInputs.cs" "%~dp0GnrcCore.cs"
+if errorlevel 1 exit /b 1
+
+echo [3/3] gnrc-studio.exe
+"%CSC%" -nologo -target:winexe -out:"%~dp0gnrc-studio.exe" %BASE% %WPF% ^
+  -r:"%~dp0GeneratorLib.dll" -r:"%~dp0GnrcStudioLib.dll" ^
+  "%~dp0DiagramView.cs" "%~dp0MainWindow.cs" "%~dp0StudioApp.cs"
+if errorlevel 1 exit /b 1
+
+echo Build OK: %~dp0gnrc-studio.exe

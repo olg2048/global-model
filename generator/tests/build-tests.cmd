@@ -6,7 +6,7 @@ if not exist "%CSC%" (
   echo csc.exe not found
   exit /b 1
 )
-set "REF=-r:System.dll -r:System.Core.dll -r:System.Xml.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll"
+set "REF=-r:System.dll -r:System.Core.dll -r:System.Xml.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll -r:System.Web.Extensions.dll -r:Microsoft.CSharp.dll"
 "%CSC%" -nologo -target:library -out:"%~dp0GeneratorLib.dll" %REF% "%~dp0..\runner\Generator.cs"
 if errorlevel 1 exit /b 1
 "%CSC%" -nologo -target:exe -out:"%~dp0ck201-tests.exe" %REF% -r:"%~dp0GeneratorLib.dll" ^
@@ -14,8 +14,10 @@ if errorlevel 1 exit /b 1
   "%~dp0Unit\UnitPositions.cs" ^
   "%~dp0Unit\UnitParams.cs" ^
   "%~dp0Unit\UnitBuiltins.cs" ^
-  "%~dp0..\editor\GnrcInputs.cs" ^
-  "%~dp0Unit\UnitEditor.cs" ^
+  "%~dp0..\studio\GnrcInputs.cs" ^
+  "%~dp0..\studio\GnrcCore.cs" ^
+  "%~dp0Unit\UnitInputs.cs" ^
+  "%~dp0Unit\UnitStudio.cs" ^
   "%~dp0Integration\IntegrationCmain.cs" ^
   "%~dp0E2E\E2ECli.cs"
 if errorlevel 1 exit /b 1

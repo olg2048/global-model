@@ -1,7 +1,7 @@
 using System;
 
 // Проверки правки колонки D: встроенные блоки — позиционно, шаблоны — KEY=VALUE.
-public static class UnitEditor
+public static class UnitInputs
 {
     public static void Run()
     {
