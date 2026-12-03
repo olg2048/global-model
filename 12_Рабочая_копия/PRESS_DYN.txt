@@ -1,0 +1,16 @@
+if (#RUN#==1)
+{
+#T#=#T#+1;
+#PTGT#=#P0#+#RATE#*#T#;
+if (#MODE#==1) {#PTGT#=#PTGT#-#KQ#*#Q#*#Q#;}
+else {#PTGT#=#PTGT#-#KQ#*#Q#;}
+if (#MODE#==2) {#P#=#P#+(#PTGT#-#P#)*#ALPHA#;}
+else {#P#=#PTGT#;}
+}
+else
+{
+#T#=0;
+#P#=#PMIN#;
+}
+if (#P#<#PMIN#) {#P#=#PMIN#;}
+if (#P#>#PMAX#) {#P#=#PMAX#;}
