@@ -16,4 +16,7 @@ generator/runner/*.dll
 generator/tests/*.exe
 generator/tests/*.dll
 generator/tests/*.pdb
+generator/graph/*.exe
+generator/graph/*.dll
+generator/viewer/screenshot.png
 out/

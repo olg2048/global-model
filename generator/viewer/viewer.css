@@ -1,0 +1,136 @@
+:root {
+  --bg: #eef2f7;
+  --panel: #ffffff;
+  --ink: #172033;
+  --muted: #5b6b82;
+  --line: #cfd8e5;
+  --header: #1f3a5f;
+  --header2: #14504a;
+  --header3: #4b2a68;
+  --in: #2563eb;
+  --out: #0f8a4b;
+  --ext: #c97a00;
+  --multi: #c42b1c;
+  --const: #7b8794;
+  --expr: #7a3db8;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 13px/1.35 "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.title { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
+.title strong { font-size: 15px; }
+#stats { color: var(--muted); font-size: 12px; }
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.controls input, .controls select, .controls button {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+  padding: 0 9px;
+  font: inherit;
+}
+.controls input { width: 300px; }
+.controls button { cursor: pointer; }
+.controls button:hover { background: #f2f6fb; }
+
+main { flex: 1 1 auto; display: flex; min-height: 0; }
+#canvas {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(90deg, rgba(31,58,95,.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(rgba(31,58,95,.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--bg);
+  cursor: grab;
+}
+#canvas.dragging { cursor: grabbing; }
+
+.details {
+  width: 340px;
+  flex: 0 0 340px;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  overflow: auto;
+  padding: 12px;
+}
+.details .empty { color: var(--muted); padding-top: 30px; text-align: center; }
+.details h2 { font-size: 15px; margin: 0 0 4px; }
+.details h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 6px; }
+.details .sub { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.details table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.details th, .details td { text-align: left; padding: 3px 4px; border-bottom: 1px solid #edf1f6; vertical-align: top; }
+.details th { color: var(--muted); font-weight: 600; }
+.details code, .details .mono { font-family: Consolas, "Courier New", monospace; font-size: 11px; word-break: break-all; }
+.details a { color: #1d4ed8; }
+.pill { display: inline-block; padding: 1px 6px; border-radius: 9px; font-size: 11px; color: #fff; }
+.pill.edge { background: var(--in); }
+.pill.external { background: var(--ext); }
+.pill.constant { background: var(--const); }
+.pill.expression { background: var(--expr); }
+.pill.multiple { background: var(--multi); }
+.pill.empty { background: #a9b4c2; }
+
+.legend {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 6px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.legend .hint { margin-left: auto; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.sw.in { background: var(--in); }
+.sw.out { background: var(--out); }
+.sw.ext { background: var(--ext); }
+.sw.multi { background: var(--multi); }
+.sw.const { background: var(--const); }
+
+.node { cursor: pointer; }
+.node .box { fill: #fff; stroke: #9fb0c7; stroke-width: 1; }
+.node .hdr { fill: var(--header); }
+.node .hdr.template { fill: var(--header2); }
+.node .hdr.physical { fill: var(--header3); }
+.node .type { fill: #fff; font-size: 12px; font-weight: 700; }
+.node .coord { fill: #dce6f5; font-size: 10px; }
+.node .name { fill: #dce6f5; font-size: 10px; }
+.node .meta { fill: var(--muted); font-size: 9px; }
+.node .port { font-size: 10px; font-weight: 600; }
+.node .sig { font-size: 9px; fill: var(--muted); }
+.node .pin { stroke-width: 1; }
+.node .pin.in { fill: var(--in); stroke: var(--in); }
+.node .pin.out { fill: var(--out); stroke: var(--out); }
+.node .pin.ext { fill: var(--ext); stroke: var(--ext); }
+.node .pin.const { fill: var(--const); stroke: var(--const); }
+.node .pin.expr { fill: var(--expr); stroke: var(--expr); }
+.node .pin.multi { fill: var(--multi); stroke: var(--multi); }
+.node.dim { opacity: .12; }
+.node.selected .box { stroke: #1d4ed8; stroke-width: 2.5; }
+
+.edge { fill: none; stroke: #4a5a72; stroke-width: 1.4; opacity: .9; pointer-events: none; }
+.edge.multiple { stroke: var(--multi); stroke-width: 1.8; opacity: .9; }
+.edge.inverted { stroke-dasharray: 4 3; }
+.edge.dim { opacity: .05; }
+.edge-label { font-size: 9px; fill: var(--muted); }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ЦК201 — FB-диаграмма GNRC</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <header class="toolbar">
+    <div class="title">
+      <strong>ЦК201 · GNRC</strong>
+      <span id="stats"></span>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Поиск: координата, тип, имя, сигнал">
+      <select id="sheet"><option value="">Все листы</option></select>
+      <button id="fit" title="Вписать">Вписать</button>
+      <button id="zoom-in" title="Приблизить">+</button>
+      <button id="zoom-out" title="Отдалить">−</button>
+    </div>
+  </header>
+
+  <main>
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+      <g id="scene">
+        <g id="edges"></g>
+        <g id="nodes"></g>
+      </g>
+    </svg>
+    <aside id="details" class="details">
+      <div class="empty">Выберите блок на диаграмме</div>
+    </aside>
+  </main>
+
+  <footer class="legend">
+    <span><i class="sw in"></i> вход</span>
+    <span><i class="sw out"></i> выход</span>
+    <span><i class="sw ext"></i> внешний/неразрешённый</span>
+    <span><i class="sw multi"></i> несколько драйверов</span>
+    <span><i class="sw const"></i> константа</span>
+    <span class="hint">Колесо — масштаб, перетаскивание — панорама</span>
+  </footer>
+
+  <script src="graph.js"></script>
+  <script src="viewer.js"></script>
+</body>
+</html>
