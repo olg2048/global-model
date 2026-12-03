@@ -100,24 +100,11 @@ P = clamp(P, PMIN, PMAX)
 - При `RUN=0` давление равно `PMIN`.
 - Неизвестный `MODE` обрабатывается как линейный.
 
-## 10. Как использовать
-
-Строка `GNRC`:
+## 10. Строка GNRC
 
 | A | B | C | D | E | H |
 |---|---|---|---|---|---|
 | `PRESS_DYN` | `C70001` | `Press_Pump1` | `RUN=PUMP_RUN,Q=FLOW,P0=50,KQ=1,RATE=0.1,PMIN=0,PMAX=100,MODE=0,ALPHA=1` | `P_BASE=P` | `+` |
-
-Генератор создаст:
-
-```csharp
-__private["C70001_RUN"]=__private["PUMP_RUN"]; //PRESS_DYN
-__private["C70001_Q"]=__private["FLOW"]; //PRESS_DYN
-...
-__private["C70001_P"]=__private["C70001_P0"]+__private["C70001_RATE"]*__private["C70001_T"]-__private["C70001_KQ"]*__private["C70001_Q"];  // PRESS_DYN
-...
-__private["P_BASE"]=__private["C70001_P"]; //PRESS_DYN
-```
 
 Далее `P_BASE` подаётся на вход `PIN` шаблона `LOCKED`.
 
