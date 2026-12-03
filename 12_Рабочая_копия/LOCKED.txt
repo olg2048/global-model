@@ -1,0 +1,10 @@
+if (#RUN#==1 && #CLOSED#==1)
+{
+#POUT#=#PEMERG#;
+#LOCKED#=1;
+}
+else
+{
+#POUT#=#PIN#;
+#LOCKED#=0;
+}
