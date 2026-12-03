@@ -108,6 +108,19 @@ main { flex: 1 1 auto; display: flex; min-height: 0; }
 .sw.multi { background: var(--multi); }
 .sw.const { background: var(--const); }
 
+#bands .band-box {
+  fill: rgba(255, 255, 255, .55);
+  stroke: #d6dfeb;
+  stroke-width: 1;
+}
+#bands .band.dim { opacity: .3; }
+#bands .band-label {
+  fill: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .03em;
+}
+
 .node { cursor: pointer; }
 .node .box { fill: #fff; stroke: #9fb0c7; stroke-width: 1; }
 .node .hdr { fill: var(--header); }

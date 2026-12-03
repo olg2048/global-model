@@ -11,6 +11,7 @@
   var NS = "http://www.w3.org/2000/svg";
   var svg = document.getElementById("canvas");
   var scene = document.getElementById("scene");
+  var bandsLayer = document.getElementById("bands");
   var edgesLayer = document.getElementById("edges");
   var nodesLayer = document.getElementById("nodes");
   var stats = document.getElementById("stats");
@@ -22,7 +23,6 @@
   var Y_GAP = 18;
   var TOP = 50;
   var LEFT = 40;
-  var MAX_PER_COL = 18;
 
   var BUILTINS = {
     EQ: 1, SUB: 1, DIV: 1, ADD: 1, MUL: 1, MOVE: 1, LT: 1, LE: 1, GE: 1,
@@ -86,42 +86,81 @@
     return s.length > n ? s.slice(0, n - 1) + "…" : s;
   }
 
-  // ---------- layout ----------
-  var depth = {};
-  G.nodes.forEach(function (n) { depth[n.id] = 0; });
-  for (var it = 0; it < 80; it++) {
-    var changed = false;
-    G.edges.forEach(function (e) {
-      if (!nodeById[e.from] || !nodeById[e.to]) return;
-      var nd = (depth[e.from] || 0) + 1;
-      if (nd < 60 && nd > (depth[e.to] || 0)) { depth[e.to] = nd; changed = true; }
-    });
-    if (!changed) break;
+  // ---------- layout: по координатам исходного проекта ----------
+  // Координата CONTROL — C<лист, 2 цифры><блок, 3 цифры>, например C02001.
+  // Это координата блока в исходном проекте, а не порядок обхода связей.
+  function coordParts(n) {
+    var m = String(n.coord || "").match(/^C(\d{2})(\d{3})$/);
+    if (m) return { sheet: +m[1], block: +m[2] };
+    return { sheet: 999, block: 999999 };
   }
 
-  var byDepth = {};
+  var bySheet = {};
   G.nodes.forEach(function (n) {
-    var d = depth[n.id] || 0;
-    if (!byDepth[d]) byDepth[d] = [];
-    byDepth[d].push(n);
+    var p = coordParts(n);
+    n._sheetNum = p.sheet;
+    n._blockNum = p.block;
+    var key = n.sheet || ("0" + p.sheet).slice(-2);
+    if (!bySheet[key]) bySheet[key] = [];
+    bySheet[key].push(n);
   });
 
-  var col = 0;
-  Object.keys(byDepth).sort(function (a, b) { return a - b; }).forEach(function (d) {
-    var group = byDepth[d].sort(function (a, b) {
-      return String(a.sheet || "").localeCompare(String(b.sheet || "")) ||
-             String(a.coord || "").localeCompare(String(b.coord || ""));
+  var BAND_LABEL_W = 104;
+  var BAND_GAP = 48;
+  var MAX_PER_ROW = 12;
+  var bands = [];
+
+  var cursorY = TOP;
+  Object.keys(bySheet).sort(function (a, b) { return (+a) - (+b); }).forEach(function (key) {
+    var group = bySheet[key].sort(function (a, b) {
+      return (a._blockNum - b._blockNum) ||
+             String(a.coord || "").localeCompare(String(b.coord || "")) ||
+             String(a.id || "").localeCompare(String(b.id || ""));
     });
-    for (var i = 0; i < group.length; i += MAX_PER_COL) {
-      var chunk = group.slice(i, i + MAX_PER_COL);
-      var x = LEFT + col * (NODE_W + X_GAP);
-      var y = TOP;
-      chunk.forEach(function (n) {
-        n._x = x; n._y = y; n._w = NODE_W; n._h = nodeHeight(n);
-        y += n._h + Y_GAP;
-      });
-      col++;
-    }
+
+    var bandTop = cursorY;
+    var rowTop = bandTop;
+    var rowH = 0;
+    var x = LEFT + BAND_LABEL_W;
+    var maxRight = x;
+
+    group.forEach(function (n, i) {
+      if (i > 0 && i % MAX_PER_ROW === 0) {
+        rowTop += rowH + Y_GAP;
+        rowH = 0;
+        x = LEFT + BAND_LABEL_W;
+      }
+      n._w = NODE_W;
+      n._h = nodeHeight(n);
+      n._x = x;
+      n._y = rowTop;
+      x += NODE_W + X_GAP;
+      if (n._h > rowH) rowH = n._h;
+      if (x - X_GAP > maxRight) maxRight = x - X_GAP;
+    });
+
+    var bandBottom = rowTop + rowH;
+    bands.push({
+      sheet: key,
+      y: bandTop,
+      h: Math.max(bandBottom - bandTop, 40),
+      right: maxRight,
+      count: group.length
+    });
+    cursorY = bandBottom + BAND_GAP;
+  });
+
+  bands.forEach(function (b) {
+    var band = el("g", { "class": "band", "data-sheet": b.sheet });
+    band.appendChild(el("rect", {
+      x: LEFT - 16, y: b.y - 30,
+      width: (b.right - LEFT) + BAND_LABEL_W + 32,
+      height: b.h + 42, rx: 8, "class": "band-box"
+    }));
+    band.appendChild(el("text", {
+      x: LEFT - 4, y: b.y - 10, "class": "band-label"
+    }, "Лист " + b.sheet + " · " + b.count + " бл."));
+    bandsLayer.appendChild(band);
   });
 
   G.nodes.forEach(function (n) {
@@ -256,6 +295,9 @@
       var match = (!q || hay.indexOf(q) >= 0) && (!sheet || n.sheet === sheet);
       g.classList.toggle("dim", !match);
       g.__match = match;
+    });
+    Array.prototype.forEach.call(bandsLayer.childNodes, function (band) {
+      band.classList.toggle("dim", !!sheet && band.getAttribute("data-sheet") !== sheet);
     });
     Array.prototype.forEach.call(edgesLayer.childNodes, function (path) {
       var a = nodeEls[path.__from], b = nodeEls[path.__to];
