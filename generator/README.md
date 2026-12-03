@@ -8,7 +8,7 @@
 |---|---|
 | `data/GNRC.xlsx` | конфигурация, один лист `GNRC`, без макросов |
 | `templates/*.txt` | 26 шаблонов |
-| `runner/Generator.vb` | внешний раннер на VB.NET |
+| `runner/Generator.cs` | внешний раннер на C# |
 | `runner/build.cmd` | сборка `ck201-gen.exe` |
 | `runner/run.cmd` | запуск с путями по умолчанию |
 | `tests/golden.txt` | эталон: 1363 строки, MD5 `f3cdaa…` |
