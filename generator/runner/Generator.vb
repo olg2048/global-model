@@ -63,10 +63,7 @@ Module Program
     End Sub
 
     Function LoadRows(path As String) As List(Of String())
-        Dim ext As String = System.IO.Path.GetExtension(path).ToLower()
-        If ext = ".xlsx" OrElse ext = ".xlsm" Then Return LoadXlsx(path)
-        If ext = ".tsv" Then Return LoadTsv(path)
-        Return LoadCsv(path)
+        Return LoadXlsx(path)
     End Function
 
     Function LoadXlsx(path As String) As List(Of String())
@@ -177,62 +174,6 @@ Module Program
             End If
         Next
         Return col
-    End Function
-
-    Function LoadTsv(path As String) As List(Of String())
-        Dim list As New List(Of String())
-        For Each line As String In File.ReadAllLines(path, Encoding.UTF8)
-            list.Add(line.Split(ChrW(9)))
-        Next
-        Return list
-    End Function
-
-    Function LoadCsv(path As String) As List(Of String())
-        Dim text As String = File.ReadAllText(path, Encoding.UTF8)
-        If text.Length > 0 AndAlso text(0) = ChrW(&HFEFF) Then text = text.Substring(1)
-        Dim rows As New List(Of String())
-        Dim row As New List(Of String)
-        Dim field As New StringBuilder
-        Dim inQuotes As Boolean = False
-        Dim i As Integer = 0
-        While i < text.Length
-            Dim c As Char = text(i)
-            If inQuotes Then
-                If c = """"c Then
-                    If i + 1 < text.Length AndAlso text(i + 1) = """"c Then
-                        field.Append(""""c)
-                        i += 1
-                    Else
-                        inQuotes = False
-                    End If
-                Else
-                    field.Append(c)
-                End If
-            Else
-                Select Case c
-                    Case """"c
-                        inQuotes = True
-                    Case ";"c
-                        row.Add(field.ToString())
-                        field.Clear()
-                    Case ChrW(13)
-                        ' CRLF: обрабатываем на LF
-                    Case ChrW(10)
-                        row.Add(field.ToString())
-                        field.Clear()
-                        rows.Add(row.ToArray())
-                        row.Clear()
-                    Case Else
-                        field.Append(c)
-                End Select
-            End If
-            i += 1
-        End While
-        If field.Length > 0 OrElse row.Count > 0 Then
-            row.Add(field.ToString())
-            rows.Add(row.ToArray())
-        End If
-        Return rows
     End Function
 
     Function GetField(row As String(), idx As Integer) As String
