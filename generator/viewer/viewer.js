@@ -423,6 +423,26 @@
     select(n, nodeEls[n.id]);
   }
 
+  function inputText(p) {
+    return (p.inverted ? "@" : "") + (p.signal || "");
+  }
+
+  // Ручной ввод сигнала/константы во вход. "@СИГНАЛ" — инверсия.
+  function applyInputValue(n, port, raw) {
+    var inp = (n.inputs || []).filter(function (x) { return x.port === port; })[0];
+    if (!inp) return;
+    var v = String(raw == null ? "" : raw).trim();
+    if (v === "@") v = "";
+    if (v === "") { disconnectInput(n, port); return; }
+    if (v === inputText(inp)) return;
+    pushHistory(n, port);
+    inp.inverted = v.charAt(0) === "@";
+    inp.signal = inp.inverted ? v.substring(1).trim() : v;
+    markChange(n, port);
+    renderAll();
+    select(n, nodeEls[n.id]);
+  }
+
   function pushHistory(n, port) {
     var inp = (n.inputs || []).filter(function (x) { return x.port === port; })[0];
     if (!inp) return;
@@ -540,14 +560,20 @@
       var from = inEdges.filter(function (e) { return e.toPort === p.port; })
                         .map(function (e) { return e.from; }).join(", ");
       var kind = p.kind || (p.signal ? "unresolved" : "empty");
-      html += "<tr><td class='mono'>" + esc(p.port) + "</td><td class='mono'>" + esc(p.signal || "—") +
+      var sig = inputText(p);
+      var cell = editMode
+        ? "<input class='sig-input' data-port='" + esc(p.port) + "' value=\"" + esc(sig) +
+          "\" title='Введите сигнал, константу или @СИГНАЛ для инверсии. Enter — применить.'>"
+        : esc(sig || "—");
+      html += "<tr><td class='mono'>" + esc(p.port) + "</td><td class='mono'>" + cell +
               "</td><td>" + pill(kind) +
               (editMode ? " <button class='unlink' data-port='" + esc(p.port) + "' title='Отключить вход'>×</button>" : "") +
               "</td><td class='mono'>" + esc(from || "—") + "</td></tr>";
     });
     html += "</table>";
     if (editMode) {
-      html += "<div class='edit-hint'>Правка: потяните от выхода <b>→</b> к входу. " +
+      html += "<div class='edit-hint'>Правка: впишите сигнал в поле входа и нажмите Enter; " +
+              "или потяните от выхода <b>→</b> к входу. <code>@</code> перед именем — инверсия. " +
               "Клик по связи — удалить.</div>";
     }
 
@@ -579,6 +605,18 @@
       btn.addEventListener("click", function (ev) {
         ev.stopPropagation();
         disconnectInput(n, btn.getAttribute("data-port"));
+      });
+    });
+    Array.prototype.forEach.call(details.querySelectorAll(".sig-input"), function (inpEl) {
+      inpEl.addEventListener("change", function (ev) {
+        ev.stopPropagation();
+        applyInputValue(n, inpEl.getAttribute("data-port"), inpEl.value);
+      });
+      inpEl.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          inpEl.blur();
+        }
       });
     });
   }
