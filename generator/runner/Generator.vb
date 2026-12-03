@@ -1,7 +1,9 @@
 Imports System
 Imports System.IO
+Imports System.IO.Compression
 Imports System.Text
 Imports System.Collections.Generic
+Imports System.Xml
 Imports Microsoft.VisualBasic
 
 Module Program
@@ -11,9 +13,9 @@ Module Program
     Dim Errors As Integer = 0
 
     Sub Main(args As String())
-        Dim gnrcPath As String = "generator\data\GNRC.csv"
+        Dim gnrcPath As String = "generator\data\GNRC.xlsx"
         Dim outPath As String = "out\Программа С для АСУСИМ.txt"
-        TemplatesDir = "12_Рабочая_копия"
+        TemplatesDir = "generator\templates"
 
         Dim i As Integer = 0
         While i < args.Length
@@ -61,8 +63,120 @@ Module Program
     End Sub
 
     Function LoadRows(path As String) As List(Of String())
-        If System.IO.Path.GetExtension(path).ToLower() = ".tsv" Then Return LoadTsv(path)
+        Dim ext As String = System.IO.Path.GetExtension(path).ToLower()
+        If ext = ".xlsx" OrElse ext = ".xlsm" Then Return LoadXlsx(path)
+        If ext = ".tsv" Then Return LoadTsv(path)
         Return LoadCsv(path)
+    End Function
+
+    Function LoadXlsx(path As String) As List(Of String())
+        Dim sharedStrings As New List(Of String)
+        Dim rows As New List(Of String())
+        Using zip As ZipArchive = ZipFile.OpenRead(path)
+            Dim sharedEntry As ZipArchiveEntry = zip.GetEntry("xl/sharedStrings.xml")
+            If sharedEntry IsNot Nothing Then
+                Dim doc As New XmlDocument()
+                doc.Load(sharedEntry.Open())
+                For Each si As XmlNode In doc.SelectNodes("//*[local-name()='si']")
+                    Dim sb As New StringBuilder()
+                    For Each t As XmlNode In si.SelectNodes(".//*[local-name()='t']")
+                        sb.Append(t.InnerText)
+                    Next
+                    sharedStrings.Add(sb.ToString())
+                Next
+            End If
+
+            Dim wbDoc As New XmlDocument()
+            wbDoc.Load(zip.GetEntry("xl/workbook.xml").Open())
+            Dim sheetNode As XmlNode = Nothing
+            For Each n As XmlNode In wbDoc.SelectNodes("//*[local-name()='sheet']")
+                Dim nameAttr As XmlAttribute = n.Attributes("name")
+                If nameAttr IsNot Nothing AndAlso nameAttr.Value.Equals("GNRC", StringComparison.OrdinalIgnoreCase) Then
+                    sheetNode = n
+                    Exit For
+                End If
+            Next
+            If sheetNode Is Nothing Then Throw New Exception("Лист GNRC не найден")
+            Dim rid As String = ""
+            For Each a As XmlAttribute In sheetNode.Attributes
+                If a.LocalName = "id" Then rid = a.Value
+            Next
+
+            Dim relDoc As New XmlDocument()
+            relDoc.Load(zip.GetEntry("xl/_rels/workbook.xml.rels").Open())
+            Dim target As String = ""
+            For Each n As XmlNode In relDoc.SelectNodes("//*[local-name()='Relationship']")
+                Dim idAttr As XmlAttribute = n.Attributes("Id")
+                If idAttr IsNot Nothing AndAlso idAttr.Value = rid Then
+                    target = n.Attributes("Target").Value
+                    Exit For
+                End If
+            Next
+            If target = "" Then Throw New Exception("Не найден файл листа GNRC")
+            If target.StartsWith("/") Then target = target.Substring(1) Else target = "xl/" & target
+
+            Dim sheetDoc As New XmlDocument()
+            sheetDoc.Load(zip.GetEntry(target).Open())
+            Dim maxRow As Integer = 0
+            Dim cells As New Dictionary(Of Integer, Dictionary(Of Integer, String))
+            For Each rowNode As XmlNode In sheetDoc.SelectNodes("//*[local-name()='row']")
+                Dim rAttr As XmlAttribute = rowNode.Attributes("r")
+                Dim r As Integer = If(rAttr IsNot Nothing, Integer.Parse(rAttr.Value), maxRow + 1)
+                If r > maxRow Then maxRow = r
+                Dim dict As New Dictionary(Of Integer, String)
+                For Each c As XmlNode In rowNode.SelectNodes("*[local-name()='c']")
+                    Dim refAttr As XmlAttribute = c.Attributes("r")
+                    Dim col As Integer = ColumnIndex(If(refAttr IsNot Nothing, refAttr.Value, ""))
+                    Dim tAttr As XmlAttribute = c.Attributes("t")
+                    Dim t As String = If(tAttr IsNot Nothing, tAttr.Value, "")
+                    Dim val As String = ""
+                    If t = "s" Then
+                        Dim vNode As XmlNode = c.SelectSingleNode("*[local-name()='v']")
+                        If vNode IsNot Nothing Then
+                            Dim idx As Integer = Integer.Parse(vNode.InnerText)
+                            If idx >= 0 AndAlso idx < sharedStrings.Count Then val = sharedStrings(idx)
+                        End If
+                    ElseIf t = "inlineStr" Then
+                        Dim isNode As XmlNode = c.SelectSingleNode("*[local-name()='is']")
+                        If isNode IsNot Nothing Then
+                            Dim sb As New StringBuilder()
+                            For Each tn As XmlNode In isNode.SelectNodes(".//*[local-name()='t']")
+                                sb.Append(tn.InnerText)
+                            Next
+                            val = sb.ToString()
+                        End If
+                    Else
+                        Dim vNode As XmlNode = c.SelectSingleNode("*[local-name()='v']")
+                        If vNode IsNot Nothing Then val = vNode.InnerText
+                    End If
+                    val = val.Replace(vbCrLf, vbLf).Replace(ChrW(13), ChrW(10))
+                    dict(col) = val
+                Next
+                cells(r) = dict
+            Next
+
+            For r As Integer = 1 To maxRow
+                Dim arr(7) As String
+                For c As Integer = 1 To 8
+                    arr(c - 1) = ""
+                    If cells.ContainsKey(r) AndAlso cells(r).ContainsKey(c) Then arr(c - 1) = cells(r)(c)
+                Next
+                rows.Add(arr)
+            Next
+        End Using
+        Return rows
+    End Function
+
+    Function ColumnIndex(cellRef As String) As Integer
+        Dim col As Integer = 0
+        For Each ch As Char In cellRef
+            If Char.IsLetter(ch) Then
+                col = col * 26 + (Asc(UCase(ch)) - Asc("A"c) + 1)
+            Else
+                Exit For
+            End If
+        Next
+        Return col
     End Function
 
     Function LoadTsv(path As String) As List(Of String())
