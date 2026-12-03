@@ -9,3 +9,7 @@ desktop.ini
 
 # Временный каталог распаковки инвентаризации
 _INVENTORY/_tmp/
+
+# Собранный раннер и тестовый вывод
+generator/runner/*.exe
+out/
