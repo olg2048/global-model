@@ -75,10 +75,16 @@ namespace GnrcStudio
     public class InputPort
     {
         public string Port = "";
-        public string Signal = "";
+        public string Signal = "";     // связь: имя сигнала из колонки D
+        public string Value = "";      // значение из колонки I; приоритетнее связи
         public bool Inverted;
-        public string Kind = "";       // empty, constant, expression, edge, multiple, external
+        public string Kind = "";       // empty, value, constant, expression, edge, multiple, external
         public List<GnrcNode> Producers = new List<GnrcNode>();
+
+        public bool HasValue
+        {
+            get { return Value.Length > 0; }
+        }
 
         public string DisplayValue
         {
@@ -96,6 +102,7 @@ namespace GnrcStudio
     {
         public string Name = "";
         public string Value = "";
+        public string Override = "";
 
         public NameValue() { }
         public NameValue(string name, string value) { Name = name; Value = value; }
@@ -191,7 +198,7 @@ namespace GnrcStudio
 
         public static readonly string[] Header = new string[]
         {
-            "Tип сегмента", "Kоордината", "HаимЭкземпляра", "Bходы", "Bыходы", "Прим", "Kомментарий", "//"
+            "Tип сегмента", "Kоордината", "HаимЭкземпляра", "Bходы", "Bыходы", "Прим", "Kомментарий", "//", "Значение"
         };
 
         List<string[]> originalRows = new List<string[]>();
@@ -205,6 +212,7 @@ namespace GnrcStudio
             doc.PortsPath = Path.GetFullPath(portsPath);
             doc.Ports = PortRegistry.Load(doc.PortsPath);
             doc.Rows = Program.LoadRows(doc.GnrcPath);
+            doc.NormalizeRows();
             doc.BuildGraph();
             doc.CaptureOriginal();
             return doc;
@@ -233,13 +241,25 @@ namespace GnrcStudio
             }
         }
 
+        void NormalizeRows()
+        {
+            for (int r = 0; r < Rows.Count; r++)
+            {
+                string[] row = Rows[r];
+                if (row.Length >= 9) continue;
+                string[] wider = new string[9];
+                for (int c = 0; c < 9; c++) wider[c] = Field(row, c);
+                Rows[r] = wider;
+            }
+        }
+
         void CaptureOriginal()
         {
             originalRows.Clear();
             foreach (string[] row in Rows)
             {
-                string[] copy = new string[8];
-                for (int i = 0; i < 8; i++) copy[i] = Field(row, i);
+                string[] copy = new string[9];
+                for (int i = 0; i < 9; i++) copy[i] = Field(row, i);
                 originalRows.Add(copy);
             }
         }
@@ -268,7 +288,7 @@ namespace GnrcStudio
             {
                 if (Rows.Count != originalRows.Count) return true;
                 for (int r = 0; r < Rows.Count; r++)
-                    for (int c = 0; c < 8; c++)
+                    for (int c = 0; c < 9; c++)
                         if (!string.Equals(Field(Rows[r], c), Field(originalRows[r], c), StringComparison.Ordinal))
                             return true;
                 return false;
@@ -322,6 +342,38 @@ namespace GnrcStudio
             return true;
         }
 
+        public string GetInputValueOverride(string coord, string port)
+        {
+            GnrcNode n = FindCoord(coord);
+            if (n == null) return "";
+            InputPort p = n.FindInput(port);
+            return p == null ? "" : p.Value;
+        }
+
+        // Колонка I: значение входа. Пусто — используется связь из колонки D.
+        public bool SetValue(string coord, string port, string value, out string error)
+        {
+            error = "";
+            GnrcNode node = FindCoord(coord);
+            if (node == null) { error = "Блок " + coord + " не найден"; return false; }
+            InputPort input = node.FindInput(port);
+            if (input == null) { error = "У блока " + coord + " нет входа " + port; return false; }
+
+            string v = value == null ? "" : value.Trim();
+            if (v.IndexOf(',') >= 0 || v.IndexOf('=') >= 0)
+            {
+                error = "Значение не должно содержать запятую или знак равенства";
+                return false;
+            }
+
+            NormalizeRows();
+            string[] row = Rows[node.ExcelRow - 1];
+            string updated = GnrcInputs.Set("template", Field(row, 8), port, -1, false, v);
+            row[8] = updated;
+            BuildGraph();
+            return true;
+        }
+
         public string GetOutputValue(string coord, string port)
         {
             GnrcNode n = FindCoord(coord);
@@ -337,6 +389,39 @@ namespace GnrcStudio
             foreach (NameValue p in n.Params) if (p.Name == name) return p.Value;
             foreach (NameValue p in n.State) if (p.Name == name) return p.Value;
             return "";
+        }
+
+        public string GetParamValueOverride(string coord, string name)
+        {
+            GnrcNode n = FindCoord(coord);
+            if (n == null) return "";
+            foreach (NameValue p in n.Params) if (p.Name == name) return p.Override;
+            foreach (NameValue p in n.State) if (p.Name == name) return p.Override;
+            return "";
+        }
+
+        public bool SetParamValue(string coord, string name, string value, out string error)
+        {
+            error = "";
+            GnrcNode node = FindCoord(coord);
+            if (node == null) { error = "Блок " + coord + " не найден"; return false; }
+            bool known = false;
+            foreach (NameValue p in node.Params) if (p.Name == name) known = true;
+            foreach (NameValue p in node.State) if (p.Name == name) known = true;
+            if (!known) { error = "У блока " + coord + " нет параметра " + name; return false; }
+
+            string v = value == null ? "" : value.Trim();
+            if (v.IndexOf(',') >= 0 || v.IndexOf('=') >= 0)
+            {
+                error = "Значение не должно содержать запятую или знак равенства";
+                return false;
+            }
+
+            NormalizeRows();
+            string[] row = Rows[node.ExcelRow - 1];
+            row[8] = GnrcInputs.Set("template", Field(row, 8), name, -1, false, v);
+            BuildGraph();
+            return true;
         }
 
         public bool SetName(string coord, string name, out string error)
@@ -419,7 +504,7 @@ namespace GnrcStudio
             if (FindCoord(c) != null) { error = "Координата уже есть: " + c; return null; }
 
             TrimTrailingEmptyRows();
-            string[] row = new string[8];
+            string[] row = new string[9];
             row[0] = t;
             row[1] = c;
             row[2] = name == null ? "" : name.Trim();
@@ -428,6 +513,7 @@ namespace GnrcStudio
             row[5] = "";
             row[6] = "";
             row[7] = "+";
+            row[8] = "";
             Rows.Add(row);
             BuildGraph();
             return FindCoord(c);
@@ -469,7 +555,7 @@ namespace GnrcStudio
             while (Rows.Count > 1)
             {
                 bool empty = true;
-                for (int c = 0; c < 8; c++) if (Field(Rows[Rows.Count - 1], c).Trim().Length > 0) { empty = false; break; }
+                for (int c = 0; c < 9; c++) if (Field(Rows[Rows.Count - 1], c).Trim().Length > 0) { empty = false; break; }
                 if (!empty) break;
                 Rows.RemoveAt(Rows.Count - 1);
             }
@@ -505,7 +591,7 @@ namespace GnrcStudio
                 bool changed = r >= Rows.Count || r >= originalRows.Count;
                 if (!changed)
                 {
-                    for (int c = 0; c < 8; c++)
+                    for (int c = 0; c < 9; c++)
                         if (!string.Equals(Field(Rows[r], c), Field(originalRows[r], c), StringComparison.Ordinal)) { changed = true; break; }
                 }
                 if (!changed) continue;
@@ -513,8 +599,8 @@ namespace GnrcStudio
                 u.Row = r + 1;
                 u.Coord = r < Rows.Count ? Field(Rows[r], 1) : "";
                 u.Inputs = r < Rows.Count ? Field(Rows[r], 3) : "";
-                string[] values = new string[8];
-                for (int c = 0; c < 8; c++) values[c] = r < Rows.Count ? Field(Rows[r], c) : "";
+                string[] values = new string[9];
+                for (int c = 0; c < 9; c++) values[c] = r < Rows.Count ? Field(Rows[r], c) : "";
                 u.Values = values;
                 list.Add(u);
             }
@@ -661,10 +747,12 @@ namespace GnrcStudio
 
                 Dictionary<string, string> dmap = Assignments(ins);
                 Dictionary<string, string> emap = Outputs(outs);
+                Dictionary<string, string> imap = Assignments(Field(row, 8).Trim());
 
                 if (info.Kind == "builtin")
                 {
                     Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.Ordinal);
+                    Dictionary<string, string> links = new Dictionary<string, string>(StringComparer.Ordinal);
                     List<string> inPorts = new List<string>();
                     foreach (string p in info.Inputs) inPorts.Add(p);
                     string[] parts = ins.Length == 0 ? new string[0] : ins.Split(',');
@@ -679,12 +767,19 @@ namespace GnrcStudio
                         if (val.Length > 0)
                         {
                             values[portName] = val;
+                            links[portName] = val;
                             if (!inPorts.Contains(portName)) inPorts.Add(portName);
                         }
                         idx++;
                     }
+                    foreach (string k in imap.Keys)
+                    {
+                        values[k] = imap[k];
+                        if (!inPorts.Contains(k)) inPorts.Add(k);
+                    }
                     foreach (string p in inPorts)
-                        AddInput(node.Inputs, p, values.ContainsKey(p) ? values[p] : "");
+                        AddInput(node.Inputs, p, links.ContainsKey(p) ? links[p] : "",
+                            imap.ContainsKey(p) ? imap[p] : "");
                     string outPort = type == "MOVE" ? "OUT" : "Q";
                     string outSignal = outs.Length > 0 ? outs : coord;
                     if (enabled) AddOutput(node.Outputs, producers, node, outPort, outSignal);
@@ -704,10 +799,12 @@ namespace GnrcStudio
                         foreach (string k in dmap.Keys)
                             if (!info.Inputs.Contains(k) && !info.Params.Contains(k) && !info.State.Contains(k)) inPorts.Add(k);
                     }
+                    foreach (string k in imap.Keys)
+                        if (!info.Params.Contains(k) && !info.State.Contains(k) && !inPorts.Contains(k)) inPorts.Add(k);
                     foreach (string p in inPorts)
                     {
                         string val = dmap.ContainsKey(p) ? dmap[p] : "";
-                        AddInput(node.Inputs, p, val);
+                        AddInput(node.Inputs, p, val, imap.ContainsKey(p) ? imap[p] : "");
                     }
 
                     List<string> outPorts = new List<string>();
@@ -723,9 +820,17 @@ namespace GnrcStudio
                 }
 
                 foreach (string p in info.Params)
-                    node.Params.Add(new NameValue(p, dmap.ContainsKey(p) ? dmap[p] : ""));
+                {
+                    NameValue nv = new NameValue(p, dmap.ContainsKey(p) ? dmap[p] : "");
+                    nv.Override = imap.ContainsKey(p) ? imap[p] : "";
+                    node.Params.Add(nv);
+                }
                 foreach (string p in info.State)
-                    node.State.Add(new NameValue(p, dmap.ContainsKey(p) ? dmap[p] : ""));
+                {
+                    NameValue nv = new NameValue(p, dmap.ContainsKey(p) ? dmap[p] : "");
+                    nv.Override = imap.ContainsKey(p) ? imap[p] : "";
+                    node.State.Add(nv);
+                }
 
                 if (enabled) Nodes.Add(node);
                 else DisabledNodes.Add(node);
@@ -784,15 +889,16 @@ namespace GnrcStudio
             Externals.AddRange(externalMap.Values);
         }
 
-        static void AddInput(List<InputPort> list, string port, string val)
+        static void AddInput(List<InputPort> list, string port, string val, string over)
         {
             bool inverted = val.StartsWith("@", StringComparison.Ordinal);
             string signal = inverted ? val.Substring(1) : val;
             InputPort p = new InputPort();
             p.Port = port;
             p.Signal = signal;
+            p.Value = over == null ? "" : over.Trim();
             p.Inverted = inverted;
-            if (signal.Length == 0) p.Kind = "empty";
+            if (signal.Length == 0) p.Kind = p.Value.Length > 0 ? "value" : "empty";
             else if (IsLiteral(signal)) p.Kind = "constant";
             else if (HasOperator(signal)) p.Kind = "expression";
             else p.Kind = "unresolved";
@@ -869,7 +975,7 @@ namespace GnrcStudio
 
     // Полная перезапись листа GNRC через установленный Excel. Позднее связывание,
     // чтобы не тащить Interop-сборки в поставку. Форматирование ячеек сохраняется:
-    // очищаются только значения A:H, затем пишется вся таблица.
+    // очищаются только значения A:I, затем пишется вся таблица.
     public static class ExcelWriter
     {
         public static void ApplyAll(string gnrcPath, List<string[]> rows, bool create)
@@ -904,12 +1010,12 @@ namespace GnrcStudio
                 int lastRow = 0;
                 try { lastRow = ws.Cells[ws.Rows.Count, 1].End(-4162).Row; } catch { }
                 int clearRows = Math.Max(lastRow, rows.Count);
-                if (clearRows > 0) ws.Range["A1:H" + clearRows.ToString()].ClearContents();
+                if (clearRows > 0) ws.Range["A1:I" + clearRows.ToString()].ClearContents();
 
                 for (int r = 0; r < rows.Count; r++)
                 {
                     string[] row = rows[r];
-                    for (int c = 0; c < 8; c++)
+                    for (int c = 0; c < 9; c++)
                         ws.Cells[r + 1, c + 1].Value2 = Field(row, c);
                 }
 

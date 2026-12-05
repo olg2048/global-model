@@ -18,13 +18,20 @@ namespace GnrcStudio
             public string Port = "";
             public string Before = "";
             public string After = "";
+            public bool IsValue;
         }
 
         class InputTag
         {
             public string Coord = "";
             public string Port = "";
-            public InputTag(string coord, string port) { Coord = coord; Port = port; }
+            public bool IsValue;
+            public InputTag(string coord, string port, bool isValue)
+            {
+                Coord = coord;
+                Port = port;
+                IsValue = isValue;
+            }
         }
 
         class EditTag
@@ -523,6 +530,7 @@ namespace GnrcStudio
         {
             if (doc == null) return;
             string before = doc.GetInputValue(coord, port);
+            if (string.Equals(before, value == null ? "" : value.Trim(), StringComparison.Ordinal)) return;
             string error;
             if (!doc.SetInput(coord, port, value, out error))
             {
@@ -544,6 +552,33 @@ namespace GnrcStudio
             SetStatus(coord + "." + port + " = " + (after.Length > 0 ? after : "—"));
         }
 
+        void ApplyValue(string coord, string port, string value)
+        {
+            if (doc == null) return;
+            string before = doc.GetInputValueOverride(coord, port);
+            if (string.Equals(before, value == null ? "" : value.Trim(), StringComparison.Ordinal)) return;
+            string error;
+            if (!doc.SetValue(coord, port, value, out error))
+            {
+                SetStatus(error);
+                return;
+            }
+            string after = doc.GetInputValueOverride(coord, port);
+            if (!string.Equals(before, after, StringComparison.Ordinal))
+            {
+                InputChange change = new InputChange();
+                change.Coord = coord;
+                change.Port = port;
+                change.Before = before;
+                change.After = after;
+                change.IsValue = true;
+                undoStack.Push(change);
+                redoStack.Clear();
+            }
+            RefreshAfterEdit(coord, port);
+            SetStatus(coord + "." + port + " значение = " + (after.Length > 0 ? after : "—"));
+        }
+
         void RefreshAfterEdit(string coord, string port)
         {
             diagram.SetDocument(doc, false);
@@ -559,7 +594,10 @@ namespace GnrcStudio
             if (doc == null || undoStack.Count == 0) { SetStatus("Нечего отменять"); return; }
             InputChange c = undoStack.Pop();
             string error;
-            if (!doc.SetInput(c.Coord, c.Port, c.Before, out error)) { SetStatus(error); return; }
+            bool ok = c.IsValue
+                ? doc.SetValue(c.Coord, c.Port, c.Before, out error)
+                : doc.SetInput(c.Coord, c.Port, c.Before, out error);
+            if (!ok) { SetStatus(error); return; }
             redoStack.Push(c);
             RefreshAfterEdit(c.Coord, c.Port);
             SetStatus("Отменено: " + c.Coord + "." + c.Port);
@@ -570,7 +608,10 @@ namespace GnrcStudio
             if (doc == null || redoStack.Count == 0) { SetStatus("Нечего повторять"); return; }
             InputChange c = redoStack.Pop();
             string error;
-            if (!doc.SetInput(c.Coord, c.Port, c.After, out error)) { SetStatus(error); return; }
+            bool ok = c.IsValue
+                ? doc.SetValue(c.Coord, c.Port, c.After, out error)
+                : doc.SetInput(c.Coord, c.Port, c.After, out error);
+            if (!ok) { SetStatus(error); return; }
             undoStack.Push(c);
             RefreshAfterEdit(c.Coord, c.Port);
             SetStatus("Повторено: " + c.Coord + "." + c.Port);
@@ -679,15 +720,23 @@ namespace GnrcStudio
             {
                 AddSection("Параметры");
                 foreach (NameValue p in node.Params)
+                {
                     AddFieldEdit("P: " + p.Name, p.Value, new EditTag(node.Coord, "param", p.Name),
                         "Параметр. Пусто — удалить параметр.");
+                    AddFieldEdit("P знач. " + p.Name, p.Override, new EditTag(node.Coord, "paramvalue", p.Name),
+                        "Значение параметра (колонка I). Приоритетнее значения из колонки D.");
+                }
             }
             if (node.State.Count > 0)
             {
                 AddSection("Состояние");
                 foreach (NameValue s in node.State)
+                {
                     AddFieldEdit("S: " + s.Name, s.Value, new EditTag(node.Coord, "param", s.Name),
                         "Начальное состояние. Пусто — удалить.");
+                    AddFieldEdit("S знач. " + s.Name, s.Override, new EditTag(node.Coord, "paramvalue", s.Name),
+                        "Значение состояния (колонка I). Приоритетнее значения из колонки D.");
+                }
             }
 
             StackPanel actions = new StackPanel();
@@ -758,6 +807,7 @@ namespace GnrcStudio
             if (tag.Field == "name") ok = doc.SetName(tag.Coord, value, out error);
             else if (tag.Field == "output") ok = doc.SetOutput(tag.Coord, tag.Name, value, out error);
             else if (tag.Field == "param") ok = doc.SetParam(tag.Coord, tag.Name, value, out error);
+            else if (tag.Field == "paramvalue") ok = doc.SetParamValue(tag.Coord, tag.Name, value, out error);
             else return;
             if (!ok) { SetStatus(error); return; }
             RefreshAfterEdit(tag.Coord, tag.Field == "output" ? tag.Name : "");
@@ -813,12 +863,12 @@ namespace GnrcStudio
 
             TextBox edit = new TextBox();
             edit.Text = p.DisplayValue;
-            edit.Tag = new InputTag(node.Coord, p.Port);
+            edit.Tag = new InputTag(node.Coord, p.Port, false);
             edit.FontFamily = new FontFamily("Consolas");
             edit.Height = 26;
             edit.Padding = new Thickness(4, 2, 4, 2);
             edit.VerticalContentAlignment = VerticalAlignment.Center;
-            edit.ToolTip = "Сигнал. @ в начале — инверсия. Пусто — отключить.";
+            edit.ToolTip = "Связь (колонка D). @ в начале — инверсия. Пусто — отключить.";
             edit.LostFocus += InputLostFocus;
             edit.KeyDown += InputKeyDown;
             Grid.SetColumn(edit, 1);
@@ -830,13 +880,41 @@ namespace GnrcStudio
             unlink.Height = 24;
             unlink.Margin = new Thickness(4, 0, 0, 0);
             unlink.ToolTip = "Отключить вход";
-            InputTag tag = new InputTag(node.Coord, p.Port);
+            InputTag tag = new InputTag(node.Coord, p.Port, false);
             unlink.Tag = tag;
             unlink.Click += delegate { ApplyInput(tag.Coord, tag.Port, ""); };
             Grid.SetColumn(unlink, 2);
             line.Children.Add(unlink);
 
             block.Children.Add(line);
+
+            Grid valueLine = new Grid();
+            valueLine.Margin = new Thickness(0, 3, 0, 0);
+            valueLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62) });
+            valueLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            TextBlock valueLabel = new TextBlock();
+            valueLabel.Text = "знач.";
+            valueLabel.FontSize = 11;
+            valueLabel.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+            valueLabel.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(valueLabel, 0);
+            valueLine.Children.Add(valueLabel);
+
+            TextBox valueEdit = new TextBox();
+            valueEdit.Text = p.Value;
+            valueEdit.Tag = new InputTag(node.Coord, p.Port, true);
+            valueEdit.FontFamily = new FontFamily("Consolas");
+            valueEdit.Height = 24;
+            valueEdit.Padding = new Thickness(4, 2, 4, 2);
+            valueEdit.VerticalContentAlignment = VerticalAlignment.Center;
+            valueEdit.ToolTip = "Значение (колонка I). Если задано — используется вместо связи.";
+            valueEdit.LostFocus += InputLostFocus;
+            valueEdit.KeyDown += InputKeyDown;
+            Grid.SetColumn(valueEdit, 1);
+            valueLine.Children.Add(valueEdit);
+
+            block.Children.Add(valueLine);
 
             string source = SourceText(p);
             if (source.Length > 0)
@@ -854,17 +932,20 @@ namespace GnrcStudio
 
         static string SourceText(InputPort p)
         {
-            if (p.Kind == "empty") return "не задан";
-            if (p.Kind == "constant") return "константа";
-            if (p.Kind == "expression") return "выражение";
-            if (p.Kind == "external") return "внешний сигнал";
-            if (p.Producers.Count > 0)
+            string value = p.HasValue ? "значение: " + p.Value + " (приоритет над связью)" : "";
+            string link = "";
+            if (p.Kind == "empty") link = "не задан";
+            else if (p.Kind == "constant") link = "константа";
+            else if (p.Kind == "expression") link = "выражение";
+            else if (p.Kind == "external") link = "внешний сигнал";
+            else if (p.Producers.Count > 0)
             {
                 List<string> list = new List<string>();
                 foreach (GnrcNode n in p.Producers) list.Add(n.Coord);
-                return (p.Kind == "multiple" ? "несколько источников: " : "источник: ") + string.Join(", ", list.ToArray());
+                link = (p.Kind == "multiple" ? "несколько источников: " : "источник: ") + string.Join(", ", list.ToArray());
             }
-            return "";
+            if (value.Length > 0 && link.Length > 0) return value + " · " + link;
+            return value.Length > 0 ? value : link;
         }
 
         void InputLostFocus(object sender, RoutedEventArgs e)
@@ -873,7 +954,8 @@ namespace GnrcStudio
             TextBox box = sender as TextBox;
             InputTag tag = box == null ? null : box.Tag as InputTag;
             if (tag == null) return;
-            ApplyInput(tag.Coord, tag.Port, box.Text);
+            if (tag.IsValue) ApplyValue(tag.Coord, tag.Port, box.Text);
+            else ApplyInput(tag.Coord, tag.Port, box.Text);
         }
 
         void InputKeyDown(object sender, KeyEventArgs e)
@@ -883,12 +965,16 @@ namespace GnrcStudio
             if (tag == null) return;
             if (e.Key == Key.Enter)
             {
-                ApplyInput(tag.Coord, tag.Port, box.Text);
+                if (tag.IsValue) ApplyValue(tag.Coord, tag.Port, box.Text);
+                else ApplyInput(tag.Coord, tag.Port, box.Text);
                 e.Handled = true;
             }
             else if (e.Key == Key.Escape)
             {
-                box.Text = doc == null ? "" : doc.GetInputValue(tag.Coord, tag.Port);
+                if (doc == null) box.Text = "";
+                else box.Text = tag.IsValue
+                    ? doc.GetInputValueOverride(tag.Coord, tag.Port)
+                    : doc.GetInputValue(tag.Coord, tag.Port);
                 e.Handled = true;
             }
         }

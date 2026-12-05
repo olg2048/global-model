@@ -181,8 +181,8 @@ public static class Program
 
             for (int r = 1; r <= maxRow; r++)
             {
-                string[] arr = new string[8];
-                for (int c = 1; c <= 8; c++)
+                string[] arr = new string[9];
+                for (int c = 1; c <= 9; c++)
                 {
                     arr[c - 1] = "";
                     if (cells.ContainsKey(r) && cells[r].ContainsKey(c)) arr[c - 1] = cells[r][c];
@@ -218,6 +218,82 @@ public static class Program
     {
         Console.Error.WriteLine("ОШИБКА " + kind + ": " + msg);
         Errors++;
+    }
+
+    // Колонка I: KEY=VALUE. Значение имеет приоритет над связью из колонки D.
+    // Для шаблонов ключи совпадают с именами входов; для встроенных блоков
+    // используются имена портов A, B, C… или IN.
+    static Dictionary<string, string> ParseValues(string text)
+    {
+        Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (string.IsNullOrEmpty(text)) return map;
+        foreach (string raw in text.Split(','))
+        {
+            string part = raw.Trim();
+            if (part.Length == 0) continue;
+            int eq = part.IndexOf('=');
+            if (eq <= 0) continue;
+            string key = part.Substring(0, eq).Trim();
+            string value = part.Substring(eq + 1).Trim();
+            if (key.Length > 0 && value.Length > 0) map[key] = value;
+        }
+        return map;
+    }
+
+    static string ApplyNamedOverrides(string ins, string values)
+    {
+        Dictionary<string, string> map = ParseValues(values);
+        if (map.Count == 0) return ins;
+
+        List<string> parts = new List<string>();
+        if (!string.IsNullOrEmpty(ins))
+            foreach (string raw in ins.Split(',')) parts.Add(raw.Trim());
+
+        Dictionary<string, bool> used = new Dictionary<string, bool>(StringComparer.Ordinal);
+        for (int i = 0; i < parts.Count; i++)
+        {
+            int eq = parts[i].IndexOf('=');
+            if (eq <= 0) continue;
+            string key = parts[i].Substring(0, eq).Trim();
+            string value;
+            if (!map.TryGetValue(key, out value)) continue;
+            parts[i] = key + "=" + value;
+            used[key] = true;
+        }
+        foreach (KeyValuePair<string, string> kv in map)
+            if (!used.ContainsKey(kv.Key)) parts.Add(kv.Key + "=" + kv.Value);
+        return string.Join(",", parts.ToArray());
+    }
+
+    static int BuiltinInputIndex(string type, string port)
+    {
+        if (type == "MOVE") return port == "IN" ? 0 : -1;
+        if (port.Length == 1 && port[0] >= 'A' && port[0] <= 'Z')
+        {
+            if (type == "AND" || type == "OR" || type == "NUMBITS") return port[0] - 'A';
+            if (port == "A") return 0;
+            if (port == "B") return 1;
+        }
+        return -1;
+    }
+
+    static string ApplyBuiltinOverrides(string type, string ins, string values)
+    {
+        Dictionary<string, string> map = ParseValues(values);
+        if (map.Count == 0) return ins;
+
+        List<string> parts = new List<string>();
+        if (!string.IsNullOrEmpty(ins))
+            foreach (string raw in ins.Split(',')) parts.Add(raw.Trim());
+
+        foreach (KeyValuePair<string, string> kv in map)
+        {
+            int idx = BuiltinInputIndex(type, kv.Key);
+            if (idx < 0) continue;
+            while (parts.Count <= idx) parts.Add("");
+            parts[idx] = kv.Value;
+        }
+        return string.Join(",", parts.ToArray());
     }
 
     public static bool IsTemplateType(string t)
@@ -267,28 +343,32 @@ public static class Program
             string Ins = GetField(row, 3).Trim();
             string Outs = GetField(row, 4).Trim();
             if (Outs.Length == 0) Outs = XYS;
+            string ValueS = GetField(row, 8).Trim();
+            string InsGen = IsTemplateType(TypeS)
+                ? ApplyNamedOverrides(Ins, ValueS)
+                : ApplyBuiltinOverrides(TypeS, Ins, ValueS);
 
             switch (TypeS)
             {
-                case "EQ": EQC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "SUB": SUBC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "DIV": DIVC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "ADD": ADDC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "MUL": MULC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "MOVE": MOVEC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "LT": LTC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "LE": LEC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "GE": GEC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "AND": ANDC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "OR": ORC(TypeS, XYS, NameS, Ins, Outs); break;
-                case "NUMBITS": NUMBITC(TypeS, XYS, NameS, Ins, Outs); break;
+                case "EQ": EQC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "SUB": SUBC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "DIV": DIVC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "ADD": ADDC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "MUL": MULC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "MOVE": MOVEC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "LT": LTC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "LE": LEC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "GE": GEC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "AND": ANDC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "OR": ORC(TypeS, XYS, NameS, InsGen, Outs); break;
+                case "NUMBITS": NUMBITC(TypeS, XYS, NameS, InsGen, Outs); break;
             }
 
             if (TypeS == "//") WriteOut("// " + XYS);
 
             if (IsTemplateType(TypeS))
             {
-                GetParam1(TypeS, XYS, NameS, Ins, Outs);
+                GetParam1(TypeS, XYS, NameS, InsGen, Outs);
                 string tpl = Path.Combine(TemplatesDir, TypeS + ".txt");
                 if (!File.Exists(tpl))
                 {

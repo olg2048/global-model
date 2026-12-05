@@ -30,6 +30,31 @@ public static class UnitStudio
         TestRunner.Ok("studio dirty after set", doc.HasChanges);
         TestRunner.Eq("studio row 3", "TEST_SIGNAL,1", doc.Rows[2][3]);
 
+        TestRunner.Ok("studio set value", doc.SetValue("C02001", "A", "0", out error));
+        TestRunner.Eq("studio value readback", "0", doc.GetInputValueOverride("C02001", "A"));
+        TestRunner.Eq("studio value keeps link", "TEST_SIGNAL", doc.GetInputValue("C02001", "A"));
+        TestRunner.Eq("studio value row I", "A=0", doc.Rows[2][8]);
+
+        string valueOut = Path.Combine(Path.GetTempPath(), "ck201-studio-value.txt");
+        if (File.Exists(valueOut)) File.Delete(valueOut);
+        ExportResult valueExport = doc.Export(Path.Combine(TestRunner.Root, @"generator\templates"), valueOut);
+        TestRunner.Ok("studio value export ok: " + valueExport.ErrorText, valueExport.Ok);
+        if (File.Exists(valueOut))
+        {
+            string valueText = File.ReadAllText(valueOut, System.Text.Encoding.GetEncoding(1251));
+            TestRunner.Contains("studio value export content", valueText, "(0==1 ? 1:0)");
+            try { File.Delete(valueOut); } catch { }
+        }
+
+        TestRunner.Ok("studio clear value", doc.SetValue("C02001", "A", "", out error));
+        TestRunner.Eq("studio value cleared", "", doc.GetInputValueOverride("C02001", "A"));
+
+        TestRunner.Ok("studio set param value", doc.SetParamValue("C27001", "DELTA", "77", out error));
+        TestRunner.Eq("studio param value readback", "77", doc.GetParamValueOverride("C27001", "DELTA"));
+        TestRunner.Eq("studio param link kept", "100", doc.GetParamValue("C27001", "DELTA"));
+        TestRunner.Ok("studio clear param value", doc.SetParamValue("C27001", "DELTA", "", out error));
+        TestRunner.Eq("studio param value cleared", "", doc.GetParamValueOverride("C27001", "DELTA"));
+
         TestRunner.Ok("studio restore input", doc.SetInput("C02001", "A", "M201_R", out error));
         TestRunner.Ok("studio clean after restore", !doc.HasChanges);
 
@@ -85,7 +110,7 @@ public static class UnitStudio
         TestRunner.Ok("studio new input B: " + error, setB);
 
         List<RowUpdate> changes = fresh.Changes();
-        TestRunner.Ok("studio changes values", changes.Count > 0 && changes[0].Values != null && changes[0].Values.Length == 8);
+        TestRunner.Ok("studio changes values", changes.Count > 0 && changes[0].Values != null && changes[0].Values.Length == 9);
 
         string freshOut = Path.Combine(Path.GetTempPath(), "ck201-studio-new.txt");
         if (File.Exists(freshOut)) File.Delete(freshOut);
