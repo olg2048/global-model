@@ -144,8 +144,9 @@ public static class UnitStudio
             "Сохранить — Ctrl+S", "Сохранить как… — Ctrl+Shift+S", "Экспорт в C#… — Ctrl+E",
             "Выход", "Отменить — Ctrl+Z", "Повторить — Ctrl+Y",
             "Добавить блок… — Ctrl+B", "Удалить блок… — Ctrl+Delete", "Найти — Ctrl+F", "Вся схема", "Приблизить",
+            "Новый лист… — Ctrl+Alt+N", "Переименовать лист…", "Удалить лист…", "Проверить связи… — Ctrl+Shift+V",
             "Отдалить", "Состояние входов… — Ctrl+I", "Как работать — F1",
-            "Клик по блоку", "Клик по выходу", "Поле имени", "Поле входа"
+            "Клик по блоку", "Клик по выходу", "Перетаскивание блока мышью", "Поле координаты", "Поле имени", "Поле входа"
         };
         bool helpComplete = true;
         foreach (string command in commands)
@@ -166,5 +167,50 @@ public static class UnitStudio
 
         TestRunner.Ok("studio delete", fresh.DeleteBlock("C02002", out error));
         TestRunner.Eq("studio delete count", "1", fresh.Nodes.Count.ToString());
+
+        // Листы FB-диаграммы: это группы блоков по координате, а не листы Excel.
+        TestRunner.Ok("studio sheet auto", fresh.Sheets.Find("02") != null);
+        TestRunner.Eq("studio sheet default name", "Лист 02", fresh.Sheets.NameOf("02"));
+        TestRunner.Eq("studio sheet next", "03", fresh.NextSheetNumber());
+        TestRunner.Ok("studio sheet add", fresh.AddSheet("03", "Испытания", out error) != null);
+        TestRunner.Ok("studio sheet duplicate rejected", fresh.AddSheet("03", "Ещё", out error) == null);
+        TestRunner.Ok("studio sheet bad number rejected", fresh.AddSheet("3", "Плохо", out error) == null);
+        TestRunner.Ok("studio sheet rename", fresh.RenameSheet("03", "Новое имя", out error));
+        TestRunner.Eq("studio sheet renamed", "Новое имя", fresh.Sheets.NameOf("03"));
+        TestRunner.Ok("studio sheet delete busy rejected", !fresh.DeleteSheet("02", out error));
+        TestRunner.Ok("studio sheet delete", fresh.DeleteSheet("03", out error));
+        TestRunner.Ok("studio sheet deleted", fresh.Sheets.Find("03") == null);
+
+        // Перемещение блока мышью: меняется координата, лист и порядок.
+        string moved = fresh.MoveBlockToIndex("C02001", "01", 0, out error);
+        TestRunner.Eq("studio move coord", "C01001", moved);
+        TestRunner.Ok("studio move removed old", fresh.FindCoord("C02001") == null);
+        TestRunner.Ok("studio move added new", fresh.FindCoord("C01001") != null && fresh.FindCoord("C01001").Sheet == "01");
+        TestRunner.Eq("studio move keeps output", "TEST_OUT", fresh.FindCoord("C01001").Outputs[0].Signal);
+        TestRunner.Ok("studio set coord", fresh.SetCoord("C01001", "C01002", out error));
+        TestRunner.Ok("studio coord renamed", fresh.FindCoord("C01002") != null && fresh.FindCoord("C01001") == null);
+        TestRunner.Ok("studio coord duplicate rejected", !fresh.SetCoord("C01002", "C01002." , out error));
+
+        // Проверка связей: вход без связи, выход на выход, нормальный проект.
+        ValidationReport clean = fresh.Validate();
+        TestRunner.Eq("studio validate clean", "0", clean.Errors.ToString());
+        GnrcNode broken = fresh.AddBlock("EQ", "C05001", "BROKEN", out error);
+        TestRunner.Ok("studio validate add broken", broken != null);
+        ValidationReport invalid = fresh.Validate();
+        TestRunner.Ok("studio validate unconnected", invalid.Errors >= 2);
+        TestRunner.Contains("studio validate unconnected text", invalid.BuildText(), "не имеет связи");
+        TestRunner.Ok("studio validate remove broken", fresh.DeleteBlock("C05001", out error));
+
+        GnrcNode first = fresh.AddBlock("EQ", "C06001", "ONE", out error);
+        GnrcNode second = fresh.AddBlock("EQ", "C06002", "TWO", out error);
+        TestRunner.Ok("studio validate two blocks", first != null && second != null);
+        string firstOut = first.Outputs[0].Port;
+        string secondOut = second.Outputs[0].Port;
+        TestRunner.Ok("studio validate set first output", fresh.SetOutput("C06001", firstOut, "DUP", out error));
+        TestRunner.Ok("studio validate set second output", fresh.SetOutput("C06002", secondOut, "DUP", out error));
+        ValidationReport duplicate = fresh.Validate();
+        TestRunner.Contains("studio validate output to output", duplicate.BuildText(), "выход не должен идти на выход");
+        TestRunner.Ok("studio validate remove first", fresh.DeleteBlock("C06001", out error));
+        TestRunner.Ok("studio validate remove second", fresh.DeleteBlock("C06002", out error));
     }
 }

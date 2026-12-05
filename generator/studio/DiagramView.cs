@@ -64,6 +64,7 @@ namespace GnrcStudio
         double zoom = 1;
         Point pan;
         Rect bounds = Rect.Empty;
+        string sheetFilter = "";
 
         NodeBox pendingBox;
         string pendingPort = "";
@@ -74,6 +75,11 @@ namespace GnrcStudio
         Point panStart;
         Point panOrigin;
 
+        bool dragging;
+        bool dragMoved;
+        NodeBox dragBox;
+        Point dragStartScreen;
+
         GnrcNode selectedNode;
         string selectedPort = "";
         GnrcEdge selectedEdge;
@@ -82,6 +88,7 @@ namespace GnrcStudio
         public event Action<string, string, string> InputChanged;
         public event Action<GnrcEdge> EdgePicked;
         public event Action<string> StatusChanged;
+        public event Action<string, string, int> BlockMoveRequested;
 
         public DiagramView()
         {
@@ -108,6 +115,19 @@ namespace GnrcStudio
         public GnrcEdge SelectedEdge
         {
             get { return selectedEdge; }
+        }
+
+        public string SheetFilter
+        {
+            get { return sheetFilter; }
+        }
+
+        public void SetSheetFilter(string sheet)
+        {
+            sheetFilter = sheet == null ? "" : sheet;
+            if (selectedNode != null && sheetFilter.Length > 0 && selectedNode.Sheet != sheetFilter)
+                ClearSelection();
+            Relayout(false);
         }
 
         public void SetDocument(GnrcDocument document, bool fit)
@@ -236,10 +256,25 @@ namespace GnrcStudio
             SortedDictionary<int, List<GnrcNode>> groups = new SortedDictionary<int, List<GnrcNode>>();
             foreach (GnrcNode n in doc.AllNodes)
             {
+                if (sheetFilter.Length > 0 && n.Sheet != sheetFilter) continue;
                 int sheet = SheetNumber(n);
                 List<GnrcNode> list;
                 if (!groups.TryGetValue(sheet, out list)) { list = new List<GnrcNode>(); groups[sheet] = list; }
                 list.Add(n);
+            }
+            // Пустой лист тоже должен быть виден: он есть в списке листов проекта.
+            if (sheetFilter.Length > 0)
+            {
+                int only = SheetKey(sheetFilter);
+                if (!groups.ContainsKey(only)) groups[only] = new List<GnrcNode>();
+            }
+            else if (doc.Sheets != null)
+            {
+                foreach (SheetInfo info in doc.Sheets.Items)
+                {
+                    int key = SheetKey(info.Number);
+                    if (!groups.ContainsKey(key)) groups[key] = new List<GnrcNode>();
+                }
             }
 
             double cursorY = Top;
@@ -278,7 +313,9 @@ namespace GnrcStudio
                 double bandBottom = rowTop + rowHeight;
                 BandBox band = new BandBox();
                 band.Key = group.Key.ToString("00", CultureInfo.InvariantCulture);
-                band.Label = "Лист " + band.Key + " · " + nodes.Count.ToString(CultureInfo.InvariantCulture) + " бл.";
+                string sheetName = doc.SheetName(band.Key);
+                if (sheetName.Length == 0) sheetName = "Лист " + band.Key;
+                band.Label = sheetName + " · " + nodes.Count.ToString(CultureInfo.InvariantCulture) + " бл.";
                 band.Rect = new Rect(Left - 20, bandTop - 34,
                     Math.Max(maxRight - Left + 40, 320), Math.Max(bandBottom - bandTop + 52, 80));
                 bands.Add(band);
@@ -304,8 +341,13 @@ namespace GnrcStudio
 
         static int SheetNumber(GnrcNode n)
         {
+            return SheetKey(n.Sheet);
+        }
+
+        static int SheetKey(string sheet)
+        {
             int value;
-            if (int.TryParse(n.Sheet, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)) return value;
+            if (int.TryParse(sheet, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)) return value;
             return 999;
         }
 
@@ -357,6 +399,7 @@ namespace GnrcStudio
             DrawEdges(dc);
             DrawPending(dc);
             DrawNodes(dc);
+            DrawDragGhost(dc);
             dc.Pop();
             dc.Pop();
         }
@@ -479,6 +522,28 @@ namespace GnrcStudio
                 if (selectedNode == n)
                     dc.DrawRoundedRectangle(null, new Pen(SelectBrush, 2.5), r, 7, 7);
             }
+        }
+
+        void DrawDragGhost(DrawingContext dc)
+        {
+            if (!dragging || !dragMoved || dragBox == null) return;
+            double h = dragBox.Rect.Height;
+            Rect r = new Rect(mouseWorld.X - NodeWidth / 2, mouseWorld.Y - 18, NodeWidth, h);
+            Brush fill = new SolidColorBrush(Color.FromArgb(55, 0x15, 0x65, 0xC0));
+            Pen pen = new Pen(SelectBrush, 2);
+            pen.DashStyle = DashStyles.Dash;
+            dc.DrawRoundedRectangle(fill, pen, r, 7, 7);
+            BandBox target = BandAt(mouseWorld);
+            string text = dragBox.Node.Coord + " → " + (target == null ? "лист?" : target.Label);
+            dc.DrawText(Text(text, 11, SelectBrush, true, NodeWidth - 16, TextAlignment.Left),
+                new Point(r.X + 8, r.Y + 8));
+        }
+
+        BandBox BandAt(Point world)
+        {
+            foreach (BandBox band in bands)
+                if (band.Rect.Contains(world)) return band;
+            return null;
         }
 
         static Brush HeaderBrush(GnrcNode n)
@@ -634,6 +699,12 @@ namespace GnrcStudio
             if (HitNode(world, out box))
             {
                 SelectNode(box.Node, "");
+                dragging = true;
+                dragMoved = false;
+                dragBox = box;
+                dragStartScreen = e.GetPosition(this);
+                CaptureMouse();
+                Cursor = Cursors.SizeAll;
                 e.Handled = true;
                 return;
             }
@@ -652,16 +723,67 @@ namespace GnrcStudio
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonUp(e);
-            if (pendingBox == null) return;
             Point world = ToWorld(e.GetPosition(this));
-            NodeBox box;
+            if (dragging)
+            {
+                bool moved = dragMoved;
+                NodeBox box = dragBox;
+                int drop = -1;
+                BandBox dropBand = null;
+                if (moved && box != null)
+                {
+                    dropBand = BandAt(world);
+                    if (dropBand != null) drop = DropIndex(dropBand, world);
+                }
+                dragging = false;
+                dragMoved = false;
+                dragBox = null;
+                ReleaseMouseCapture();
+                Cursor = Cursors.Arrow;
+                if (moved && box != null && BlockMoveRequested != null)
+                {
+                    if (dropBand != null)
+                        BlockMoveRequested(box.Node.Coord, dropBand.Key, drop);
+                    else if (StatusChanged != null)
+                        StatusChanged("Отпустите блок над листом FB-диаграммы");
+                }
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+            if (pendingBox == null) return;
+            NodeBox target;
             string port;
             bool output;
-            if (HitPin(world, out box, out port, out output) && !output)
+            if (HitPin(world, out target, out port, out output) && !output)
             {
-                FinishPending(box, port);
+                FinishPending(target, port);
                 e.Handled = true;
             }
+        }
+
+        int DropIndex(BandBox band, Point world)
+        {
+            int index = 0;
+            int count = 0;
+            double best = double.MaxValue;
+            foreach (NodeBox box in boxes)
+            {
+                if (box.Node.Sheet != band.Key) continue;
+                if (box == dragBox) continue;
+                double cx = box.Rect.X + box.Rect.Width / 2;
+                double cy = box.Rect.Y + box.Rect.Height / 2;
+                double dx = world.X - cx;
+                double dy = world.Y - cy;
+                double distance = dx * dx + dy * dy;
+                if (distance < best)
+                {
+                    best = distance;
+                    index = world.X < cx ? count : count + 1;
+                }
+                count++;
+            }
+            return index;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -675,13 +797,39 @@ namespace GnrcStudio
                 e.Handled = true;
                 return;
             }
+            if (dragging)
+            {
+                if (e.LeftButton != MouseButtonState.Pressed)
+                {
+                    dragging = false;
+                    dragMoved = false;
+                    dragBox = null;
+                    ReleaseMouseCapture();
+                    Cursor = Cursors.Arrow;
+                    InvalidateVisual();
+                    return;
+                }
+                if (!dragMoved)
+                {
+                    double dx = screen.X - dragStartScreen.X;
+                    double dy = screen.Y - dragStartScreen.Y;
+                    if (dx * dx + dy * dy > 16) dragMoved = true;
+                }
+                mouseWorld = ToWorld(screen);
+                Cursor = Cursors.SizeAll;
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
             mouseWorld = ToWorld(screen);
             if (pendingBox != null) InvalidateVisual();
 
             NodeBox box;
             string port;
             bool output;
-            Cursor = HitPin(mouseWorld, out box, out port, out output) ? Cursors.Hand : Cursors.Arrow;
+            if (HitPin(mouseWorld, out box, out port, out output)) Cursor = Cursors.Hand;
+            else if (HitNode(mouseWorld, out box)) Cursor = Cursors.SizeAll;
+            else Cursor = Cursors.Arrow;
         }
 
         protected override void OnMouseDown(MouseButtonEventArgs e)

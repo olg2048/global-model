@@ -44,6 +44,19 @@ namespace GnrcStudio
             public EditTag(string coord, string field, string name) { Coord = coord; Field = field; Name = name; }
         }
 
+        class SheetRow
+        {
+            public string Number = "";
+            public string Name = "";
+            public int Count;
+            public SheetRow(string number, string name, int count) { Number = number; Name = name; Count = count; }
+            public override string ToString()
+            {
+                if (Number.Length == 0) return Name + " · " + Count;
+                return Number + " · " + Name + " · " + Count;
+            }
+        }
+
         readonly string root;
         readonly string backupsDir;
         readonly string templatesDir;
@@ -59,10 +72,13 @@ namespace GnrcStudio
         TextBlock statusText;
         TextBlock statsText;
         TextBox searchBox;
+        ListBox sheetList;
         MenuItem undoMenu;
         MenuItem redoMenu;
         MenuItem saveMenu;
         Button saveButton;
+        string currentSheet = "";
+        bool rebuildingSheets;
 
         readonly Stack<InputChange> undoStack = new Stack<InputChange>();
         readonly Stack<InputChange> redoStack = new Stack<InputChange>();
@@ -167,6 +183,11 @@ namespace GnrcStudio
             edit.Items.Add(new Separator());
             AddItem(edit, "Добавить блок…", "Ctrl+B", delegate { AddBlock(); });
             AddItem(edit, "Удалить блок…", "Ctrl+Delete", delegate { DeleteSelectedBlock(); });
+            edit.Items.Add(new Separator());
+            AddItem(edit, "Новый лист…", "Ctrl+Alt+N", delegate { NewSheet(); });
+            AddItem(edit, "Переименовать лист…", "", delegate { RenameSheet(); });
+            AddItem(edit, "Удалить лист…", "", delegate { DeleteSheet(); });
+            edit.Items.Add(new Separator());
             AddItem(edit, "Найти", "Ctrl+F", delegate { searchBox.Focus(); searchBox.SelectAll(); });
             menu.Items.Add(edit);
 
@@ -177,6 +198,7 @@ namespace GnrcStudio
             AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
             view.Items.Add(new Separator());
             AddItem(view, "Состояние входов…", "Ctrl+I", delegate { ShowInputStates(); });
+            AddItem(view, "Проверить связи…", "Ctrl+Shift+V", delegate { ShowValidation(); });
             menu.Items.Add(view);
 
             MenuItem help = new MenuItem();
@@ -199,6 +221,8 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("Открыть", delegate { OpenFile(); }, "Открыть GNRC.xlsx"));
             tools.Children.Add(MakeButton("Имя", delegate { RenameProject(); }, "Переименовать проект (F2)"));
             tools.Children.Add(MakeButton("Блок +", delegate { AddBlock(); }, "Добавить блок в проект"));
+            tools.Children.Add(MakeButton("Лист +", delegate { NewSheet(); }, "Создать лист FB-диаграммы"));
+            tools.Children.Add(MakeButton("Проверка", delegate { ShowValidation(); }, "Проверить входы и связи (Ctrl+Shift+V)"));
             saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
             tools.Children.Add(saveButton);
             tools.Children.Add(MakeButton("Экспорт", delegate { ExportAs(); }, "Собрать программу C# для АСУСИМ"));
@@ -254,14 +278,54 @@ namespace GnrcStudio
             rootPanel.Children.Add(statusBar);
 
             Grid grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(370) });
+
+            Border left = new Border();
+            left.Background = Brushes.White;
+            left.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD7, 0xDE, 0xE6));
+            left.BorderThickness = new Thickness(0, 0, 1, 0);
+            DockPanel leftPanel = new DockPanel();
+            TextBlock leftHeader = new TextBlock();
+            leftHeader.Text = "Листы FB-диаграммы";
+            leftHeader.FontSize = 14;
+            leftHeader.FontWeight = FontWeights.SemiBold;
+            leftHeader.Margin = new Thickness(12, 10, 12, 2);
+            DockPanel.SetDock(leftHeader, Dock.Top);
+            leftPanel.Children.Add(leftHeader);
+            TextBlock leftHint = new TextBlock();
+            leftHint.Text = "Группы блоков по координате C<лист><блок>.";
+            leftHint.FontSize = 10.5;
+            leftHint.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+            leftHint.TextWrapping = TextWrapping.Wrap;
+            leftHint.Margin = new Thickness(12, 0, 12, 8);
+            DockPanel.SetDock(leftHint, Dock.Top);
+            leftPanel.Children.Add(leftHint);
+
+            WrapPanel sheetButtons = new WrapPanel();
+            sheetButtons.Margin = new Thickness(8, 6, 8, 8);
+            sheetButtons.Children.Add(MakeButton("+", delegate { NewSheet(); }, "Создать лист"));
+            sheetButtons.Children.Add(MakeButton("Имя", delegate { RenameSheet(); }, "Переименовать лист"));
+            sheetButtons.Children.Add(MakeButton("−", delegate { DeleteSheet(); }, "Удалить пустой лист"));
+            DockPanel.SetDock(sheetButtons, Dock.Bottom);
+            leftPanel.Children.Add(sheetButtons);
+
+            sheetList = new ListBox();
+            sheetList.Margin = new Thickness(8, 0, 8, 4);
+            sheetList.SelectionChanged += SheetSelected;
+            leftPanel.Children.Add(sheetList);
+            left.Child = leftPanel;
+            Grid.SetColumn(left, 0);
+            grid.Children.Add(left);
+
             diagram = new DiagramView();
             diagram.SelectionChanged += OnSelectionChanged;
             diagram.EdgePicked += OnEdgeSelected;
             diagram.InputChanged += ApplyInput;
+            diagram.BlockMoveRequested += MoveBlockByDrag;
             diagram.StatusChanged += delegate(string text) { if (text.Length > 0) SetStatus(text); };
-            Grid.SetColumn(diagram, 0);
+            Grid.SetColumn(diagram, 1);
             grid.Children.Add(diagram);
 
             Border right = new Border();
@@ -284,11 +348,12 @@ namespace GnrcStudio
             scroll.Content = inspector;
             rightPanel.Children.Add(scroll);
             right.Child = rightPanel;
-            Grid.SetColumn(right, 1);
+            Grid.SetColumn(right, 2);
             grid.Children.Add(right);
             rootPanel.Children.Add(grid);
 
             PreviewKeyDown += OnPreviewKeyDown;
+            RefreshSheetList();
             RenderInspector();
             UpdateStats();
             UpdateTitle();
@@ -332,20 +397,24 @@ namespace GnrcStudio
         {
             bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
-            if (ctrl && e.Key == Key.N) { NewProject(); e.Handled = true; }
-            else if (ctrl && shift && e.Key == Key.O) { ShowProjectList(false); e.Handled = true; }
-            else if (ctrl && e.Key == Key.O) { OpenFile(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.S && shift) { SaveAsDocument(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.S) { SaveDocument(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.E) { ExportAs(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.B) { AddBlock(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.Delete) { DeleteSelectedBlock(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.F) { searchBox.Focus(); searchBox.SelectAll(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.I) { ShowInputStates(); e.Handled = true; }
-            else if (e.Key == Key.F2) { RenameProject(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.Z && !(Keyboard.FocusedElement is TextBox)) { Undo(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.Y && !(Keyboard.FocusedElement is TextBox)) { Redo(); e.Handled = true; }
-            else if (e.Key == Key.F1) { ShowHelp(); e.Handled = true; }
+            bool alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
+            Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (ctrl && alt && key == Key.N) { NewSheet(); e.Handled = true; }
+            else if (ctrl && key == Key.N) { NewProject(); e.Handled = true; }
+            else if (ctrl && shift && key == Key.O) { ShowProjectList(false); e.Handled = true; }
+            else if (ctrl && key == Key.O) { OpenFile(); e.Handled = true; }
+            else if (ctrl && key == Key.S && shift) { SaveAsDocument(); e.Handled = true; }
+            else if (ctrl && key == Key.S) { SaveDocument(); e.Handled = true; }
+            else if (ctrl && key == Key.E) { ExportAs(); e.Handled = true; }
+            else if (ctrl && key == Key.B) { AddBlock(); e.Handled = true; }
+            else if (ctrl && key == Key.Delete) { DeleteSelectedBlock(); e.Handled = true; }
+            else if (ctrl && key == Key.F) { searchBox.Focus(); searchBox.SelectAll(); e.Handled = true; }
+            else if (ctrl && key == Key.I) { ShowInputStates(); e.Handled = true; }
+            else if (ctrl && shift && key == Key.V) { ShowValidation(); e.Handled = true; }
+            else if (key == Key.F2) { RenameProject(); e.Handled = true; }
+            else if (ctrl && key == Key.Z && !(Keyboard.FocusedElement is TextBox)) { Undo(); e.Handled = true; }
+            else if (ctrl && key == Key.Y && !(Keyboard.FocusedElement is TextBox)) { Redo(); e.Handled = true; }
+            else if (key == Key.F1) { ShowHelp(); e.Handled = true; }
         }
 
         void LoadDocument(string path)
@@ -371,12 +440,15 @@ namespace GnrcStudio
                 selectedNode = null;
                 selectedPort = "";
                 selectedEdge = null;
+                currentSheet = "";
+                diagram.SetSheetFilter("");
                 diagram.SetDocument(doc, true);
                 searchBox.Text = "";
+                RefreshSheetList();
                 RenderInspector();
                 UpdateTitle();
                 UpdateStats();
-                SetStatus("Открыт " + Path.GetFileName(path) + " · блоков " + doc.Nodes.Count);
+                SetStatus("Открыт " + Path.GetFileName(path) + " · блоков " + doc.Nodes.Count + " · листов " + doc.Sheets.Items.Count);
             }
             catch (Exception ex)
             {
@@ -401,12 +473,15 @@ namespace GnrcStudio
                 selectedNode = null;
                 selectedPort = "";
                 selectedEdge = null;
+                currentSheet = "";
+                diagram.SetSheetFilter("");
                 diagram.SetDocument(doc, true);
                 searchBox.Text = "";
+                RefreshSheetList();
                 RenderInspector();
                 UpdateTitle();
                 UpdateStats();
-                SetStatus("Новый проект " + projectName + ". Добавьте блоки, затем сохраните в папку progects.");
+                SetStatus("Новый проект " + projectName + ". Добавьте листы и блоки, затем сохраните в папку progects.");
             }
             catch (Exception ex)
             {
@@ -588,7 +663,7 @@ namespace GnrcStudio
             }
             string ports = portsPath;
             if (string.IsNullOrEmpty(ports)) ports = Path.Combine(root, @"generator\data\ports.json");
-            AddBlockWindow dlg = new AddBlockWindow(doc.Ports, doc.SuggestCoord());
+            AddBlockWindow dlg = new AddBlockWindow(doc.Ports, doc.SuggestCoord(currentSheet.Length > 0 ? currentSheet : "01"));
             dlg.Owner = this;
             if (dlg.ShowDialog() != true) return;
             string error;
@@ -600,8 +675,11 @@ namespace GnrcStudio
             }
             undoStack.Clear();
             redoStack.Clear();
+            currentSheet = node.Sheet;
+            RefreshSheetList();
+            diagram.SetSheetFilter(currentSheet);
             RefreshAfterEdit(node.Coord, "");
-            SetStatus("Добавлен блок " + node.Coord + " · " + node.Type);
+            SetStatus("Добавлен блок " + node.Coord + " · " + node.Type + " · лист " + currentSheet);
         }
 
         void OpenFile()
@@ -626,6 +704,172 @@ namespace GnrcStudio
                 return;
             }
             if (!string.IsNullOrEmpty(dlg.SelectedPath)) LoadDocument(dlg.SelectedPath);
+        }
+
+        void RefreshSheetList()
+        {
+            if (sheetList == null) return;
+            rebuildingSheets = true;
+            try
+            {
+                sheetList.Items.Clear();
+                if (doc == null)
+                {
+                    currentSheet = "";
+                    return;
+                }
+                sheetList.Items.Add(new SheetRow("", "Все листы", doc.AllNodes.Count));
+                foreach (SheetInfo info in doc.Sheets.Items)
+                {
+                    sheetList.Items.Add(new SheetRow(info.Number, info.Name, info.Count));
+                }
+                int selected = 0;
+                for (int i = 0; i < sheetList.Items.Count; i++)
+                {
+                    SheetRow row = sheetList.Items[i] as SheetRow;
+                    if (row != null && row.Number == currentSheet) { selected = i; break; }
+                }
+                sheetList.SelectedIndex = selected;
+                currentSheet = selected == 0 ? "" : ((SheetRow)sheetList.Items[selected]).Number;
+            }
+            finally
+            {
+                rebuildingSheets = false;
+            }
+        }
+
+        void SheetSelected(object sender, SelectionChangedEventArgs e)
+        {
+            if (rebuildingSheets || doc == null) return;
+            SheetRow row = sheetList.SelectedItem as SheetRow;
+            currentSheet = row == null ? "" : row.Number;
+            diagram.SetSheetFilter(currentSheet);
+            diagram.Fit();
+            SetStatus(currentSheet.Length == 0
+                ? "Все листы FB-диаграммы"
+                : "Лист " + currentSheet + " · " + row.Name);
+        }
+
+        void NewSheet()
+        {
+            if (doc == null)
+            {
+                NewProject();
+                if (doc == null) return;
+            }
+            string number = doc.NextSheetNumber();
+            if (number.Length == 0)
+            {
+                MessageBox.Show(this, "Свободных номеров листов нет (01…99).", "Новый лист",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            SheetWindow dlg = new SheetWindow("Новый лист FB-диаграммы", number, "Лист " + number, true);
+            dlg.Owner = this;
+            if (dlg.ShowDialog() != true) return;
+            string error;
+            if (doc.AddSheet(dlg.SheetNumber, dlg.SheetName, out error) == null)
+            {
+                MessageBox.Show(this, error, "Не удалось создать лист", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            currentSheet = dlg.SheetNumber;
+            RefreshSheetList();
+            diagram.SetSheetFilter(currentSheet);
+            diagram.Fit();
+            UpdateTitle();
+            UpdateStats();
+            SetStatus("Создан лист " + currentSheet + " · " + dlg.SheetName + ". Добавьте на него блоки.");
+        }
+
+        void RenameSheet()
+        {
+            if (doc == null) return;
+            if (currentSheet.Length == 0)
+            {
+                SetStatus("Сначала выберите лист в списке слева.");
+                return;
+            }
+            SheetInfo info = doc.Sheets.Find(currentSheet);
+            if (info == null) { SetStatus("Лист не найден"); return; }
+            SheetWindow dlg = new SheetWindow("Имя листа FB-диаграммы", info.Number, info.Name, false);
+            dlg.Owner = this;
+            if (dlg.ShowDialog() != true) return;
+            string error;
+            if (!doc.RenameSheet(info.Number, dlg.SheetName, out error))
+            {
+                MessageBox.Show(this, error, "Не удалось переименовать лист", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            RefreshSheetList();
+            diagram.SetSheetFilter(currentSheet);
+            UpdateTitle();
+            SetStatus("Лист " + info.Number + " переименован: " + dlg.SheetName);
+        }
+
+        void DeleteSheet()
+        {
+            if (doc == null || currentSheet.Length == 0)
+            {
+                SetStatus("Сначала выберите лист в списке слева.");
+                return;
+            }
+            string error;
+            if (!doc.DeleteSheet(currentSheet, out error))
+            {
+                MessageBox.Show(this, error, "Не удалось удалить лист", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            string deleted = currentSheet;
+            currentSheet = "";
+            RefreshSheetList();
+            diagram.SetSheetFilter("");
+            diagram.Fit();
+            UpdateTitle();
+            UpdateStats();
+            SetStatus("Удалён пустой лист " + deleted);
+        }
+
+        void MoveBlockByDrag(string coord, string sheet, int index)
+        {
+            if (doc == null) return;
+            string error;
+            string target = doc.MoveBlockToIndex(coord, sheet, index, out error);
+            if (target.Length == 0)
+            {
+                SetStatus(error);
+                return;
+            }
+            if (string.Equals(target, coord, StringComparison.Ordinal)) return;
+            undoStack.Clear();
+            redoStack.Clear();
+            currentSheet = sheet;
+            RefreshSheetList();
+            diagram.SetSheetFilter(sheet);
+            diagram.SetDocument(doc, false);
+            diagram.SelectCoord(target, "");
+            UpdateTitle();
+            UpdateStats();
+            selectedNode = doc.FindCoord(target);
+            selectedPort = "";
+            selectedEdge = null;
+            RenderInspector();
+            SetStatus("Блок " + coord + " перемещён в " + target +
+                " (лист " + sheet + "). Сигналы, заданные вручную, сохранены.");
+        }
+
+        void ShowValidation()
+        {
+            if (doc == null)
+            {
+                SetStatus("Нет открытого проекта.");
+                return;
+            }
+            ValidationReport report = doc.Validate();
+            ValidationWindow window = new ValidationWindow(report.BuildText());
+            window.Owner = this;
+            window.ShowDialog();
+            SetStatus("Проверка: ошибок " + report.Errors + ", предупреждений " + report.Warnings);
         }
 
         bool SaveDocument()
@@ -696,6 +940,7 @@ namespace GnrcStudio
             redoStack.Clear();
             UpdateTitle();
             UpdateStats();
+            RefreshSheetList();
             RenderInspector();
         }
 
@@ -714,15 +959,19 @@ namespace GnrcStudio
 
         void MoveContext(string oldPath, string newPath)
         {
-            string oldContext = ProjectContext.PathFor(oldPath);
-            string newContext = ProjectContext.PathFor(newPath);
-            if (oldContext.Length == 0 || newContext.Length == 0) return;
-            if (string.Equals(oldContext, newContext, StringComparison.OrdinalIgnoreCase)) return;
-            if (!File.Exists(oldContext)) return;
+            MoveSidecar(ProjectContext.PathFor(oldPath), ProjectContext.PathFor(newPath));
+            MoveSidecar(SheetCatalog.PathFor(oldPath), SheetCatalog.PathFor(newPath));
+        }
+
+        static void MoveSidecar(string oldPath, string newPath)
+        {
+            if (oldPath.Length == 0 || newPath.Length == 0) return;
+            if (string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase)) return;
+            if (!File.Exists(oldPath)) return;
             try
             {
-                File.Copy(oldContext, newContext, true);
-                File.Delete(oldContext);
+                File.Copy(oldPath, newPath, true);
+                File.Delete(oldPath);
             }
             catch { }
         }
@@ -748,6 +997,15 @@ namespace GnrcStudio
         void ExportTo(string path)
         {
             if (doc == null) return;
+            ValidationReport report = doc.Validate();
+            if (report.Errors > 0)
+            {
+                MessageBoxResult answer = MessageBox.Show(this,
+                    "Проверка нашла ошибок: " + report.Errors + ", предупреждений: " + report.Warnings +
+                    ".\n\nЭкспортировать всё равно?",
+                    "Проверка связей", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (answer != MessageBoxResult.Yes) return;
+            }
             try
             {
                 ExportResult result = doc.Export(templatesDir, path);
@@ -831,6 +1089,7 @@ namespace GnrcStudio
             if (coord.Length > 0) diagram.SelectCoord(coord, port);
             UpdateTitle();
             UpdateStats();
+            RefreshSheetList();
             UpdateEditMenus();
             RenderInspector();
         }
@@ -924,6 +1183,8 @@ namespace GnrcStudio
             row.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
             inspector.Children.Add(row);
 
+            AddFieldEdit("Координата", node.Coord, new EditTag(node.Coord, "coord", ""),
+                "Координата C<лист><блок>. Можно перетащить блок мышью на диаграмме.");
             AddFieldEdit("Имя", node.Name, new EditTag(node.Coord, "name", ""), "Имя экземпляра (колонка C)");
 
             CheckBox plus = new CheckBox();
@@ -1050,14 +1311,26 @@ namespace GnrcStudio
             if (doc == null) return;
             string error;
             bool ok = true;
+            string refreshCoord = tag.Coord;
             if (tag.Field == "name") ok = doc.SetName(tag.Coord, value, out error);
+            else if (tag.Field == "coord")
+            {
+                ok = doc.SetCoord(tag.Coord, value, out error);
+                if (ok) refreshCoord = value.Trim().ToUpperInvariant();
+            }
             else if (tag.Field == "output") ok = doc.SetOutput(tag.Coord, tag.Name, value, out error);
             else if (tag.Field == "param") ok = doc.SetParam(tag.Coord, tag.Name, value, out error);
             else if (tag.Field == "paramvalue") ok = doc.SetParamValue(tag.Coord, tag.Name, value, out error);
             else return;
             if (!ok) { SetStatus(error); return; }
-            RefreshAfterEdit(tag.Coord, tag.Field == "output" ? tag.Name : "");
-            SetStatus("Изменено: " + tag.Coord + " · " + tag.Field);
+            if (tag.Field == "coord")
+            {
+                currentSheet = refreshCoord.Length >= 3 ? refreshCoord.Substring(1, 2) : currentSheet;
+                RefreshSheetList();
+                diagram.SetSheetFilter(currentSheet);
+            }
+            RefreshAfterEdit(refreshCoord, tag.Field == "output" ? tag.Name : "");
+            SetStatus("Изменено: " + refreshCoord + " · " + tag.Field);
         }
 
         void PlusClicked(object sender, RoutedEventArgs e)
@@ -1093,6 +1366,7 @@ namespace GnrcStudio
             selectedPort = "";
             selectedEdge = null;
             diagram.SetDocument(doc, false);
+            RefreshSheetList();
             RenderInspector();
             UpdateTitle();
             UpdateStats();
