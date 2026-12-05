@@ -11,7 +11,7 @@ desktop.ini
 _INVENTORY/_tmp/
 
 # Архивы для передачи
-конф_GM*.zip
+conf_GM*.zip
 
 # Собранный раннер и тестовый вывод
 generator/runner/*.exe
