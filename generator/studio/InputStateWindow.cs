@@ -10,8 +10,7 @@ namespace GnrcStudio
         public InputStateWindow(string report)
         {
             Title = "Состояние входов";
-            Width = 760;
-            Height = 600;
+            WindowSizing.Size(this, 760, 600, 560, 360);
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             FontFamily = new FontFamily("Segoe UI");
             FontSize = 12;

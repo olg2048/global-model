@@ -10,8 +10,7 @@ namespace GnrcStudio
         public HelpWindow()
         {
             Title = "Команды GNRC Studio";
-            Width = 900;
-            Height = 700;
+            WindowSizing.Size(this, 900, 700, 620, 420);
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             FontFamily = new FontFamily("Segoe UI");
             FontSize = 12;

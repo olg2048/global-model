@@ -140,7 +140,7 @@ public static class UnitStudio
         TestRunner.Contains("studio help title", help, "Команды интерфейса и состав выполняемых функций");
         string[] commands = new string[]
         {
-            "Новый проект — Ctrl+N", "Открыть… — Ctrl+O", "Переименовать проект… — F2",
+            "Новый проект — Ctrl+N", "Открыть… — Ctrl+O", "Проекты… — Ctrl+Shift+O", "Переименовать проект… — F2",
             "Сохранить — Ctrl+S", "Сохранить как… — Ctrl+Shift+S", "Экспорт в C# — Ctrl+E",
             "Экспорт в C#…", "Выход", "Отменить — Ctrl+Z", "Повторить — Ctrl+Y",
             "Добавить блок… — Ctrl+B", "Найти — Ctrl+F", "Вписать", "Приблизить",

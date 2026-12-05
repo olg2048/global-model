@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace GnrcStudio
@@ -79,12 +80,10 @@ namespace GnrcStudio
             defaultOutput = Path.Combine(root, @"out\Программа С для АСУСИМ.txt");
             projectsDir = Path.Combine(root, "progects");
             Directory.CreateDirectory(projectsDir);
+            EnsureInitialProject();
 
             Title = "ЦК201 — GNRC Studio";
-            Width = 1400;
-            Height = 850;
-            MinWidth = 1000;
-            MinHeight = 600;
+            WindowSizing.MinSize(this, 1400, 850, 1000, 600);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowState = WindowState.Maximized;
             FontFamily = new FontFamily("Segoe UI");
@@ -94,17 +93,39 @@ namespace GnrcStudio
             BuildUi();
             Loaded += delegate
             {
-                string initial = Path.Combine(root, @"generator\data\GNRC.xlsx");
+                string initial = Path.Combine(projectsDir, "GNRC.xlsx");
+                if (!File.Exists(initial)) initial = Path.Combine(root, @"generator\data\GNRC.xlsx");
                 string select = "";
+                bool explicitPath = false;
                 for (int i = 0; i < args.Length; i++)
                 {
-                    if (args[i] == "--gnrc" && i + 1 < args.Length) initial = args[i + 1];
-                    if (args[i] == "--select" && i + 1 < args.Length) select = args[i + 1];
+                    if (args[i] == "--gnrc" && i + 1 < args.Length) { initial = args[i + 1]; explicitPath = true; }
+                    if (args[i] == "--select" && i + 1 < args.Length) { select = args[i + 1]; explicitPath = true; }
                 }
                 LoadDocument(initial);
                 if (select.Length > 0) diagram.SelectCoord(select, "");
+                if (!explicitPath)
+                {
+                    Dispatcher.BeginInvoke(new Action(delegate { ShowProjectList(true); }),
+                        DispatcherPriority.ApplicationIdle);
+                }
             };
             Closing += OnClosing;
+        }
+
+        // В пустой папке проектов создаётся начальный проект из исходной книги.
+        void EnsureInitialProject()
+        {
+            try
+            {
+                if (Directory.GetFiles(projectsDir, "*.xlsx").Length > 0) return;
+                string source = Path.Combine(root, @"generator\data\GNRC.xlsx");
+                if (!File.Exists(source)) return;
+                File.Copy(source, Path.Combine(projectsDir, "GNRC.xlsx"));
+            }
+            catch
+            {
+            }
         }
 
         static string FindRoot()
@@ -130,6 +151,7 @@ namespace GnrcStudio
             file.Header = "_Файл";
             AddItem(file, "Новый проект", "Ctrl+N", delegate { NewProject(); });
             AddItem(file, "Открыть…", "Ctrl+O", delegate { OpenFile(); });
+            AddItem(file, "Проекты…", "Ctrl+Shift+O", delegate { ShowProjectList(false); });
             AddItem(file, "Переименовать проект…", "F2", delegate { RenameProject(); });
             saveMenu = AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
             AddItem(file, "Сохранить как…", "Ctrl+Shift+S", delegate { SaveAsDocument(); });
@@ -170,8 +192,7 @@ namespace GnrcStudio
             toolbar.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD7, 0xDE, 0xE6));
             toolbar.BorderThickness = new Thickness(0, 0, 0, 1);
             toolbar.Padding = new Thickness(8, 6, 8, 6);
-            StackPanel tools = new StackPanel();
-            tools.Orientation = Orientation.Horizontal;
+            WrapPanel tools = new WrapPanel();
             toolbar.Child = tools;
 
             tools.Children.Add(MakeButton("Новый", delegate { NewProject(); }, "Создать пустой проект"));
@@ -290,6 +311,8 @@ namespace GnrcStudio
         {
             Border b = new Border();
             b.Width = 1;
+            b.Height = 24;
+            b.VerticalAlignment = VerticalAlignment.Center;
             b.Margin = new Thickness(6, 2, 10, 2);
             b.Background = new SolidColorBrush(Color.FromRgb(0xD7, 0xDE, 0xE6));
             return b;
@@ -310,6 +333,7 @@ namespace GnrcStudio
             bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
             if (ctrl && e.Key == Key.N) { NewProject(); e.Handled = true; }
+            else if (ctrl && shift && e.Key == Key.O) { ShowProjectList(false); e.Handled = true; }
             else if (ctrl && e.Key == Key.O) { OpenFile(); e.Handled = true; }
             else if (ctrl && e.Key == Key.S && shift) { SaveAsDocument(); e.Handled = true; }
             else if (ctrl && e.Key == Key.S) { SaveDocument(); e.Handled = true; }
@@ -587,6 +611,20 @@ namespace GnrcStudio
             dlg.InitialDirectory = projectsDir;
             dlg.FileName = gnrcPath;
             if (dlg.ShowDialog(this) == true) LoadDocument(dlg.FileName);
+        }
+
+        void ShowProjectList(bool startup)
+        {
+            if (!startup && !ConfirmSave()) return;
+            ProjectListWindow dlg = new ProjectListWindow(projectsDir);
+            dlg.Owner = this;
+            if (dlg.ShowDialog() != true) return;
+            if (dlg.CreateNew)
+            {
+                NewProject();
+                return;
+            }
+            if (!string.IsNullOrEmpty(dlg.SelectedPath)) LoadDocument(dlg.SelectedPath);
         }
 
         bool SaveDocument()
@@ -1061,7 +1099,7 @@ namespace GnrcStudio
             block.Margin = new Thickness(0, 0, 0, 9);
 
             Grid line = new Grid();
-            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
 
@@ -1102,7 +1140,7 @@ namespace GnrcStudio
 
             Grid valueLine = new Grid();
             valueLine.Margin = new Thickness(0, 3, 0, 0);
-            valueLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62) });
+            valueLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
             valueLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             TextBlock valueLabel = new TextBlock();
@@ -1134,7 +1172,7 @@ namespace GnrcStudio
                 TextBlock info = new TextBlock();
                 info.Text = source;
                 info.FontSize = 10.5;
-                info.Margin = new Thickness(62, 2, 0, 0);
+                info.Margin = new Thickness(76, 2, 0, 0);
                 info.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
                 info.TextWrapping = TextWrapping.Wrap;
                 block.Children.Add(info);
