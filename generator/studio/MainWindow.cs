@@ -39,6 +39,7 @@ namespace GnrcStudio
         readonly string backupsDir;
         readonly string templatesDir;
         readonly string defaultOutput;
+        readonly string projectsDir;
 
         string gnrcPath = "";
         string portsPath = "";
@@ -65,6 +66,8 @@ namespace GnrcStudio
             backupsDir = Path.Combine(root, @"generator\data\backups");
             templatesDir = Path.Combine(root, @"generator\templates");
             defaultOutput = Path.Combine(root, @"out\Программа С для АСУСИМ.txt");
+            projectsDir = Path.Combine(root, "progects");
+            Directory.CreateDirectory(projectsDir);
 
             Title = "ЦК201 — GNRC Studio";
             Width = 1400;
@@ -357,7 +360,7 @@ namespace GnrcStudio
                 RenderInspector();
                 UpdateTitle();
                 UpdateStats();
-                SetStatus("Новый проект. Добавьте блоки кнопкой «Блок +».");
+                SetStatus("Новый проект. Добавьте блоки, затем сохраните в папку progects.");
             }
             catch (Exception ex)
             {
@@ -395,6 +398,7 @@ namespace GnrcStudio
             if (!ConfirmSave()) return;
             OpenFileDialog dlg = new OpenFileDialog();
             dlg.Filter = "Книга Excel (*.xlsx)|*.xlsx|Все файлы (*.*)|*.*";
+            dlg.InitialDirectory = projectsDir;
             dlg.FileName = gnrcPath;
             if (dlg.ShowDialog(this) == true) LoadDocument(dlg.FileName);
         }
@@ -416,10 +420,10 @@ namespace GnrcStudio
             if (doc == null) return false;
             SaveFileDialog dlg = new SaveFileDialog();
             dlg.Filter = "Книга Excel (*.xlsx)|*.xlsx|Все файлы (*.*)|*.*";
-            dlg.FileName = gnrcPath.Length > 0 ? Path.GetFileName(gnrcPath) : "GNRC.xlsx";
+            dlg.FileName = gnrcPath.Length > 0 ? Path.GetFileName(gnrcPath) : "Новый проект.xlsx";
             dlg.InitialDirectory = gnrcPath.Length > 0
                 ? Path.GetDirectoryName(gnrcPath)
-                : Path.Combine(root, @"generator\data");
+                : projectsDir;
             if (dlg.ShowDialog(this) != true) return false;
             try
             {
