@@ -92,6 +92,33 @@ namespace GnrcStudio
         }
     }
 
+    // Состояние входа для команды «Состояние входов».
+    public class InputState
+    {
+        public string Id = "";
+        public string Coord = "";
+        public string Type = "";
+        public string Port = "";
+        public string Signal = "";
+        public string Value = "";
+        public bool Inverted;
+        public bool Enabled = true;
+
+        public bool Connected
+        {
+            get { return Signal.Length > 0; }
+        }
+
+        public string Text
+        {
+            get
+            {
+                if (!Connected) return Port + " = нет связи";
+                return Port + " = " + (Inverted ? "@" : "") + Signal;
+            }
+        }
+    }
+
     public class OutputPort
     {
         public string Port = "";
@@ -301,6 +328,32 @@ namespace GnrcStudio
             if (n == null) return "";
             InputPort p = n.FindInput(port);
             return p == null ? "" : p.DisplayValue;
+        }
+
+        // Входы выбранного блока или всех блоков проекта; пустой Signal — «нет связи».
+        public List<InputState> InputStates(GnrcNode only)
+        {
+            List<InputState> result = new List<InputState>();
+            IEnumerable<GnrcNode> nodes = only != null
+                ? (IEnumerable<GnrcNode>)new GnrcNode[] { only }
+                : AllNodes;
+            foreach (GnrcNode n in nodes)
+            {
+                foreach (InputPort p in n.Inputs)
+                {
+                    InputState s = new InputState();
+                    s.Id = n.Id;
+                    s.Coord = n.Coord;
+                    s.Type = n.Type;
+                    s.Port = p.Port;
+                    s.Signal = p.Signal;
+                    s.Value = p.Value;
+                    s.Inverted = p.Inverted;
+                    s.Enabled = n.Enabled;
+                    result.Add(s);
+                }
+            }
+            return result;
         }
 
         public bool SetInput(string coord, string port, string value, out string error)

@@ -83,6 +83,11 @@ public static class UnitStudio
         TestRunner.Ok("studio add unknown type rejected", fresh.AddBlock("NOPE", "C09999", "", out error) == null);
         TestRunner.Eq("studio next coord", "C01001", fresh.SuggestCoord());
 
+        List<InputState> inputStates = fresh.InputStates(fresh.FindCoord("C02001"));
+        TestRunner.Eq("studio input states count", "2", inputStates.Count.ToString());
+        TestRunner.Eq("studio input state no link", "A = нет связи", inputStates[0].Text);
+        TestRunner.Ok("studio input state disconnected", !inputStates[0].Connected);
+
         TestRunner.Ok("studio set name", fresh.SetName("C02001", "NEW_NAME", out error));
         TestRunner.Eq("studio name readback", "NEW_NAME", fresh.FindCoord("C02001").Name);
 
@@ -106,6 +111,9 @@ public static class UnitStudio
         TestRunner.Ok("studio enabled visible", fresh.FindCoord("C02001").Enabled);
         bool setA = fresh.SetInput("C02001", "A", "TEST_A", out error);
         TestRunner.Ok("studio new input A: " + error, setA);
+        inputStates = fresh.InputStates(fresh.FindCoord("C02001"));
+        TestRunner.Eq("studio input state link", "A = TEST_A", inputStates[0].Text);
+        TestRunner.Ok("studio input state connected", inputStates[0].Connected);
         bool setB = fresh.SetInput("C02001", "B", "1", out error);
         TestRunner.Ok("studio new input B: " + error, setB);
 

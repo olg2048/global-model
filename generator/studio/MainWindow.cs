@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -152,6 +153,8 @@ namespace GnrcStudio
             AddItem(view, "Вписать", "", delegate { diagram.Fit(); });
             AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
             AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
+            view.Items.Add(new Separator());
+            AddItem(view, "Состояние входов…", "Ctrl+I", delegate { ShowInputStates(); });
             menu.Items.Add(view);
 
             MenuItem help = new MenuItem();
@@ -313,6 +316,7 @@ namespace GnrcStudio
             else if (ctrl && e.Key == Key.E) { ExportDefault(); e.Handled = true; }
             else if (ctrl && e.Key == Key.B) { AddBlock(); e.Handled = true; }
             else if (ctrl && e.Key == Key.F) { searchBox.Focus(); searchBox.SelectAll(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.I) { ShowInputStates(); e.Handled = true; }
             else if (e.Key == Key.F2) { RenameProject(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Z && !(Keyboard.FocusedElement is TextBox)) { Undo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Y && !(Keyboard.FocusedElement is TextBox)) { Redo(); e.Handled = true; }
@@ -488,6 +492,64 @@ namespace GnrcStudio
             projectName = name;
             UpdateTitle();
             SetStatus("Проект переименован: " + name);
+        }
+
+        void ShowInputStates()
+        {
+            if (doc == null)
+            {
+                SetStatus("Нет открытого проекта.");
+                return;
+            }
+
+            List<InputState> states = doc.InputStates(selectedNode);
+            StringBuilder report = new StringBuilder();
+            if (selectedNode != null)
+            {
+                report.Append("Блок ").Append(selectedNode.Coord).Append(" (").Append(selectedNode.Type).Append(")");
+                if (selectedNode.Name.Length > 0) report.Append(" ").Append(selectedNode.Name);
+                report.AppendLine();
+            }
+            else
+            {
+                report.AppendLine("Все блоки проекта");
+            }
+            report.AppendLine();
+
+            int total = 0;
+            int missing = 0;
+            int i = 0;
+            while (i < states.Count)
+            {
+                string id = states[i].Id;
+                int j = i;
+                int nodeMissing = 0;
+                while (j < states.Count && states[j].Id == id)
+                {
+                    if (!states[j].Connected) nodeMissing++;
+                    j++;
+                }
+                total += j - i;
+                missing += nodeMissing;
+                report.Append(states[i].Coord).Append(" ").Append(states[i].Type);
+                if (!states[i].Enabled) report.Append(" [выключен]");
+                report.Append(": входов ").Append(j - i).Append(", без связи ").Append(nodeMissing);
+                report.AppendLine();
+                for (int k = i; k < j; k++)
+                {
+                    report.Append("  ").Append(states[k].Text);
+                    if (states[k].Value.Length > 0)
+                        report.Append(" (значение: ").Append(states[k].Value).Append(")");
+                    report.AppendLine();
+                }
+                report.AppendLine();
+                i = j;
+            }
+            report.Append("Всего входов: ").Append(total).Append(", без связи: ").Append(missing).Append(".");
+
+            InputStateWindow window = new InputStateWindow(report.ToString());
+            window.Owner = this;
+            window.ShowDialog();
         }
 
         void AddBlock()
@@ -1216,6 +1278,7 @@ namespace GnrcStudio
                 "Переименовать проект — F2 или кнопка «Имя».\n" +
                 "Добавить блок — кнопка «Блок +» или Ctrl+B.\n" +
                 "Открыть книгу — Файл → Открыть (Ctrl+O).\n" +
+                "Состояние входов — Вид → Состояние входов (Ctrl+I): у входа без связи печатается «нет связи».\n" +
                 "Выберите блок на схеме; справа правятся имя, входы, выходы, параметры и признак «+».\n" +
                 "Пустое поле входа — отключить; @ в начале — инверсия.\n\n" +
                 "Связь: нажмите выход блока, затем вход другого блока.\n" +
