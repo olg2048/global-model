@@ -50,6 +50,7 @@ namespace GnrcStudio
 
         string gnrcPath = "";
         string portsPath = "";
+        string projectName = "GNRC";
         GnrcDocument doc;
         DiagramView diagram;
         StackPanel inspector;
@@ -128,6 +129,7 @@ namespace GnrcStudio
             file.Header = "_Файл";
             AddItem(file, "Новый проект", "Ctrl+N", delegate { NewProject(); });
             AddItem(file, "Открыть…", "Ctrl+O", delegate { OpenFile(); });
+            AddItem(file, "Переименовать проект…", "F2", delegate { RenameProject(); });
             saveMenu = AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
             AddItem(file, "Сохранить как…", "Ctrl+Shift+S", delegate { SaveAsDocument(); });
             AddItem(file, "Экспорт в C#", "Ctrl+E", delegate { ExportDefault(); });
@@ -171,6 +173,7 @@ namespace GnrcStudio
 
             tools.Children.Add(MakeButton("Новый", delegate { NewProject(); }, "Создать пустой проект"));
             tools.Children.Add(MakeButton("Открыть", delegate { OpenFile(); }, "Открыть GNRC.xlsx"));
+            tools.Children.Add(MakeButton("Имя", delegate { RenameProject(); }, "Переименовать проект (F2)"));
             tools.Children.Add(MakeButton("Блок +", delegate { AddBlock(); }, "Добавить блок в проект"));
             saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
             tools.Children.Add(saveButton);
@@ -310,6 +313,7 @@ namespace GnrcStudio
             else if (ctrl && e.Key == Key.E) { ExportDefault(); e.Handled = true; }
             else if (ctrl && e.Key == Key.B) { AddBlock(); e.Handled = true; }
             else if (ctrl && e.Key == Key.F) { searchBox.Focus(); searchBox.SelectAll(); e.Handled = true; }
+            else if (e.Key == Key.F2) { RenameProject(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Z && !(Keyboard.FocusedElement is TextBox)) { Undo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Y && !(Keyboard.FocusedElement is TextBox)) { Redo(); e.Handled = true; }
             else if (e.Key == Key.F1) { ShowHelp(); e.Handled = true; }
@@ -331,6 +335,7 @@ namespace GnrcStudio
                 GnrcDocument loaded = GnrcDocument.Load(path, ports);
                 doc = loaded;
                 gnrcPath = path;
+                projectName = Path.GetFileNameWithoutExtension(path);
                 portsPath = ports;
                 undoStack.Clear();
                 redoStack.Clear();
@@ -361,6 +366,7 @@ namespace GnrcStudio
                 doc = GnrcDocument.Create(ports);
                 portsPath = ports;
                 gnrcPath = "";
+                projectName = NextProjectName();
                 undoStack.Clear();
                 redoStack.Clear();
                 selectedNode = null;
@@ -371,12 +377,123 @@ namespace GnrcStudio
                 RenderInspector();
                 UpdateTitle();
                 UpdateStats();
-                SetStatus("Новый проект. Добавьте блоки, затем сохраните в папку progects.");
+                SetStatus("Новый проект " + projectName + ". Добавьте блоки, затем сохраните в папку progects.");
             }
             catch (Exception ex)
             {
                 MessageBox.Show(this, ex.Message, "Не удалось создать проект", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        string NextProjectName()
+        {
+            const string prefix = "noname";
+            int max = 0;
+            if (Directory.Exists(projectsDir))
+            {
+                foreach (string file in Directory.GetFiles(projectsDir, prefix + "*.xlsx"))
+                {
+                    string name = Path.GetFileNameWithoutExtension(file);
+                    if (name.Length <= prefix.Length) continue;
+                    if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    int number;
+                    if (int.TryParse(name.Substring(prefix.Length), out number) && number > max)
+                        max = number;
+                }
+            }
+            string candidate;
+            do
+            {
+                max++;
+                candidate = prefix + max;
+            }
+            while (File.Exists(Path.Combine(projectsDir, candidate + ".xlsx")) ||
+                   string.Equals(candidate, projectName, StringComparison.OrdinalIgnoreCase));
+            return candidate;
+        }
+
+        void RenameProject()
+        {
+            if (doc == null) return;
+            RenameWindow dlg = new RenameWindow(projectName);
+            dlg.Owner = this;
+            if (dlg.ShowDialog() != true) return;
+
+            string name = dlg.ProjectName.Trim();
+            if (name.Length == 0) return;
+            if (string.Equals(name, projectName, StringComparison.Ordinal)) return;
+
+            string oldPath = gnrcPath;
+            if (oldPath.Length > 0 && File.Exists(oldPath))
+            {
+                string dir = Path.GetDirectoryName(oldPath);
+                string target = Path.Combine(dir, name + ".xlsx");
+                if (string.Equals(oldPath, target, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.Equals(Path.GetFileName(oldPath), Path.GetFileName(target), StringComparison.Ordinal))
+                    {
+                        projectName = name;
+                        UpdateTitle();
+                        SetStatus("Проект переименован: " + name);
+                        return;
+                    }
+                    string temp = oldPath + ".rename.tmp";
+                    try
+                    {
+                        File.Move(oldPath, temp);
+                        File.Move(temp, target);
+                        gnrcPath = target;
+                        doc.GnrcPath = target;
+                    }
+                    catch (Exception ex)
+                    {
+                        if (File.Exists(temp) && !File.Exists(oldPath))
+                            File.Move(temp, oldPath);
+                        MessageBox.Show(this, ex.Message, "Не удалось переименовать",
+                            MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
+                    projectName = name;
+                    UpdateTitle();
+                    SetStatus("Проект переименован: " + name);
+                    return;
+                }
+                string lockFile = Path.Combine(dir, "~$" + Path.GetFileName(oldPath));
+                if (File.Exists(lockFile))
+                {
+                    MessageBox.Show(this, "Книга открыта в Excel. Закройте " + Path.GetFileName(oldPath) + " и повторите.",
+                        "Не удалось переименовать", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                if (File.Exists(target))
+                {
+                    MessageBox.Show(this, "Проект с именем «" + name + "» уже существует.",
+                        "Не удалось переименовать", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                try
+                {
+                    File.Move(oldPath, target);
+                    gnrcPath = target;
+                    doc.GnrcPath = target;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, ex.Message, "Не удалось переименовать",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+            }
+            else if (File.Exists(Path.Combine(projectsDir, name + ".xlsx")))
+            {
+                MessageBox.Show(this, "Проект с именем «" + name + "» уже существует.",
+                    "Не удалось переименовать", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            projectName = name;
+            UpdateTitle();
+            SetStatus("Проект переименован: " + name);
         }
 
         void AddBlock()
@@ -431,7 +548,7 @@ namespace GnrcStudio
             if (doc == null) return false;
             SaveFileDialog dlg = new SaveFileDialog();
             dlg.Filter = "Книга Excel (*.xlsx)|*.xlsx|Все файлы (*.*)|*.*";
-            dlg.FileName = gnrcPath.Length > 0 ? Path.GetFileName(gnrcPath) : "Новый проект.xlsx";
+            dlg.FileName = gnrcPath.Length > 0 ? Path.GetFileName(gnrcPath) : projectName + ".xlsx";
             dlg.InitialDirectory = gnrcPath.Length > 0
                 ? Path.GetDirectoryName(gnrcPath)
                 : projectsDir;
@@ -440,6 +557,7 @@ namespace GnrcStudio
             {
                 doc.SaveAs(dlg.FileName, backupsDir);
                 gnrcPath = doc.GnrcPath;
+                projectName = Path.GetFileNameWithoutExtension(gnrcPath);
                 AfterSave();
                 SetStatus("Сохранено как " + gnrcPath);
                 return true;
@@ -458,6 +576,7 @@ namespace GnrcStudio
             {
                 SaveResult result = doc.SaveToExcel(backupsDir);
                 gnrcPath = doc.GnrcPath;
+                projectName = Path.GetFileNameWithoutExtension(gnrcPath);
                 AfterSave();
                 string backup = result.BackupPath.Length > 0 ? " · резервная копия: " + Path.GetFileName(result.BackupPath) : "";
                 SetStatus("Сохранено строк: " + result.Changed + backup);
@@ -1056,7 +1175,9 @@ namespace GnrcStudio
 
         void UpdateTitle()
         {
-            string name = gnrcPath.Length > 0 ? Path.GetFileName(gnrcPath) : "GNRC";
+            string name = projectName.Length > 0
+                ? projectName
+                : (gnrcPath.Length > 0 ? Path.GetFileNameWithoutExtension(gnrcPath) : "GNRC");
             bool dirty = doc != null && doc.HasChanges;
             Title = "ЦК201 — " + name + (dirty ? " *" : "") + " — GNRC Studio";
             UpdateSaveState(dirty);
@@ -1097,7 +1218,8 @@ namespace GnrcStudio
         {
             MessageBox.Show(this,
                 "GNRC Studio\n\n" +
-                "Новый проект — Файл → Новый проект (Ctrl+N).\n" +
+                "Новый проект — Файл → Новый проект (Ctrl+N); имя noname1, noname2, …\n" +
+                "Переименовать проект — F2 или кнопка «Имя».\n" +
                 "Добавить блок — кнопка «Блок +» или Ctrl+B.\n" +
                 "Открыть книгу — Файл → Открыть (Ctrl+O).\n" +
                 "Выберите блок на схеме; справа правятся имя, входы, выходы, параметры и признак «+».\n" +

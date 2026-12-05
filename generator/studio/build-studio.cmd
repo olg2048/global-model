@@ -28,7 +28,7 @@ if errorlevel 1 exit /b 1
 echo [3/3] gnrc-studio.exe
 "%CSC%" -nologo -target:winexe -out:"%~dp0gnrc-studio.exe" %BASE% %WPF% ^
   -r:"%~dp0GeneratorLib.dll" -r:"%~dp0GnrcStudioLib.dll" ^
-  "%~dp0DiagramView.cs" "%~dp0AddBlockWindow.cs" "%~dp0MainWindow.cs" "%~dp0StudioApp.cs"
+  "%~dp0DiagramView.cs" "%~dp0AddBlockWindow.cs" "%~dp0RenameWindow.cs" "%~dp0MainWindow.cs" "%~dp0StudioApp.cs"
 if errorlevel 1 exit /b 1
 
 echo Build OK: %~dp0gnrc-studio.exe
