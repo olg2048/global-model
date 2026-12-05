@@ -426,6 +426,13 @@ namespace GnrcStudio
             string oldPath = gnrcPath;
             if (oldPath.Length > 0 && File.Exists(oldPath))
             {
+                string baseGnrc = Path.Combine(root, @"generator\data\GNRC.xlsx");
+                if (string.Equals(Path.GetFullPath(oldPath), Path.GetFullPath(baseGnrc), StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show(this, "Исходная книга GNRC.xlsx не переименовывается. Сохраните проект как отдельный файл и переименуйте его.",
+                        "Не удалось переименовать", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
                 string dir = Path.GetDirectoryName(oldPath);
                 string target = Path.Combine(dir, name + ".xlsx");
                 if (string.Equals(oldPath, target, StringComparison.OrdinalIgnoreCase))
