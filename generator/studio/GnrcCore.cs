@@ -1255,6 +1255,7 @@ namespace GnrcStudio
                 }
                 if (!Ports.Types.ContainsKey(n.Type))
                     report.Add("Ошибка", n.Coord, "", "неизвестный тип блока " + n.Type);
+                AddDuplicateIssues(report, n);
                 if (!n.Enabled)
                 {
                     report.Disabled++;
@@ -1347,6 +1348,58 @@ namespace GnrcStudio
 
             report.Externals = Externals.Count;
             return report;
+        }
+
+        // Повторы имён портов в одной строке: словарь при разборе молча
+        // оставляет последнее значение, поэтому проверяем исходный текст.
+        void AddDuplicateIssues(ValidationReport report, GnrcNode node)
+        {
+            if (node == null || node.ExcelRow < 1 || node.ExcelRow > Rows.Count) return;
+            string[] row = Rows[node.ExcelRow - 1];
+            bool named = node.Info == null || node.Info.Kind != "builtin";
+            if (named)
+                DuplicateKeys(report, node.Coord, Field(row, 3),
+                    "вход {0} задан несколько раз");
+            DuplicateKeys(report, node.Coord, Field(row, 8),
+                "значение входа {0} задано несколько раз");
+            if (named)
+                DuplicateOutputs(report, node.Coord, Field(row, 4));
+        }
+
+        static void DuplicateKeys(ValidationReport report, string coord, string text, string message)
+        {
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> reported = new HashSet<string>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(text)) return;
+            foreach (string raw in text.Split(','))
+            {
+                string part = raw.Trim();
+                if (part.Length == 0) continue;
+                int eq = part.IndexOf('=');
+                if (eq <= 0) continue;
+                string key = part.Substring(0, eq).Trim();
+                if (key.Length == 0) continue;
+                if (!seen.Add(key) && reported.Add(key))
+                    report.Add("Ошибка", coord, key, string.Format(message, key));
+            }
+        }
+
+        static void DuplicateOutputs(ValidationReport report, string coord, string text)
+        {
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> reported = new HashSet<string>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(text)) return;
+            foreach (string raw in text.Split(','))
+            {
+                string part = raw.Trim();
+                if (part.Length == 0) continue;
+                int eq = part.IndexOf('=');
+                if (eq < 0 || eq + 1 >= part.Length) continue;
+                string port = part.Substring(eq + 1).Trim();
+                if (port.Length == 0) continue;
+                if (!seen.Add(port) && reported.Add(port))
+                    report.Add("Ошибка", coord, port, "выход " + port + " задан несколько раз");
+            }
         }
 
         void BuildGraph()

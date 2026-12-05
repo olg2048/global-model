@@ -212,5 +212,21 @@ public static class UnitStudio
         TestRunner.Contains("studio validate output to output", duplicate.BuildText(), "выход не должен идти на выход");
         TestRunner.Ok("studio validate remove first", fresh.DeleteBlock("C06001", out error));
         TestRunner.Ok("studio validate remove second", fresh.DeleteBlock("C06002", out error));
+
+        GnrcNode dup = fresh.AddBlock("CH_2", "C07001", "DUP_PORTS", out error);
+        TestRunner.Ok("studio validate add duplicate ports", dup != null);
+        if (dup != null)
+        {
+            string[] dupRow = fresh.Rows[dup.ExcelRow - 1];
+            dupRow[3] = "STAT_1=A,STAT_1=B";
+            dupRow[4] = "OUT1=MIN_HOUR,OUT2=MIN_HOUR";
+            dupRow[8] = "STAT_1=1,STAT_1=2";
+            ValidationReport portsReport = fresh.Validate();
+            string portsText = portsReport.BuildText();
+            TestRunner.Contains("studio validate duplicate input", portsText, "вход STAT_1 задан несколько раз");
+            TestRunner.Contains("studio validate duplicate output", portsText, "выход MIN_HOUR задан несколько раз");
+            TestRunner.Contains("studio validate duplicate value", portsText, "значение входа STAT_1 задано несколько раз");
+            TestRunner.Ok("studio validate remove duplicate ports", fresh.DeleteBlock("C07001", out error));
+        }
     }
 }

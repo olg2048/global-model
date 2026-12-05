@@ -121,7 +121,7 @@
 | Раннер | `generator/runner/ck201-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
 | Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `GNRC.xlsx` |
-| Автотесты | 180: 153 unit, 12 integration, 15 E2E |
+| Автотесты | 185: 158 unit, 12 integration, 15 E2E |
 | Контекст проекта | `<имя>.context.md` рядом с книгой, создаётся при сохранении |
 | Активных шаблонов 2024 | 23 |
 | Новых физических | 3: `PRESS_DYN`, `LOCKED`, `FOLLOW` |
