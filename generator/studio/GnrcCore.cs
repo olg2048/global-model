@@ -1282,10 +1282,14 @@ namespace GnrcStudio
                 {
                     if (p.Signal.Length == 0)
                     {
-                        if (!p.HasValue)
+                        if (p.Inverted)
+                            report.Add("Ошибка", n.Coord, p.Port, "у входа указана инверсия @ без сигнала");
+                        else if (!p.HasValue)
                             report.Add("Ошибка", n.Coord, p.Port, "вход " + p.Port + " не имеет связи");
                         continue;
                     }
+                    if (p.Signal.StartsWith("@", StringComparison.Ordinal))
+                        report.Add("Ошибка", n.Coord, p.Port, "двойная инверсия @ у входа");
                     if (p.Kind == "expression" || p.Kind == "constant") continue;
                     if (p.Kind == "multiple")
                     {
@@ -1347,7 +1351,106 @@ namespace GnrcStudio
             }
 
             report.Externals = Externals.Count;
+            CheckBrokenLinks(report, disabledOutputs);
+            CheckCycles(report);
             return report;
+        }
+
+        // Ссылка на сигнал вида C02001 или C02001_PORT, у которого нет
+        // включённого источника, — почти всегда оборванная связь.
+        void CheckBrokenLinks(ValidationReport report, Dictionary<string, List<string>> disabledOutputs)
+        {
+            foreach (ExternalSignal ext in Externals)
+            {
+                if (!LooksLikeBlockSignal(ext.Signal)) continue;
+                if (disabledOutputs.ContainsKey(ext.Signal)) continue;
+                int count = Math.Min(ext.Consumers.Count, ext.ConsumerNodes.Count);
+                for (int i = 0; i < count; i++)
+                {
+                    if (!ext.ConsumerNodes[i].Enabled) continue;
+                    report.Add("Ошибка", ext.ConsumerNodes[i].Coord, ext.Consumers[i].Port,
+                        "нет источника сигнала " + ext.Signal);
+                }
+            }
+        }
+
+        static bool LooksLikeBlockSignal(string signal)
+        {
+            if (signal == null || signal.Length < 6 || signal[0] != 'C') return false;
+            for (int i = 1; i <= 5; i++)
+                if (signal[i] < '0' || signal[i] > '9') return false;
+            return signal.Length == 6 || signal[6] == '_';
+        }
+
+        // Длинные циклы. Это предупреждение, а не ошибка: обратные связи
+        // в FB-диаграммах бывают штатными.
+        void CheckCycles(ValidationReport report)
+        {
+            if (Edges.Count == 0) return;
+            Dictionary<string, List<GnrcEdge>> outgoing =
+                new Dictionary<string, List<GnrcEdge>>(StringComparer.Ordinal);
+            foreach (GnrcEdge edge in Edges)
+            {
+                if (edge.FromNode == null || edge.ToNode == null) continue;
+                if (!edge.FromNode.Enabled || !edge.ToNode.Enabled) continue;
+                if (string.Equals(edge.From, edge.To, StringComparison.Ordinal)) continue;
+                List<GnrcEdge> list;
+                if (!outgoing.TryGetValue(edge.From, out list))
+                {
+                    list = new List<GnrcEdge>();
+                    outgoing[edge.From] = list;
+                }
+                list.Add(edge);
+            }
+
+            Dictionary<string, int> state = new Dictionary<string, int>(StringComparer.Ordinal);
+            HashSet<string> reported = new HashSet<string>(StringComparer.Ordinal);
+            List<string> stack = new List<string>();
+            Action<string> visit = null;
+            visit = delegate(string id)
+            {
+                state[id] = 1;
+                stack.Add(id);
+                List<GnrcEdge> list;
+                if (outgoing.TryGetValue(id, out list))
+                {
+                    foreach (GnrcEdge edge in list)
+                    {
+                        int next;
+                        if (!state.TryGetValue(edge.To, out next))
+                            visit(edge.To);
+                        else if (next == 1)
+                        {
+                            int start = stack.IndexOf(edge.To);
+                            if (start < 0) continue;
+                            List<string> cycle = stack.GetRange(start, stack.Count - start);
+                            cycle.Add(edge.To);
+                            List<string> key = new List<string>(cycle);
+                            key.Sort(StringComparer.Ordinal);
+                            string keyText = string.Join("|", key.ToArray());
+                            if (!reported.Add(keyText)) continue;
+                            List<string> coords = new List<string>();
+                            foreach (string item in cycle)
+                            {
+                                GnrcNode node;
+                                if (byId.TryGetValue(item, out node)) coords.Add(node.Coord);
+                                else coords.Add(item);
+                            }
+                            report.Add("Предупреждение", edge.ToNode.Coord, edge.ToPort,
+                                "цикл связей: " + string.Join(" → ", coords.ToArray()));
+                        }
+                    }
+                }
+                stack.RemoveAt(stack.Count - 1);
+                state[id] = 2;
+            };
+
+            foreach (GnrcNode node in Nodes)
+            {
+                int stateValue;
+                if (!state.TryGetValue(node.Id, out stateValue))
+                    visit(node.Id);
+            }
         }
 
         // Повторы имён портов в одной строке: словарь при разборе молча

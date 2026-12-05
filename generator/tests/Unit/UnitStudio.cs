@@ -228,5 +228,63 @@ public static class UnitStudio
             TestRunner.Contains("studio validate duplicate value", portsText, "значение входа STAT_1 задано несколько раз");
             TestRunner.Ok("studio validate remove duplicate ports", fresh.DeleteBlock("C07001", out error));
         }
+
+        // Оборванная ссылка: сигнал выглядит как выход блока, но источника нет.
+        GnrcNode brokenLink = fresh.AddBlock("EQ", "C08001", "BROKEN_LINK", out error);
+        TestRunner.Ok("studio validate add broken link", brokenLink != null);
+        if (brokenLink != null)
+        {
+            TestRunner.Ok("studio validate broken link output",
+                fresh.SetOutput("C08001", brokenLink.Outputs[0].Port, "BROKEN_SRC", out error));
+            TestRunner.Ok("studio validate broken link input",
+                fresh.SetInput("C08001", "A", "C09999", out error));
+            TestRunner.Ok("studio validate broken link second input",
+                fresh.SetInput("C08001", "B", "1", out error));
+            ValidationReport linkReport = fresh.Validate();
+            TestRunner.Contains("studio validate broken link text",
+                linkReport.BuildText(), "нет источника сигнала C09999");
+            TestRunner.Ok("studio validate remove broken link", fresh.DeleteBlock("C08001", out error));
+        }
+
+        // Цикл связей — предупреждение; он не мешает экспорту.
+        GnrcNode cycleA = fresh.AddBlock("EQ", "C08002", "CYCLE_A", out error);
+        GnrcNode cycleB = fresh.AddBlock("EQ", "C08003", "CYCLE_B", out error);
+        TestRunner.Ok("studio validate add cycle", cycleA != null && cycleB != null);
+        if (cycleA != null && cycleB != null)
+        {
+            TestRunner.Ok("studio validate cycle out A",
+                fresh.SetOutput("C08002", cycleA.Outputs[0].Port, "CYCLE_A", out error));
+            TestRunner.Ok("studio validate cycle out B",
+                fresh.SetOutput("C08003", cycleB.Outputs[0].Port, "CYCLE_B", out error));
+            TestRunner.Ok("studio validate cycle in A",
+                fresh.SetInput("C08002", "A", "CYCLE_B", out error));
+            TestRunner.Ok("studio validate cycle in B",
+                fresh.SetInput("C08003", "A", "CYCLE_A", out error));
+            TestRunner.Ok("studio validate cycle const A",
+                fresh.SetInput("C08002", "B", "1", out error));
+            TestRunner.Ok("studio validate cycle const B",
+                fresh.SetInput("C08003", "B", "1", out error));
+            ValidationReport cycleReport = fresh.Validate();
+            TestRunner.Contains("studio validate cycle text", cycleReport.BuildText(), "цикл связей");
+            TestRunner.Ok("studio validate remove cycle A", fresh.DeleteBlock("C08002", out error));
+            TestRunner.Ok("studio validate remove cycle B", fresh.DeleteBlock("C08003", out error));
+        }
+
+        // @ без сигнала и двойная инверсия.
+        GnrcNode badInvert = fresh.AddBlock("EQ", "C08004", "BAD_INVERT", out error);
+        TestRunner.Ok("studio validate add bad invert", badInvert != null);
+        if (badInvert != null)
+        {
+            badInvert.Inputs[0].Signal = "";
+            badInvert.Inputs[0].Inverted = true;
+            ValidationReport invertReport = fresh.Validate();
+            TestRunner.Contains("studio validate invert without signal",
+                invertReport.BuildText(), "инверсия @ без сигнала");
+            badInvert.Inputs[0].Signal = "@X";
+            ValidationReport doubleInvertReport = fresh.Validate();
+            TestRunner.Contains("studio validate double invert",
+                doubleInvertReport.BuildText(), "двойная инверсия @");
+            TestRunner.Ok("studio validate remove bad invert", fresh.DeleteBlock("C08004", out error));
+        }
     }
 }
