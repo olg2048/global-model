@@ -388,28 +388,15 @@ namespace GnrcStudio
         string NextProjectName()
         {
             const string prefix = "noname";
-            int max = 0;
-            if (Directory.Exists(projectsDir))
+            int number = 0;
+            while (true)
             {
-                foreach (string file in Directory.GetFiles(projectsDir, prefix + "*.xlsx"))
-                {
-                    string name = Path.GetFileNameWithoutExtension(file);
-                    if (name.Length <= prefix.Length) continue;
-                    if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
-                    int number;
-                    if (int.TryParse(name.Substring(prefix.Length), out number) && number > max)
-                        max = number;
-                }
+                number++;
+                string candidate = prefix + number;
+                if (File.Exists(Path.Combine(projectsDir, candidate + ".xlsx"))) continue;
+                if (string.Equals(candidate, projectName, StringComparison.OrdinalIgnoreCase)) continue;
+                return candidate;
             }
-            string candidate;
-            do
-            {
-                max++;
-                candidate = prefix + max;
-            }
-            while (File.Exists(Path.Combine(projectsDir, candidate + ".xlsx")) ||
-                   string.Equals(candidate, projectName, StringComparison.OrdinalIgnoreCase));
-            return candidate;
         }
 
         void RenameProject()
@@ -1225,7 +1212,7 @@ namespace GnrcStudio
         {
             MessageBox.Show(this,
                 "GNRC Studio\n\n" +
-                "Новый проект — Файл → Новый проект (Ctrl+N); имя noname1, noname2, …\n" +
+                "Новый проект — Файл → Новый проект (Ctrl+N); первое свободное имя noname1, noname2, …\n" +
                 "Переименовать проект — F2 или кнопка «Имя».\n" +
                 "Добавить блок — кнопка «Блок +» или Ctrl+B.\n" +
                 "Открыть книгу — Файл → Открыть (Ctrl+O).\n" +
