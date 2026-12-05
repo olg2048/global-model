@@ -1305,21 +1305,9 @@ namespace GnrcStudio
 
         void ShowHelp()
         {
-            MessageBox.Show(this,
-                "GNRC Studio\n\n" +
-                "Новый проект — Файл → Новый проект (Ctrl+N); первое свободное имя noname1, noname2, …\n" +
-                "Переименовать проект — F2 или кнопка «Имя».\n" +
-                "Добавить блок — кнопка «Блок +» или Ctrl+B.\n" +
-                "Открыть книгу — Файл → Открыть (Ctrl+O).\n" +
-                "Состояние входов — Вид → Состояние входов (Ctrl+I): у входа без связи печатается «нет связи».\n" +
-                "Выберите блок на схеме; справа правятся имя, входы, выходы, параметры и признак «+».\n" +
-                "Пустое поле входа — отключить; @ в начале — инверсия.\n\n" +
-                "Связь: нажмите выход блока, затем вход другого блока.\n" +
-                "Отключить: × в карточке входа или Delete на выбранной связи.\n\n" +
-                "Колесо — масштаб, правая кнопка мыши — панорама.\n" +
-                "Ctrl+S — записать GNRC.xlsx, Ctrl+E — собрать программу C#.\n" +
-                "Ctrl+Z / Ctrl+Y — отмена и повтор.",
-                "Как работать", MessageBoxButton.OK, MessageBoxImage.Information);
+            HelpWindow window = new HelpWindow();
+            window.Owner = this;
+            window.ShowDialog();
         }
 
         void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)

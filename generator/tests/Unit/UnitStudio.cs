@@ -136,6 +136,22 @@ public static class UnitStudio
         string withJournal = ProjectContext.Build(fresh, changes, new List<string> { journal });
         TestRunner.Contains("studio context journal", withJournal, "## Журнал работ");
 
+        string help = CommandHelp.BuildText();
+        TestRunner.Contains("studio help title", help, "Команды интерфейса и состав выполняемых функций");
+        string[] commands = new string[]
+        {
+            "Новый проект — Ctrl+N", "Открыть… — Ctrl+O", "Переименовать проект… — F2",
+            "Сохранить — Ctrl+S", "Сохранить как… — Ctrl+Shift+S", "Экспорт в C# — Ctrl+E",
+            "Экспорт в C#…", "Выход", "Отменить — Ctrl+Z", "Повторить — Ctrl+Y",
+            "Добавить блок… — Ctrl+B", "Найти — Ctrl+F", "Вписать", "Приблизить",
+            "Отдалить", "Состояние входов… — Ctrl+I", "Как работать — F1",
+            "Клик по блоку", "Клик по выходу", "Поле имени", "Поле входа"
+        };
+        bool helpComplete = true;
+        foreach (string command in commands)
+            if (help.IndexOf(command, StringComparison.Ordinal) < 0) helpComplete = false;
+        TestRunner.Ok("studio help all commands", helpComplete);
+
         string freshOut = Path.Combine(Path.GetTempPath(), "ck201-studio-new.txt");
         if (File.Exists(freshOut)) File.Delete(freshOut);
         ExportResult freshExport = fresh.Export(Path.Combine(TestRunner.Root, @"generator\templates"), freshOut);

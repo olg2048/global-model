@@ -22,13 +22,13 @@ if errorlevel 1 exit /b 1
 
 echo [2/3] GnrcStudioLib.dll
 "%CSC%" -nologo -target:library -out:"%~dp0GnrcStudioLib.dll" %BASE% -r:"%~dp0GeneratorLib.dll" ^
-  "%~dp0GnrcInputs.cs" "%~dp0GnrcCore.cs" "%~dp0ProjectContext.cs"
+  "%~dp0GnrcInputs.cs" "%~dp0GnrcCore.cs" "%~dp0ProjectContext.cs" "%~dp0CommandHelp.cs"
 if errorlevel 1 exit /b 1
 
 echo [3/3] gnrc-studio.exe
 "%CSC%" -nologo -target:winexe -out:"%~dp0gnrc-studio.exe" %BASE% %WPF% ^
   -r:"%~dp0GeneratorLib.dll" -r:"%~dp0GnrcStudioLib.dll" ^
-  "%~dp0DiagramView.cs" "%~dp0AddBlockWindow.cs" "%~dp0RenameWindow.cs" "%~dp0InputStateWindow.cs" "%~dp0MainWindow.cs" "%~dp0StudioApp.cs"
+  "%~dp0DiagramView.cs" "%~dp0AddBlockWindow.cs" "%~dp0RenameWindow.cs" "%~dp0InputStateWindow.cs" "%~dp0HelpWindow.cs" "%~dp0MainWindow.cs" "%~dp0StudioApp.cs"
 if errorlevel 1 exit /b 1
 
 echo Build OK: %~dp0gnrc-studio.exe
