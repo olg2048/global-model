@@ -671,7 +671,14 @@ namespace GnrcStudio
         public SaveResult SaveAs(string path, string backupDir)
         {
             if (string.IsNullOrEmpty(path)) throw new Exception("Не задан путь для сохранения");
+            string oldContext = ProjectContext.PathFor(GnrcPath);
             GnrcPath = Path.GetFullPath(path);
+            string newContext = ProjectContext.PathFor(GnrcPath);
+            if (oldContext.Length > 0 && !string.Equals(oldContext, newContext, StringComparison.OrdinalIgnoreCase) && File.Exists(oldContext))
+            {
+                try { File.Copy(oldContext, newContext, true); }
+                catch { }
+            }
             IsNew = true;
             return SaveToExcel(backupDir);
         }

@@ -440,6 +440,7 @@ namespace GnrcStudio
                     {
                         File.Move(oldPath, temp);
                         File.Move(temp, target);
+                        MoveContext(oldPath, target);
                         gnrcPath = target;
                         doc.GnrcPath = target;
                     }
@@ -472,6 +473,7 @@ namespace GnrcStudio
                 try
                 {
                     File.Move(oldPath, target);
+                    MoveContext(oldPath, target);
                     gnrcPath = target;
                     doc.GnrcPath = target;
                 }
@@ -669,6 +671,21 @@ namespace GnrcStudio
                 Console.Error.WriteLine("Контекст не записан: " + ex.Message);
                 return "";
             }
+        }
+
+        void MoveContext(string oldPath, string newPath)
+        {
+            string oldContext = ProjectContext.PathFor(oldPath);
+            string newContext = ProjectContext.PathFor(newPath);
+            if (oldContext.Length == 0 || newContext.Length == 0) return;
+            if (string.Equals(oldContext, newContext, StringComparison.OrdinalIgnoreCase)) return;
+            if (!File.Exists(oldContext)) return;
+            try
+            {
+                File.Copy(oldContext, newContext, true);
+                File.Delete(oldContext);
+            }
+            catch { }
         }
 
         bool ConfirmSave()

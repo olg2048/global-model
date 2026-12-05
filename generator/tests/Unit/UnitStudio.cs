@@ -130,6 +130,11 @@ public static class UnitStudio
         TestRunner.Contains("studio context constant", context, "вход B = 1");
         TestRunner.Contains("studio context output", context, "выход Q = TEST_OUT");
         TestRunner.Contains("studio context changes", context, "→");
+        string journal = ProjectContext.JournalEntry(changes);
+        TestRunner.Contains("studio journal coord", journal, "C02001");
+        TestRunner.Contains("studio journal field", journal, "D (входы)");
+        string withJournal = ProjectContext.Build(fresh, changes, new List<string> { journal });
+        TestRunner.Contains("studio context journal", withJournal, "## Журнал работ");
 
         string freshOut = Path.Combine(Path.GetTempPath(), "ck201-studio-new.txt");
         if (File.Exists(freshOut)) File.Delete(freshOut);

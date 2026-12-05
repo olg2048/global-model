@@ -26,11 +26,19 @@ namespace GnrcStudio
         {
             if (doc == null || doc.GnrcPath.Length == 0) return "";
             string path = PathFor(doc.GnrcPath);
-            File.WriteAllText(path, Build(doc, changes), new UTF8Encoding(true));
+            List<string> journal = ReadJournal(path);
+            journal.Add(JournalEntry(changes));
+            while (journal.Count > 20) journal.RemoveAt(0);
+            File.WriteAllText(path, Build(doc, changes, journal), new UTF8Encoding(true));
             return path;
         }
 
         public static string Build(GnrcDocument doc, IList<RowUpdate> changes)
+        {
+            return Build(doc, changes, null);
+        }
+
+        public static string Build(GnrcDocument doc, IList<RowUpdate> changes, IList<string> journal)
         {
             StringBuilder b = new StringBuilder();
             b.AppendLine("# ЦК201 — контекст проекта");
@@ -53,6 +61,18 @@ namespace GnrcStudio
             b.AppendLine("- Внешних сигналов: " + doc.Externals.Count);
             b.AppendLine("- Входов: " + states.Count + ", без связи: " + missing);
             b.AppendLine("- Сигналов с несколькими источниками: " + doc.MultipleDrivers);
+            b.AppendLine();
+
+            b.AppendLine("## Журнал работ (от старых к новым)");
+            b.AppendLine();
+            if (journal == null || journal.Count == 0)
+            {
+                b.AppendLine("Пока нет сохранений.");
+            }
+            else
+            {
+                foreach (string entry in journal) b.Append(entry);
+            }
             b.AppendLine();
 
             b.AppendLine("## Изменения при сохранении");
@@ -129,6 +149,81 @@ namespace GnrcStudio
                 b.AppendLine();
             }
             return b.ToString();
+        }
+
+        public static string JournalEntry(IList<RowUpdate> changes)
+        {
+            StringBuilder e = new StringBuilder();
+            e.Append("- ").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")).Append(" · ");
+            if (changes == null || changes.Count == 0)
+            {
+                e.Append("изменений нет").AppendLine();
+                return e.ToString();
+            }
+
+            e.Append("строк: ").Append(changes.Count).AppendLine();
+            int shown = 0;
+            bool truncated = false;
+            foreach (RowUpdate u in changes)
+            {
+                string label = u.Coord.Length > 0 ? u.Coord : "строка " + u.Row;
+                if (u.Deleted)
+                {
+                    if (shown >= 20) { truncated = true; break; }
+                    e.Append("  - ").Append(label).Append(" · строка удалена").AppendLine();
+                    shown++;
+                    continue;
+                }
+                for (int c = 0; c < 9; c++)
+                {
+                    string oldValue = u.OldValues != null && c < u.OldValues.Length ? u.OldValues[c] : "";
+                    string newValue = u.Values != null && c < u.Values.Length ? u.Values[c] : "";
+                    if (string.Equals(oldValue, newValue, StringComparison.Ordinal)) continue;
+                    if (shown >= 20) { truncated = true; break; }
+                    e.Append("  - ").Append(label).Append(" · ").Append(ColumnNames[c]).Append(": ");
+                    e.Append(oldValue.Length == 0 ? "(пусто)" : Inline(oldValue));
+                    e.Append(" → ");
+                    e.Append(newValue.Length == 0 ? "(пусто)" : Inline(newValue));
+                    e.AppendLine();
+                    shown++;
+                }
+                if (truncated) break;
+            }
+            if (truncated) e.Append("  - … остальные изменения не показаны").AppendLine();
+            return e.ToString();
+        }
+
+        static List<string> ReadJournal(string path)
+        {
+            List<string> entries = new List<string>();
+            if (!File.Exists(path)) return entries;
+            string[] lines;
+            try { lines = File.ReadAllLines(path, Encoding.UTF8); }
+            catch { return entries; }
+
+            bool inSection = false;
+            StringBuilder current = null;
+            foreach (string line in lines)
+            {
+                if (!inSection)
+                {
+                    if (line.Trim().StartsWith("## Журнал работ", StringComparison.Ordinal)) inSection = true;
+                    continue;
+                }
+                if (line.StartsWith("## ", StringComparison.Ordinal)) break;
+                if (line.StartsWith("- ", StringComparison.Ordinal))
+                {
+                    if (current != null) entries.Add(current.ToString());
+                    current = new StringBuilder();
+                    current.AppendLine(line);
+                }
+                else if (current != null && line.Trim().Length > 0)
+                {
+                    current.AppendLine(line);
+                }
+            }
+            if (current != null) entries.Add(current.ToString());
+            return entries;
         }
 
         static string Inline(string value)
