@@ -58,6 +58,8 @@ namespace GnrcStudio
         TextBox searchBox;
         MenuItem undoMenu;
         MenuItem redoMenu;
+        MenuItem saveMenu;
+        Button saveButton;
 
         readonly Stack<InputChange> undoStack = new Stack<InputChange>();
         readonly Stack<InputChange> redoStack = new Stack<InputChange>();
@@ -126,7 +128,7 @@ namespace GnrcStudio
             file.Header = "_Файл";
             AddItem(file, "Новый проект", "Ctrl+N", delegate { NewProject(); });
             AddItem(file, "Открыть…", "Ctrl+O", delegate { OpenFile(); });
-            AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
+            saveMenu = AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
             AddItem(file, "Сохранить как…", "Ctrl+Shift+S", delegate { SaveAsDocument(); });
             AddItem(file, "Экспорт в C#", "Ctrl+E", delegate { ExportDefault(); });
             AddItem(file, "Экспорт в C#…", "", delegate { ExportAs(); });
@@ -170,7 +172,8 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("Новый", delegate { NewProject(); }, "Создать пустой проект"));
             tools.Children.Add(MakeButton("Открыть", delegate { OpenFile(); }, "Открыть GNRC.xlsx"));
             tools.Children.Add(MakeButton("Блок +", delegate { AddBlock(); }, "Добавить блок в проект"));
-            tools.Children.Add(MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx"));
+            saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
+            tools.Children.Add(saveButton);
             tools.Children.Add(MakeButton("Экспорт", delegate { ExportDefault(); }, "Собрать программу C# для АСУСИМ"));
             tools.Children.Add(Separator());
             tools.Children.Add(MakeButton("Вписать", delegate { diagram.Fit(); }, "Показать всю схему"));
@@ -261,6 +264,7 @@ namespace GnrcStudio
             PreviewKeyDown += OnPreviewKeyDown;
             RenderInspector();
             UpdateStats();
+            UpdateTitle();
         }
 
         static Button MakeButton(string text, RoutedEventHandler click, string tip)
@@ -1055,6 +1059,20 @@ namespace GnrcStudio
             string name = gnrcPath.Length > 0 ? Path.GetFileName(gnrcPath) : "GNRC";
             bool dirty = doc != null && doc.HasChanges;
             Title = "ЦК201 — " + name + (dirty ? " *" : "") + " — GNRC Studio";
+            UpdateSaveState(dirty);
+        }
+
+        void UpdateSaveState(bool dirty)
+        {
+            if (saveButton != null)
+            {
+                saveButton.IsEnabled = dirty;
+                saveButton.Content = dirty ? "Сохранить *" : "Сохранить";
+                saveButton.ToolTip = dirty
+                    ? "Есть несохранённые изменения. Записать GNRC.xlsx."
+                    : "Изменений нет.";
+            }
+            if (saveMenu != null) saveMenu.IsEnabled = dirty;
         }
 
         void UpdateStats()
