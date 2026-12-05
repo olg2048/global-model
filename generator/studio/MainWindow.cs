@@ -155,8 +155,7 @@ namespace GnrcStudio
             AddItem(file, "Переименовать проект…", "F2", delegate { RenameProject(); });
             saveMenu = AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
             AddItem(file, "Сохранить как…", "Ctrl+Shift+S", delegate { SaveAsDocument(); });
-            AddItem(file, "Экспорт в C#", "Ctrl+E", delegate { ExportDefault(); });
-            AddItem(file, "Экспорт в C#…", "", delegate { ExportAs(); });
+            AddItem(file, "Экспорт в C#…", "Ctrl+E", delegate { ExportAs(); });
             file.Items.Add(new Separator());
             AddItem(file, "Выход", "", delegate { Close(); });
             menu.Items.Add(file);
@@ -167,12 +166,13 @@ namespace GnrcStudio
             redoMenu = AddItem(edit, "Повторить", "Ctrl+Y", delegate { Redo(); });
             edit.Items.Add(new Separator());
             AddItem(edit, "Добавить блок…", "Ctrl+B", delegate { AddBlock(); });
+            AddItem(edit, "Удалить блок…", "Ctrl+Delete", delegate { DeleteSelectedBlock(); });
             AddItem(edit, "Найти", "Ctrl+F", delegate { searchBox.Focus(); searchBox.SelectAll(); });
             menu.Items.Add(edit);
 
             MenuItem view = new MenuItem();
             view.Header = "_Вид";
-            AddItem(view, "Вписать", "", delegate { diagram.Fit(); });
+            AddItem(view, "Вся схема", "", delegate { diagram.Fit(); });
             AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
             AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
             view.Items.Add(new Separator());
@@ -201,9 +201,9 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("Блок +", delegate { AddBlock(); }, "Добавить блок в проект"));
             saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
             tools.Children.Add(saveButton);
-            tools.Children.Add(MakeButton("Экспорт", delegate { ExportDefault(); }, "Собрать программу C# для АСУСИМ"));
+            tools.Children.Add(MakeButton("Экспорт", delegate { ExportAs(); }, "Собрать программу C# для АСУСИМ"));
             tools.Children.Add(Separator());
-            tools.Children.Add(MakeButton("Вписать", delegate { diagram.Fit(); }, "Показать всю схему"));
+            tools.Children.Add(MakeButton("Вся схема", delegate { diagram.Fit(); }, "Показать всю схему"));
             tools.Children.Add(MakeButton("−", delegate { diagram.ZoomOut(); }, "Отдалить"));
             tools.Children.Add(MakeButton("+", delegate { diagram.ZoomIn(); }, "Приблизить"));
             tools.Children.Add(Separator());
@@ -337,8 +337,9 @@ namespace GnrcStudio
             else if (ctrl && e.Key == Key.O) { OpenFile(); e.Handled = true; }
             else if (ctrl && e.Key == Key.S && shift) { SaveAsDocument(); e.Handled = true; }
             else if (ctrl && e.Key == Key.S) { SaveDocument(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.E) { ExportDefault(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.E) { ExportAs(); e.Handled = true; }
             else if (ctrl && e.Key == Key.B) { AddBlock(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Delete) { DeleteSelectedBlock(); e.Handled = true; }
             else if (ctrl && e.Key == Key.F) { searchBox.Focus(); searchBox.SelectAll(); e.Handled = true; }
             else if (ctrl && e.Key == Key.I) { ShowInputStates(); e.Handled = true; }
             else if (e.Key == Key.F2) { RenameProject(); e.Handled = true; }
@@ -735,11 +736,6 @@ namespace GnrcStudio
             return r == MessageBoxResult.No;
         }
 
-        void ExportDefault()
-        {
-            ExportTo(defaultOutput);
-        }
-
         void ExportAs()
         {
             SaveFileDialog dlg = new SaveFileDialog();
@@ -1072,6 +1068,16 @@ namespace GnrcStudio
             string error;
             if (!doc.SetPlus(tag.Coord, box.IsChecked == true, out error)) { SetStatus(error); return; }
             RefreshAfterEdit(tag.Coord, "");
+        }
+
+        void DeleteSelectedBlock()
+        {
+            if (selectedNode == null)
+            {
+                SetStatus("Сначала выберите блок на схеме.");
+                return;
+            }
+            DeleteBlock(selectedNode.Coord);
         }
 
         void DeleteBlock(string coord)
