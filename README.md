@@ -18,7 +18,7 @@
 ```
 CONTROL (LD/FB, TREI UNIMODE PRO)
         ↓ перенос сегментов
-GNRC.xlsx + generator/templates (26) + встроенные типы (12)
+GNRC.xlsx + templates (26) + встроенные типы (12)
         ↓ ck201-gen.exe
 один C#-файл (cp1251)
         ↓

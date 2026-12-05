@@ -15,7 +15,7 @@ public static class E2ECli
         }
 
         string gnrc = Path.Combine(TestRunner.Root, "generator", "data", "GNRC.xlsx");
-        string tpl = Path.Combine(TestRunner.Root, "generator", "templates");
+        string tpl = Path.Combine(TestRunner.Root, "templates");
         string golden = Path.Combine(TestRunner.Root, "generator", "tests", "golden.txt");
         string temp = Path.Combine(Path.GetTempPath(), "ck201-e2e-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(temp);

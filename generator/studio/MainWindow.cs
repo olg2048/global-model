@@ -75,7 +75,7 @@ namespace GnrcStudio
         {
             root = FindRoot();
             backupsDir = Path.Combine(root, @"generator\data\backups");
-            templatesDir = Path.Combine(root, @"generator\templates");
+            templatesDir = Path.Combine(root, @"templates");
             defaultOutput = Path.Combine(root, @"out\Программа С для АСУСИМ.txt");
             projectsDir = Path.Combine(root, "progects");
             Directory.CreateDirectory(projectsDir);

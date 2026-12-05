@@ -7,7 +7,7 @@
 | Путь | Что это |
 |---|---|
 | `data/GNRC.xlsx` | конфигурация, один лист `GNRC`, без макросов |
-| `templates/*.txt` | 26 шаблонов |
+| `../templates/*.txt` | 26 исполняемых шаблонов (каталог `templates` в корне проекта, не описания) |
 | `runner/Generator.cs` | внешний раннер на C# |
 | `runner/build.cmd` | сборка `ck201-gen.exe` |
 | `runner/run.cmd` | запуск с путями по умолчанию |
@@ -33,7 +33,7 @@ generator\runner\run.cmd
 Или с явными путями:
 
 ```bat
-generator\runner\ck201-gen.exe --gnrc generator\data\GNRC.xlsx --templates generator\templates --out out\Программа С для АСУСИМ.txt
+generator\runner\ck201-gen.exe --gnrc generator\data\GNRC.xlsx --templates templates --out out\Программа С для АСУСИМ.txt
 ```
 
 Параметры:
@@ -41,7 +41,7 @@ generator\runner\ck201-gen.exe --gnrc generator\data\GNRC.xlsx --templates gener
 | Параметр | По умолчанию |
 |---|---|
 | `--gnrc` | `generator\data\GNRC.xlsx` |
-| `--templates` | `generator\templates` |
+| `--templates` | `templates` |
 | `--out` | `out\Программа С для АСУСИМ.txt` |
 
 Вход — только `.xlsx` с листом `GNRC`.

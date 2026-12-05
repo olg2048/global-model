@@ -2,7 +2,7 @@
 
 **Версия:** 0.1  
 **Статус:** черновик  
-**Файл шаблона:** `generator/templates/FOLLOW.txt`  
+**Файл шаблона:** `templates/FOLLOW.txt`
 **Тип в `GNRC`:** `FOLLOW`
 
 ## 1. Назначение

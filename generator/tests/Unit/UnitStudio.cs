@@ -37,7 +37,7 @@ public static class UnitStudio
 
         string valueOut = Path.Combine(Path.GetTempPath(), "ck201-studio-value.txt");
         if (File.Exists(valueOut)) File.Delete(valueOut);
-        ExportResult valueExport = doc.Export(Path.Combine(TestRunner.Root, @"generator\templates"), valueOut);
+        ExportResult valueExport = doc.Export(Path.Combine(TestRunner.Root, @"templates"), valueOut);
         TestRunner.Ok("studio value export ok: " + valueExport.ErrorText, valueExport.Ok);
         if (File.Exists(valueOut))
         {
@@ -63,7 +63,7 @@ public static class UnitStudio
 
         string outPath = Path.Combine(Path.GetTempPath(), "ck201-studio-export.txt");
         if (File.Exists(outPath)) File.Delete(outPath);
-        ExportResult export = doc.Export(Path.Combine(TestRunner.Root, @"generator\templates"), outPath);
+        ExportResult export = doc.Export(Path.Combine(TestRunner.Root, @"templates"), outPath);
         TestRunner.Ok("studio export ok", export.Ok);
         TestRunner.Ok("studio export file", File.Exists(outPath) && new FileInfo(outPath).Length > 1000);
         string text = File.ReadAllText(outPath, System.Text.Encoding.GetEncoding(1251));
@@ -154,7 +154,7 @@ public static class UnitStudio
 
         string freshOut = Path.Combine(Path.GetTempPath(), "ck201-studio-new.txt");
         if (File.Exists(freshOut)) File.Delete(freshOut);
-        ExportResult freshExport = fresh.Export(Path.Combine(TestRunner.Root, @"generator\templates"), freshOut);
+        ExportResult freshExport = fresh.Export(Path.Combine(TestRunner.Root, @"templates"), freshOut);
         TestRunner.Ok("studio new export ok: " + freshExport.ErrorText, freshExport.Ok);
         TestRunner.Ok("studio new export file", File.Exists(freshOut));
         if (File.Exists(freshOut))

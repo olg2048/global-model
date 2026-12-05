@@ -8,7 +8,7 @@ public static class IntegrationCmain
     public static void Run()
     {
         string oldTemplates = Program.TemplatesDir;
-        Program.TemplatesDir = Path.Combine(TestRunner.Root, "generator", "templates");
+        Program.TemplatesDir = Path.Combine(TestRunner.Root, "templates");
 
         List<string[]> rows = new List<string[]>();
         rows.Add(new string[] { "A", "B", "C", "D", "E", "F", "G", "H" });

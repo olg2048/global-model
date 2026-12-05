@@ -2,7 +2,7 @@
 
 **Версия:** 0.1  
 **Статус:** черновик  
-**Файл шаблона:** `generator/templates/LOCKED.txt`  
+**Файл шаблона:** `templates/LOCKED.txt`
 **Тип в `GNRC`:** `LOCKED`
 
 ## 1. Назначение

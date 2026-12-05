@@ -15,7 +15,7 @@ public static class Program
     {
         string gnrcPath = @"generator\data\GNRC.xlsx";
         string outPath = @"out\Программа С для АСУСИМ.txt";
-        TemplatesDir = @"generator\templates";
+        TemplatesDir = @"templates";
 
         for (int i = 0; i < args.Length; i++)
         {

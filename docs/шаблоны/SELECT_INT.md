@@ -2,7 +2,7 @@
 
 **Версия:** 0.1  
 **Статус:** описан по тексту шаблона  
-**Файл:** `generator/templates/SELECT_INT.txt`  
+**Файл:** `templates/SELECT_INT.txt`
 **Тип:** `SELECT_INT`  
 **Использование:** 47 строк в выводе 1363.
 

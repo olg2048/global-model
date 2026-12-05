@@ -18,7 +18,7 @@
 |---|---|
 | `README.md` | краткое описание проекта для быстрого входа |
 | `generator/data/` | `GNRC.xlsx` — конфигурация, один лист |
-| `generator/templates/` | 26 txt-шаблонов |
+| `templates/` | 26 txt-шаблонов; исполняемые файлы генератора, не описания |
 | `generator/runner/` | C#-раннер `ck201-gen.exe`, `build.cmd`, `run.cmd` |
 | `generator/studio/` | нативное WPF-приложение `gnrc-studio.exe`: новый проект, блоки, FB-диаграмма, полная правка строки, сохранение через Excel COM, экспорт C# |
 | `generator/tests/` | `golden.txt` — эталонный вывод 1363 строки |
@@ -44,7 +44,7 @@
 
 **Правила:**
 
-- Раннер `generator/runner/ck201-gen.exe` читает `GNRC.xlsx` и `generator/templates`, пишет вывод в `--out`. Excel не нужен.
+- Раннер `generator/runner/ck201-gen.exe` читает `GNRC.xlsx` и `templates`, пишет вывод в `--out`. Excel не нужен.
 - Генератор проверен: вывод — 1363 строки, MD5 `f3cdaa…`.
 - Перед запуском сохранить эталон `generator/tests/golden.txt`; вывод пишется в `out/`.
 - Рабочие артефакты — только внутри проекта. Ссылки на `D:\D\ЦК201_МАТЕРИАЛЫ` допустимы как на источник, но не как на зависимость: без этой папки проект должен работать.
@@ -116,7 +116,7 @@
 |---|---|
 | Конфигурация | `generator/data/GNRC.xlsx`, лист `GNRC`; A–H — строка блока, I — значения |
 | Эталон | `generator/tests/golden.txt`, 1363 строки, MD5 `f3cdaa…` |
-| Шаблоны | `generator/templates/`, 26 txt |
+| Шаблоны | `templates/`, 26 txt |
 | Раннер | `generator/runner/ck201-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
 | Автотесты | 151: 124 unit, 12 integration, 15 E2E |

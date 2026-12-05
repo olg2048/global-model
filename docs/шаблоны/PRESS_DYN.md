@@ -2,7 +2,7 @@
 
 **Версия:** 0.1  
 **Статус:** черновик  
-**Файл шаблона:** `generator/templates/PRESS_DYN.txt`  
+**Файл шаблона:** `templates/PRESS_DYN.txt`
 **Тип в `GNRC`:** `PRESS_DYN`
 
 ## 1. Назначение
