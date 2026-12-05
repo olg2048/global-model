@@ -119,6 +119,17 @@ public static class UnitStudio
 
         List<RowUpdate> changes = fresh.Changes();
         TestRunner.Ok("studio changes values", changes.Count > 0 && changes[0].Values != null && changes[0].Values.Length == 9);
+        TestRunner.Ok("studio changes old values", changes[0].OldValues != null && changes[0].OldValues.Length == 9);
+        TestRunner.Eq("studio context path", @"C:\temp\p.context.md", ProjectContext.PathFor(@"C:\temp\p.xlsx"));
+        fresh.GnrcPath = @"C:\temp\p.xlsx";
+        string context = ProjectContext.Build(fresh, changes);
+        TestRunner.Contains("studio context project", context, "- Проект: p");
+        TestRunner.Contains("studio context file", context, @"- Файл: C:\temp\p.xlsx");
+        TestRunner.Contains("studio context blocks", context, "## Блоки");
+        TestRunner.Contains("studio context input", context, "вход A = TEST_A");
+        TestRunner.Contains("studio context constant", context, "вход B = 1");
+        TestRunner.Contains("studio context output", context, "выход Q = TEST_OUT");
+        TestRunner.Contains("studio context changes", context, "→");
 
         string freshOut = Path.Combine(Path.GetTempPath(), "ck201-studio-new.txt");
         if (File.Exists(freshOut)) File.Delete(freshOut);

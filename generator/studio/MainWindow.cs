@@ -593,7 +593,8 @@ namespace GnrcStudio
             if (doc.GnrcPath.Length == 0) return SaveAsDocument();
             if (!doc.HasChanges && !doc.IsNew)
             {
-                SetStatus("Изменений нет");
+                string context = WriteContext(doc.Changes());
+                SetStatus(context.Length > 0 ? "Изменений нет · контекст: " + Path.GetFileName(context) : "Изменений нет");
                 return true;
             }
             return SaveTo(doc.GnrcPath);
@@ -611,11 +612,12 @@ namespace GnrcStudio
             if (dlg.ShowDialog(this) != true) return false;
             try
             {
-                doc.SaveAs(dlg.FileName, backupsDir);
+                SaveResult result = doc.SaveAs(dlg.FileName, backupsDir);
                 gnrcPath = doc.GnrcPath;
                 projectName = Path.GetFileNameWithoutExtension(gnrcPath);
                 AfterSave();
-                SetStatus("Сохранено как " + gnrcPath);
+                string context = result.ContextPath.Length > 0 ? " · контекст: " + Path.GetFileName(result.ContextPath) : "";
+                SetStatus("Сохранено как " + gnrcPath + context);
                 return true;
             }
             catch (Exception ex)
@@ -635,7 +637,8 @@ namespace GnrcStudio
                 projectName = Path.GetFileNameWithoutExtension(gnrcPath);
                 AfterSave();
                 string backup = result.BackupPath.Length > 0 ? " · резервная копия: " + Path.GetFileName(result.BackupPath) : "";
-                SetStatus("Сохранено строк: " + result.Changed + backup);
+                string context = result.ContextPath.Length > 0 ? " · контекст: " + Path.GetFileName(result.ContextPath) : "";
+                SetStatus("Сохранено строк: " + result.Changed + backup + context);
                 return true;
             }
             catch (Exception ex)
@@ -653,6 +656,19 @@ namespace GnrcStudio
             UpdateTitle();
             UpdateStats();
             RenderInspector();
+        }
+
+        string WriteContext(List<RowUpdate> changes)
+        {
+            try
+            {
+                return ProjectContext.Write(doc, changes);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Контекст не записан: " + ex.Message);
+                return "";
+            }
         }
 
         bool ConfirmSave()

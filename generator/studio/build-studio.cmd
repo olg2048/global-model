@@ -22,7 +22,7 @@ if errorlevel 1 exit /b 1
 
 echo [2/3] GnrcStudioLib.dll
 "%CSC%" -nologo -target:library -out:"%~dp0GnrcStudioLib.dll" %BASE% -r:"%~dp0GeneratorLib.dll" ^
-  "%~dp0GnrcInputs.cs" "%~dp0GnrcCore.cs"
+  "%~dp0GnrcInputs.cs" "%~dp0GnrcCore.cs" "%~dp0ProjectContext.cs"
 if errorlevel 1 exit /b 1
 
 echo [3/3] gnrc-studio.exe

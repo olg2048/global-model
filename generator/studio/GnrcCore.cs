@@ -193,6 +193,8 @@ namespace GnrcStudio
         public string Coord = "";
         public string Inputs = "";
         public string[] Values;
+        public string[] OldValues;
+        public bool Deleted;
     }
 
     public class SaveResult
@@ -200,6 +202,7 @@ namespace GnrcStudio
         public bool Ok;
         public int Changed;
         public string BackupPath = "";
+        public string ContextPath = "";
     }
 
     public class ExportResult
@@ -650,11 +653,16 @@ namespace GnrcStudio
                 if (!changed) continue;
                 RowUpdate u = new RowUpdate();
                 u.Row = r + 1;
-                u.Coord = r < Rows.Count ? Field(Rows[r], 1) : "";
+                u.Deleted = r >= Rows.Count;
+                u.Coord = r < Rows.Count ? Field(Rows[r], 1) : (r < originalRows.Count ? Field(originalRows[r], 1) : "");
                 u.Inputs = r < Rows.Count ? Field(Rows[r], 3) : "";
-                string[] values = new string[9];
-                for (int c = 0; c < 9; c++) values[c] = r < Rows.Count ? Field(Rows[r], c) : "";
-                u.Values = values;
+                u.Values = new string[9];
+                u.OldValues = new string[9];
+                for (int c = 0; c < 9; c++)
+                {
+                    u.Values[c] = r < Rows.Count ? Field(Rows[r], c) : "";
+                    u.OldValues[c] = r < originalRows.Count ? Field(originalRows[r], c) : "";
+                }
                 list.Add(u);
             }
             return list;
@@ -671,7 +679,8 @@ namespace GnrcStudio
         public SaveResult SaveToExcel(string backupDir)
         {
             SaveResult result = new SaveResult();
-            result.Changed = Changes().Count;
+            List<RowUpdate> changes = Changes();
+            result.Changed = changes.Count;
             if (GnrcPath.Length == 0) throw new Exception("Не задан путь для сохранения");
             if (result.Changed == 0 && !IsNew) { result.Ok = true; return result; }
 
@@ -683,6 +692,8 @@ namespace GnrcStudio
             ExcelWriter.ApplyAll(GnrcPath, Rows, IsNew || !File.Exists(GnrcPath));
             IsNew = false;
             CaptureOriginal();
+            try { result.ContextPath = ProjectContext.Write(this, changes); }
+            catch { }
             result.Ok = true;
             return result;
         }

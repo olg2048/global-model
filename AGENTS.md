@@ -119,7 +119,8 @@
 | Шаблоны | `generator/templates/`, 26 txt |
 | Раннер | `generator/runner/ck201-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
-| Автотесты | 132: 105 unit, 12 integration, 15 E2E |
+| Автотесты | 146: 119 unit, 12 integration, 15 E2E |
+| Контекст проекта | `<имя>.context.md` рядом с книгой, создаётся при сохранении |
 | Активных шаблонов 2024 | 23 |
 | Новых физических | 3: `PRESS_DYN`, `LOCKED`, `FOLLOW` |
 | Шаблонов 2023 (в материалах) | 17, `D:\D\ЦК201_МАТЕРИАЛЫ\03_Модель_GNRCK201_версии\` |
