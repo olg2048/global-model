@@ -291,6 +291,7 @@ public static class UnitStudio
         string globalRoot = Path.Combine(Path.GetTempPath(), "ck201-global-" + Guid.NewGuid().ToString("N"));
         string globalProjects = Path.Combine(globalRoot, "conf_GM", "progects");
         Directory.CreateDirectory(globalProjects);
+        Directory.CreateDirectory(Path.Combine(globalRoot, "conf_GM", "generator", "studio"));
         try
         {
             File.WriteAllText(Path.Combine(globalProjects, "alpha.context.md"),
@@ -306,6 +307,8 @@ public static class UnitStudio
             TestRunner.Contains("studio global context table", globalText, "| alpha | 3 | 4 | 1 | 2026-12-06 10:00:00 |");
             TestRunner.Contains("studio global context beta", globalText, "| beta | 7 | 8 | 2 | 2026-12-06 11:00:00 |");
             TestRunner.Contains("studio global context full", globalText, "## Полные контексты проектов");
+            TestRunner.Contains("studio global context layout", globalText, "## Состав conf_GM");
+            TestRunner.Contains("studio global context source", globalText, "`generator\\studio` — исходники приложения");
             TestRunner.Contains("studio global context alpha text", globalText, "- Блоков: 3");
             TestRunner.Contains("studio global context beta text", globalText, "- Блоков: 7");
             TestRunner.Ok("studio global context only conf_GM",

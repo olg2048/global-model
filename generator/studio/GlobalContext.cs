@@ -90,8 +90,42 @@ namespace GnrcStudio
                 }
             }
 
+            AppendLayout(b, projectsDir);
             AppendDocs(b, projectsDir);
             return b.ToString();
+        }
+
+        static void AppendLayout(StringBuilder b, string projectsDir)
+        {
+            DirectoryInfo parent = Directory.GetParent(projectsDir);
+            if (parent == null) return;
+            string root = parent.FullName;
+
+            b.AppendLine("## Состав conf_GM");
+            b.AppendLine();
+            b.AppendLine("Каталог conf_GM содержит всё для работы и является рабочей копией проекта.");
+            b.AppendLine();
+            AppendItem(b, root, "gnrc-studio.exe", "приложение Gnrc Studio");
+            AppendItem(b, root, @"generator\data", "GNRC.xlsx и ports.json");
+            AppendItem(b, root, "templates", "исполняемые шаблоны");
+            AppendItem(b, root, "progects", "проекты конфигурации");
+            AppendItem(b, root, "out", "результат экспорта C#");
+            AppendItem(b, root, "docs", "описания и решения");
+            AppendItem(b, root, @"generator\runner", "исходники генератора C#");
+            AppendItem(b, root, @"generator\studio", "исходники приложения");
+            AppendItem(b, root, @"generator\tests", "тесты и эталон");
+            AppendItem(b, root, "AGENTS.md", "правила работы");
+            AppendItem(b, root, "README.md", "краткое описание проекта");
+            b.AppendLine();
+            b.AppendLine("Сборка приложения: `generator\\studio\\build-studio.cmd`. Тесты: `generator\\tests\\run-tests.cmd`.");
+            b.AppendLine();
+        }
+
+        static void AppendItem(StringBuilder b, string root, string relative, string note)
+        {
+            string path = Path.Combine(root, relative);
+            if (!File.Exists(path) && !Directory.Exists(path)) return;
+            b.Append("- `").Append(relative).Append("` — ").Append(note).AppendLine();
         }
 
         static void AppendDocs(StringBuilder b, string projectsDir)
