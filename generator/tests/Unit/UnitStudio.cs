@@ -286,5 +286,34 @@ public static class UnitStudio
                 doubleInvertReport.BuildText(), "двойная инверсия @");
             TestRunner.Ok("studio validate remove bad invert", fresh.DeleteBlock("C08004", out error));
         }
+
+        // Общий контекст conf_GM собирает контексты всех проектов.
+        string globalRoot = Path.Combine(Path.GetTempPath(), "ck201-global-" + Guid.NewGuid().ToString("N"));
+        string globalProjects = Path.Combine(globalRoot, "conf_GM", "progects");
+        Directory.CreateDirectory(globalProjects);
+        try
+        {
+            File.WriteAllText(Path.Combine(globalProjects, "alpha.context.md"),
+                "# ЦК201 — контекст проекта\n\n- Блоков: 3 (включено 2, выключено 1)\n- Связей: 4\n- Входов: 5, без связи: 1\n- Сохранено: 2026-12-06 10:00:00\n\n## Журнал работ (от старых к новым)\n\n- 2026-12-06 10:00:00 · изменений нет\n",
+                new System.Text.UTF8Encoding(true));
+            File.WriteAllText(Path.Combine(globalProjects, "beta.context.md"),
+                "# ЦК201 — контекст проекта\n\n- Блоков: 7 (включено 7, выключено 0)\n- Связей: 8\n- Входов: 9, без связи: 2\n- Сохранено: 2026-12-06 11:00:00\n\n## Журнал работ (от старых к новым)\n\n- 2026-12-06 11:00:00 · изменений нет\n",
+                new System.Text.UTF8Encoding(true));
+
+            string globalPath = GlobalContext.Write(globalProjects);
+            TestRunner.Ok("studio global context file", File.Exists(globalPath) && globalPath.EndsWith("conf_GM.context.md", StringComparison.Ordinal));
+            string globalText = File.ReadAllText(globalPath);
+            TestRunner.Contains("studio global context table", globalText, "| alpha | 3 | 4 | 1 | 2026-12-06 10:00:00 |");
+            TestRunner.Contains("studio global context beta", globalText, "| beta | 7 | 8 | 2 | 2026-12-06 11:00:00 |");
+            TestRunner.Contains("studio global context full", globalText, "## Полные контексты проектов");
+            TestRunner.Contains("studio global context alpha text", globalText, "- Блоков: 3");
+            TestRunner.Contains("studio global context beta text", globalText, "- Блоков: 7");
+            TestRunner.Ok("studio global context only conf_GM",
+                GlobalContext.PathFor(Path.Combine(Path.GetTempPath(), "progects")).Length == 0);
+        }
+        finally
+        {
+            try { Directory.Delete(globalRoot, true); } catch { }
+        }
     }
 }

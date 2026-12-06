@@ -30,6 +30,8 @@ namespace GnrcStudio
             journal.Add(JournalEntry(changes));
             while (journal.Count > 20) journal.RemoveAt(0);
             File.WriteAllText(path, Build(doc, changes, journal), new UTF8Encoding(true));
+            try { GlobalContext.Write(Path.GetDirectoryName(path)); }
+            catch { }
             return path;
         }
 

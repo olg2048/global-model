@@ -97,6 +97,7 @@ namespace GnrcStudio
             projectsDir = Path.Combine(root, "progects");
             Directory.CreateDirectory(projectsDir);
             EnsureInitialProject();
+            try { GlobalContext.Write(projectsDir); } catch { }
 
             Title = "ЦК201 — GNRC Studio";
             WindowSizing.MinSize(this, 1400, 850, 1000, 600);
@@ -961,6 +962,7 @@ namespace GnrcStudio
         {
             MoveSidecar(ProjectContext.PathFor(oldPath), ProjectContext.PathFor(newPath));
             MoveSidecar(SheetCatalog.PathFor(oldPath), SheetCatalog.PathFor(newPath));
+            try { GlobalContext.Write(projectsDir); } catch { }
         }
 
         static void MoveSidecar(string oldPath, string newPath)
