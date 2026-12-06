@@ -18,6 +18,7 @@ if errorlevel 1 exit /b 1
   "%~dp0..\studio\GnrcCore.cs" ^
   "%~dp0..\studio\ProjectContext.cs" ^
   "%~dp0..\studio\GlobalContext.cs" ^
+  "%~dp0..\studio\ProjectFiles.cs" ^
   "%~dp0..\studio\CommandHelp.cs" ^
   "%~dp0Unit\UnitInputs.cs" ^
   "%~dp0Unit\UnitStudio.cs" ^

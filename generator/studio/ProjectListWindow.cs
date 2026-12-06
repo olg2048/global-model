@@ -23,15 +23,18 @@ namespace GnrcStudio
 
         readonly ListView list;
         readonly Button openButton;
+        readonly Button deleteButton;
         readonly TextBlock emptyText;
         readonly string projectsDir;
+        readonly string currentPath;
 
         public string SelectedPath { get; private set; }
         public bool CreateNew { get; private set; }
 
-        public ProjectListWindow(string projectsDir)
+        public ProjectListWindow(string projectsDir, string currentPath)
         {
             this.projectsDir = projectsDir;
+            this.currentPath = currentPath ?? "";
             Title = "Проекты";
             WindowSizing.Size(this, 720, 480, 560, 360);
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -52,6 +55,9 @@ namespace GnrcStudio
             Button create = MakeButton("Новый проект", 130);
             create.Margin = new Thickness(8, 0, 0, 0);
             create.Click += delegate { CreateNew = true; DialogResult = true; };
+            deleteButton = MakeButton("Удалить…", 100);
+            deleteButton.Margin = new Thickness(8, 0, 0, 0);
+            deleteButton.Click += delegate { DeleteSelected(); };
             Button browse = MakeButton("Обзор…", 100);
             browse.Margin = new Thickness(8, 0, 0, 0);
             browse.Click += delegate { Browse(); };
@@ -60,6 +66,7 @@ namespace GnrcStudio
             cancel.IsCancel = true;
             buttons.Children.Add(openButton);
             buttons.Children.Add(create);
+            buttons.Children.Add(deleteButton);
             buttons.Children.Add(browse);
             buttons.Children.Add(cancel);
             DockPanel.SetDock(buttons, Dock.Bottom);
@@ -153,7 +160,56 @@ namespace GnrcStudio
 
         void UpdateButtons()
         {
-            openButton.IsEnabled = list.SelectedItem != null;
+            ProjectEntry entry = list.SelectedItem as ProjectEntry;
+            openButton.IsEnabled = entry != null;
+            deleteButton.IsEnabled = entry != null && !IsCurrent(entry.Path);
+        }
+
+        bool IsCurrent(string path)
+        {
+            if (currentPath.Length == 0 || path.Length == 0) return false;
+            try
+            {
+                return string.Equals(Path.GetFullPath(path), Path.GetFullPath(currentPath),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        void DeleteSelected()
+        {
+            ProjectEntry entry = list.SelectedItem as ProjectEntry;
+            if (entry == null) return;
+            if (IsCurrent(entry.Path))
+            {
+                MessageBox.Show(this, "Нельзя удалить открытый проект. Сначала откройте другой проект.",
+                    "Удаление проекта", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            MessageBoxResult answer = MessageBox.Show(this,
+                "Удалить проект «" + entry.Name + "»?\n\nФайлы проекта будут перемещены в папку progects\\_Удалённые.",
+                "Удаление проекта", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes) return;
+
+            string error;
+            string target = ProjectFiles.Delete(projectsDir, entry.Path, currentPath, out error);
+            if (error.Length > 0)
+            {
+                MessageBox.Show(this, error, "Не удалось удалить проект",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            List<ProjectEntry> entries = LoadEntries();
+            list.ItemsSource = entries;
+            emptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (entries.Count > 0) list.SelectedIndex = 0;
+            UpdateButtons();
+            MessageBox.Show(this, "Проект «" + entry.Name + "» перемещён в " + target + ".",
+                "Проект удалён", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         void OpenSelected()

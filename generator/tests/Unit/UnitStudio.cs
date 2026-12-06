@@ -141,6 +141,7 @@ public static class UnitStudio
         string[] commands = new string[]
         {
             "Новый проект — Ctrl+N", "Открыть… — Ctrl+O", "Проекты… — Ctrl+Shift+O", "Переименовать проект… — F2",
+            "Удалить проект… — кнопка «Удалить…» в списке проектов",
             "Сохранить — Ctrl+S", "Сохранить как… — Ctrl+Shift+S", "Экспорт в C#… — Ctrl+E",
             "Выход", "Отменить — Ctrl+Z", "Повторить — Ctrl+Y",
             "Добавить блок… — Ctrl+B", "Удалить блок… — Ctrl+Delete", "Найти — Ctrl+F", "Вся схема", "Приблизить",
@@ -317,6 +318,39 @@ public static class UnitStudio
         finally
         {
             try { Directory.Delete(globalRoot, true); } catch { }
+        }
+
+        // Удаление проекта: файлы переносятся в _Удалённые.
+        string deleteRoot = Path.Combine(Path.GetTempPath(), "ck201-delete-" + Guid.NewGuid().ToString("N"));
+        string deleteProjects = Path.Combine(deleteRoot, "conf_GM", "progects");
+        Directory.CreateDirectory(deleteProjects);
+        try
+        {
+            string project = Path.Combine(deleteProjects, "del.xlsx");
+            File.WriteAllText(project, "x");
+            File.WriteAllText(Path.Combine(deleteProjects, "del.context.md"), "context");
+            File.WriteAllText(Path.Combine(deleteProjects, "del.sheets.txt"), "sheets");
+            string deleteError;
+            string deleted = ProjectFiles.Delete(deleteProjects, project, "", out deleteError);
+            TestRunner.Ok("studio project delete", deleteError.Length == 0 && deleted.Length > 0);
+            TestRunner.Ok("studio project delete moved", !File.Exists(project) && File.Exists(Path.Combine(deleted, "del.xlsx")));
+            TestRunner.Ok("studio project delete sidecars",
+                File.Exists(Path.Combine(deleted, "del.context.md")) && File.Exists(Path.Combine(deleted, "del.sheets.txt")));
+
+            string open = Path.Combine(deleteProjects, "open.xlsx");
+            File.WriteAllText(open, "x");
+            ProjectFiles.Delete(deleteProjects, open, open, out deleteError);
+            TestRunner.Contains("studio project delete open", deleteError, "открытый проект");
+
+            string locked = Path.Combine(deleteProjects, "locked.xlsx");
+            File.WriteAllText(locked, "x");
+            File.WriteAllText(Path.Combine(deleteProjects, "~$locked.xlsx"), "lock");
+            ProjectFiles.Delete(deleteProjects, locked, "", out deleteError);
+            TestRunner.Contains("studio project delete locked", deleteError, "Excel");
+        }
+        finally
+        {
+            try { Directory.Delete(deleteRoot, true); } catch { }
         }
     }
 }

@@ -696,7 +696,7 @@ namespace GnrcStudio
         void ShowProjectList(bool startup)
         {
             if (!startup && !ConfirmSave()) return;
-            ProjectListWindow dlg = new ProjectListWindow(projectsDir);
+            ProjectListWindow dlg = new ProjectListWindow(projectsDir, gnrcPath);
             dlg.Owner = this;
             if (dlg.ShowDialog() != true) return;
             if (dlg.CreateNew)
