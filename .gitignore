@@ -13,6 +13,10 @@ _INVENTORY/_tmp/
 # Архивы для передачи
 conf_GM*.zip
 
+# Готовые выпуски приложения (генерируются локально, в git не хранятся)
+/releases/GNRC-Studio-*/
+/releases/GNRC-Studio-*.zip
+
 # Собранный раннер и тестовый вывод
 generator/runner/*.exe
 generator/runner/*.dll
@@ -23,7 +27,7 @@ generator/studio/*.exe
 generator/studio/*.dll
 generator/studio/*.pdb
 generator/data/backups/
-out/
+/out/
 
 # Автоматический контекст проекта для ИИ
 *.context.md
@@ -32,4 +36,4 @@ out/
 *.sheets.txt
 
 # Проекты пользователя (создаются приложением)
-progects/
+/progects/
