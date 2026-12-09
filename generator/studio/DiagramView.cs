@@ -34,6 +34,20 @@ namespace GnrcStudio
             public double ContentY;
         }
 
+        // Контейнер — именованная переменная программы, общая для нескольких
+        // листов: блоки пишут в неё и читают из неё. Это не порт блока.
+        class ContainerBox
+        {
+            public string Signal;
+            public Rect Rect;
+            public Point InPin;
+            public Point OutPin;
+            public List<KeyValuePair<GnrcNode, string>> Writers = new List<KeyValuePair<GnrcNode, string>>();
+            public List<GnrcEdge> Reads = new List<GnrcEdge>();
+            public int WriteCount { get { return Writers.Count; } }
+            public int ReadCount { get { return Reads.Count; } }
+        }
+
         static readonly Brush Bg = new SolidColorBrush(Color.FromRgb(0xF4, 0xF6, 0xF8));
         static readonly Brush BandFill = new SolidColorBrush(Color.FromRgb(0xEC, 0xF1, 0xF6));
         static readonly Brush BandBorder = new SolidColorBrush(Color.FromRgb(0xD3, 0xDC, 0xE6));
@@ -53,10 +67,15 @@ namespace GnrcStudio
         static readonly Brush PhysicalHeader = new SolidColorBrush(Color.FromRgb(0x00, 0x69, 0x5C));
         static readonly Brush TemplateHeader = new SolidColorBrush(Color.FromRgb(0x5E, 0x35, 0xB1));
         static readonly Brush UnknownHeader = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A));
+        static readonly Brush ContainerFill = new SolidColorBrush(Color.FromRgb(0xFF, 0xF8, 0xE1));
+        static readonly Brush ContainerBorder = new SolidColorBrush(Color.FromRgb(0xC9, 0xA2, 0x27));
+        static readonly Brush ContainerText = new SolidColorBrush(Color.FromRgb(0x6B, 0x52, 0x00));
 
         readonly List<NodeBox> boxes = new List<NodeBox>();
         readonly List<BandBox> bands = new List<BandBox>();
+        readonly List<ContainerBox> containers = new List<ContainerBox>();
         readonly Dictionary<string, NodeBox> boxById = new Dictionary<string, NodeBox>(StringComparer.Ordinal);
+        readonly Dictionary<string, ContainerBox> containerBySignal = new Dictionary<string, ContainerBox>(StringComparer.Ordinal);
         readonly Dictionary<GnrcEdge, Geometry> edgeGeometry = new Dictionary<GnrcEdge, Geometry>();
 
         GnrcDocument doc;
@@ -240,7 +259,9 @@ namespace GnrcStudio
         {
             boxes.Clear();
             bands.Clear();
+            containers.Clear();
             boxById.Clear();
+            containerBySignal.Clear();
             edgeGeometry.Clear();
             pendingBox = null;
             pendingPort = "";
@@ -277,6 +298,8 @@ namespace GnrcStudio
                 }
             }
 
+            Dictionary<string, List<ContainerBox>> containersBySheet = BuildContainers();
+
             double cursorY = Top;
             bounds = Rect.Empty;
             foreach (KeyValuePair<int, List<GnrcNode>> group in groups)
@@ -301,6 +324,25 @@ namespace GnrcStudio
                     boxById[n.Id] = box;
                     if (box.Rect.Right > maxRight) maxRight = box.Rect.Right;
                     if (box.Rect.Bottom > bandBottom) bandBottom = box.Rect.Bottom;
+                }
+
+                string sheetKey = group.Key.ToString("00", CultureInfo.InvariantCulture);
+                List<ContainerBox> sheetContainers;
+                if (containersBySheet.TryGetValue(sheetKey, out sheetContainers) && sheetContainers.Count > 0)
+                {
+                    double cx = maxRight + 48;
+                    double cy = bandTop;
+                    foreach (ContainerBox cb in sheetContainers)
+                    {
+                        cb.Rect = new Rect(cx, cy, 240, 52);
+                        cb.InPin = new Point(cx, cy + 26);
+                        cb.OutPin = new Point(cx + 240, cy + 26);
+                        containers.Add(cb);
+                        containerBySignal[cb.Signal] = cb;
+                        cy += 52 + 16;
+                    }
+                    if (cx + 240 > maxRight) maxRight = cx + 240;
+                    if (cy - 16 > bandBottom) bandBottom = cy - 16;
                 }
 
                 BandBox band = new BandBox();
@@ -331,6 +373,63 @@ namespace GnrcStudio
             if (bounds.IsEmpty) bounds = new Rect(0, 0, 100, 100);
             if (fit) Fit();
             InvalidateVisual();
+        }
+
+        // Контейнер — явно названный сигнал, который пишется и читается
+        // на разных листах. Автоимена Cxxxxx — это порты блоков, не контейнеры.
+        Dictionary<string, List<ContainerBox>> BuildContainers()
+        {
+            Dictionary<string, List<ContainerBox>> result = new Dictionary<string, List<ContainerBox>>(StringComparer.Ordinal);
+            if (doc == null) return result;
+
+            Dictionary<string, List<GnrcEdge>> bySignal = new Dictionary<string, List<GnrcEdge>>(StringComparer.Ordinal);
+            foreach (GnrcEdge e in doc.Edges)
+            {
+                if (e.FromNode == null || e.ToNode == null) continue;
+                List<GnrcEdge> list;
+                if (!bySignal.TryGetValue(e.Signal, out list)) { list = new List<GnrcEdge>(); bySignal[e.Signal] = list; }
+                list.Add(e);
+            }
+
+            foreach (KeyValuePair<string, List<GnrcEdge>> kv in bySignal)
+            {
+                if (!IsContainerName(kv.Key)) continue;
+                List<GnrcEdge> edges = kv.Value;
+                List<string> sheets = new List<string>();
+                foreach (GnrcEdge e in edges)
+                {
+                    if (!sheets.Contains(e.FromNode.Sheet)) sheets.Add(e.FromNode.Sheet);
+                    if (!sheets.Contains(e.ToNode.Sheet)) sheets.Add(e.ToNode.Sheet);
+                }
+                if (sheets.Count < 2) continue;
+
+                ContainerBox cb = new ContainerBox();
+                cb.Signal = kv.Key;
+                cb.Reads.AddRange(edges);
+                List<string> writerKeys = new List<string>();
+                foreach (GnrcEdge e in edges)
+                {
+                    string key = e.From + "|" + e.FromPort;
+                    if (writerKeys.Contains(key)) continue;
+                    writerKeys.Add(key);
+                    cb.Writers.Add(new KeyValuePair<GnrcNode, string>(e.FromNode, e.FromPort));
+                }
+
+                string sheet = cb.Writers.Count > 0 ? cb.Writers[0].Key.Sheet : edges[0].ToNode.Sheet;
+                List<ContainerBox> list;
+                if (!result.TryGetValue(sheet, out list)) { list = new List<ContainerBox>(); result[sheet] = list; }
+                list.Add(cb);
+            }
+            return result;
+        }
+
+        static bool IsContainerName(string signal)
+        {
+            if (string.IsNullOrEmpty(signal)) return false;
+            if (signal.Length < 6 || signal[0] != 'C') return true;
+            for (int i = 1; i <= 5; i++)
+                if (signal[i] < '0' || signal[i] > '9') return true;
+            return false;   // Cxxxxx или Cxxxxx_PORT — автоматическое имя порта
         }
 
         static int SheetNumber(GnrcNode n)
@@ -393,6 +492,7 @@ namespace GnrcStudio
             DrawEdges(dc);
             DrawPending(dc);
             DrawNodes(dc);
+            DrawContainers(dc);
             DrawDragGhost(dc);
             dc.Pop();
             dc.Pop();
@@ -414,6 +514,7 @@ namespace GnrcStudio
             edgeGeometry.Clear();
             foreach (GnrcEdge e in doc.Edges)
             {
+                if (containerBySignal.ContainsKey(e.Signal)) continue;
                 Geometry g = BuildEdge(e);
                 if (g == null) continue;
                 edgeGeometry[e] = g;
@@ -424,6 +525,48 @@ namespace GnrcStudio
                 if (e.Inverted) pen.DashStyle = DashStyles.Dash;
                 dc.DrawGeometry(null, pen, g);
             }
+
+            // Запись в контейнер и чтение из него.
+            Pen wire = new Pen(ContainerBorder, 1.3);
+            foreach (ContainerBox cb in containers)
+            {
+                foreach (KeyValuePair<GnrcNode, string> w in cb.Writers)
+                {
+                    NodeBox box;
+                    Point from;
+                    if (boxById.TryGetValue(w.Key.Id, out box) && box.OutPin.TryGetValue(w.Value, out from))
+                        DrawWire(dc, from, cb.InPin, wire);
+                }
+                foreach (GnrcEdge e in cb.Reads)
+                {
+                    NodeBox box;
+                    Point to;
+                    if (!boxById.TryGetValue(e.To, out box) || !box.InPin.TryGetValue(e.ToPort, out to)) continue;
+                    Pen readPen = wire;
+                    if (e.Inverted)
+                    {
+                        readPen = new Pen(EdgeInverted, 1.3);
+                        readPen.DashStyle = DashStyles.Dash;
+                    }
+                    else if (e.Multiple)
+                    {
+                        readPen = new Pen(EdgeMultiple, 1.6);
+                    }
+                    DrawWire(dc, cb.OutPin, to, readPen);
+                }
+            }
+        }
+
+        static void DrawWire(DrawingContext dc, Point from, Point to, Pen pen)
+        {
+            double dx = Math.Max(40, Math.Abs(to.X - from.X) * 0.5);
+            PathFigure fig = new PathFigure();
+            fig.StartPoint = from;
+            fig.Segments.Add(new BezierSegment(new Point(from.X + dx, from.Y), new Point(to.X - dx, to.Y), to, true));
+            PathGeometry geo = new PathGeometry();
+            geo.Figures.Add(fig);
+            geo.Freeze();
+            dc.DrawGeometry(null, pen, geo);
         }
 
         Geometry BuildEdge(GnrcEdge e)
@@ -522,6 +665,21 @@ namespace GnrcStudio
             }
         }
 
+        void DrawContainers(DrawingContext dc)
+        {
+            foreach (ContainerBox cb in containers)
+            {
+                dc.DrawRoundedRectangle(ContainerFill, new Pen(ContainerBorder, 1.3), cb.Rect, 8, 8);
+                dc.DrawText(Text(cb.Signal, 11, ContainerText, true, cb.Rect.Width - 20, TextAlignment.Left),
+                    new Point(cb.Rect.X + 10, cb.Rect.Y + 7));
+                string sub = "контейнер · запись " + cb.WriteCount + " · чтение " + cb.ReadCount;
+                dc.DrawText(Text(sub, 9, Muted, false, cb.Rect.Width - 20, TextAlignment.Left),
+                    new Point(cb.Rect.X + 10, cb.Rect.Y + 27));
+                dc.DrawEllipse(ContainerBorder, new Pen(Brushes.White, 1), cb.InPin, 4, 4);
+                dc.DrawEllipse(ContainerBorder, new Pen(Brushes.White, 1), cb.OutPin, 4, 4);
+            }
+        }
+
         void DrawDragGhost(DrawingContext dc)
         {
             if (!dragging || !dragMoved || dragBox == null) return;
@@ -537,10 +695,21 @@ namespace GnrcStudio
                 new Point(r.X + 8, r.Y + 8));
         }
 
+        // Лист определяется по вертикали: свободное место под блоком и справа
+        // от полосы тоже принадлежит листу, иначе блок нельзя поставить ниже.
         BandBox BandAt(Point world)
         {
-            foreach (BandBox band in bands)
-                if (band.Rect.Contains(world)) return band;
+            for (int i = 0; i < bands.Count; i++)
+            {
+                BandBox band = bands[i];
+                double top = i == 0
+                    ? double.NegativeInfinity
+                    : (bands[i - 1].Rect.Bottom + band.Rect.Top) / 2;
+                double bottom = i == bands.Count - 1
+                    ? double.PositiveInfinity
+                    : (band.Rect.Bottom + bands[i + 1].Rect.Top) / 2;
+                if (world.Y >= top && world.Y < bottom) return band;
+            }
             return null;
         }
 
