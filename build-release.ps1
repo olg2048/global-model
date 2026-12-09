@@ -1,9 +1,11 @@
-param()
+param([int]$Version = 0)
 
 # Builds a release of Gnrc Studio:
-#   releases\GNRC-Studio-v<N>-<YYYY-MM-DD>\      ready-to-run distribution
-#   releases\GNRC-Studio-v<N>-<YYYY-MM-DD>.zip   same folder, for transfer
-# Version N = max existing release + 1. Date = build day.
+#   releases\GNRC-Studio-v<N>-<YYYY-MM-DD>.zip   ready-to-run distribution
+# Only the archive is kept. The staging folder is temporary and removed after packing.
+# Version N = max existing release + 1, unless -Version is given. Date = build day.
+# The distribution contains runtime files and user documentation only:
+# no source code, no internal project documentation.
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
@@ -32,20 +34,24 @@ foreach ($file in @("gnrc-studio.exe", "GeneratorLib.dll", "GnrcStudioLib.dll"))
 
 Write-Host "[4/6] Detect version"
 if (-not (Test-Path $releases)) { New-Item -ItemType Directory -Path $releases | Out-Null }
-$max = 0
-Get-ChildItem $releases -Directory | ForEach-Object {
-    if ($_.Name -match '^GNRC-Studio-v(\d+)-') {
-        $n = [int]$matches[1]
-        if ($n -gt $max) { $max = $n }
+if ($Version -le 0) {
+    $max = 0
+    Get-ChildItem $releases | ForEach-Object {
+        if ($_.Name -match '^GNRC-Studio-v(\d+)-') {
+            $n = [int]$matches[1]
+            if ($n -gt $max) { $max = $n }
+        }
     }
+    $Version = $max + 1
 }
-$version = $max + 1
 $date = Get-Date -Format "yyyy-MM-dd"
-$name = "GNRC-Studio-v$version-$date"
-$stage = Join-Path $releases $name
-if (Test-Path $stage) { Fail "Release folder $name already exists." }
+$name = "GNRC-Studio-v$Version-$date"
+$zip = Join-Path $releases "$name.zip"
+if (Test-Path $zip) { Fail "Release $name.zip already exists." }
 
-Write-Host "[5/6] Stage $name"
+Write-Host "[5/6] Stage $name (temporary)"
+$stageRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("gnrc-release-" + [guid]::NewGuid().ToString("N"))
+$stage = Join-Path $stageRoot $name
 $dirs = @(
     "generator\studio",
     "generator\data",
@@ -62,10 +68,14 @@ Copy-Item (Join-Path $studio "GnrcStudioLib.dll") (Join-Path $stage "generator\s
 Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")
-Copy-Item (Join-Path $root "docs\*.md") (Join-Path $stage "docs")
-Copy-Item (Join-Path $root "README.md") $stage
 
-# Keep empty folders in the archive and in git.
+# User documentation only. Internal docs (architecture, plan, problems, source map, tests)
+# describe the source code and must not be shipped.
+$userDocs = Get-ChildItem (Join-Path $root "docs") -Filter "16_*.md"
+if (-not $userDocs) { Fail "User guide (docs\16_*.md) not found." }
+foreach ($doc in $userDocs) { Copy-Item $doc.FullName (Join-Path $stage "docs") }
+
+# Keep empty folders in the archive.
 Set-Content -Path (Join-Path $stage "progects\.keep") -Value "" -Encoding ASCII
 Set-Content -Path (Join-Path $stage "out\.keep") -Value "" -Encoding ASCII
 
@@ -75,7 +85,7 @@ if (Test-Path $template) {
         $target = Join-Path $stage $item.Name
         if ($item.Extension -eq ".txt") {
             $text = [System.IO.File]::ReadAllText($item.FullName, [System.Text.Encoding]::UTF8)
-            $text = $text.Replace("{{VERSION}}", "$version").Replace("{{DATE}}", $date).Replace("{{NAME}}", $name)
+            $text = $text.Replace("{{VERSION}}", "$Version").Replace("{{DATE}}", $date).Replace("{{NAME}}", $name)
             [System.IO.File]::WriteAllText($target, $text, (New-Object System.Text.UTF8Encoding($true)))
         } else {
             Copy-Item $item.FullName $target
@@ -84,16 +94,14 @@ if (Test-Path $template) {
 }
 
 Write-Host "[6/6] Pack archive"
-$zip = "$stage.zip"
-if (Test-Path $zip) { Remove-Item $zip -Force }
 # Compress-Archive marks Cyrillic names with the UTF-8 flag, so Windows Explorer shows them correctly.
 Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+Remove-Item $stageRoot -Recurse -Force
 if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
 Write-Host ""
 Write-Host "Release built:"
-Write-Host "  folder: $stage"
-Write-Host "  zip:    $zip"
+Write-Host "  zip: $zip"
 Write-Host ""
 Write-Host "Add this row to releases\README.md:"
-Write-Host "| v$version | $date | ``$name.zip`` | (write what is new) |"
+Write-Host "| v$Version | $date | ``$name.zip`` | (write what is new) |"
