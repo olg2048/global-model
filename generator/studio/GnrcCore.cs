@@ -1078,9 +1078,10 @@ namespace GnrcStudio
             return 0;
         }
 
+        // Координата ровно C + 5 цифр: 2 цифры листа + 3 цифры номера блока.
         static bool ValidCoord(string coord)
         {
-            if (coord.Length < 4 || coord[0] != 'C') return false;
+            if (coord.Length != 6 || coord[0] != 'C') return false;
             for (int i = 1; i < coord.Length; i++)
                 if (coord[i] < '0' || coord[i] > '9') return false;
             return true;
@@ -1592,8 +1593,9 @@ namespace GnrcStudio
                 node.Enabled = enabled;
                 node.InputsText = ins;
                 node.Info = info;
-                node.Sheet = coord.Length >= 3 && coord[0] == 'C' ? coord.Substring(1, 2) : "";
-                node.Block = coord.Length > 3 ? coord.Substring(3) : "";
+                // C + 2 цифры листа + 3 цифры номера блока: C02001 → лист 02, блок 001.
+                node.Sheet = coord.Length >= 6 && coord[0] == 'C' ? coord.Substring(1, 2) : "";
+                node.Block = coord.Length >= 6 ? coord.Substring(coord.Length - 3) : "";
 
                 int px, py;
                 if (int.TryParse(Field(row, PosXColumn).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out px) &&

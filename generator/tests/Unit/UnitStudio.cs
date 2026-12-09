@@ -18,6 +18,8 @@ public static class UnitStudio
 
         GnrcNode node = doc.FindCoord("C02001");
         TestRunner.Ok("studio find C02001", node != null && node.Type == "EQ");
+        TestRunner.Eq("studio node sheet", "02", node.Sheet);
+        TestRunner.Eq("studio node block", "001", node.Block);
         TestRunner.Eq("studio input A", "M201_R", doc.GetInputValue("C02001", "A"));
         TestRunner.Eq("studio input B", "1", doc.GetInputValue("C02001", "B"));
 
@@ -80,6 +82,7 @@ public static class UnitStudio
         TestRunner.Eq("studio add count", "1", fresh.Nodes.Count.ToString());
         TestRunner.Ok("studio add duplicate rejected", fresh.AddBlock("EQ", "C02001", "", out error) == null);
         TestRunner.Ok("studio add bad coord rejected", fresh.AddBlock("EQ", "X1", "", out error) == null);
+        TestRunner.Ok("studio add short coord rejected", fresh.AddBlock("EQ", "C0201", "", out error) == null);
         TestRunner.Ok("studio add unknown type rejected", fresh.AddBlock("NOPE", "C09999", "", out error) == null);
         TestRunner.Ok("studio position created", fresh.FindCoord("C02001").HasPosition);
         TestRunner.Ok("studio set position", fresh.SetPosition("C02001", 120, 80, out error));
