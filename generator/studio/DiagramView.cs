@@ -433,6 +433,29 @@ namespace GnrcStudio
                 AddContainer(result, sheet, cb);
             }
 
+            // Контейнер, который блоки читают: запись может быть вне программы.
+            foreach (ExternalSignal ext in doc.Externals)
+            {
+                if (!IsContainerName(ext.Signal)) continue;
+                if (ext.ConsumerNodes.Count == 0) continue;
+                List<string> sheets = new List<string>();
+                foreach (GnrcNode n in ext.ConsumerNodes)
+                    if (!sheets.Contains(n.Sheet)) sheets.Add(n.Sheet);
+                if (sheets.Count < 2) continue;
+
+                ContainerBox cb = new ContainerBox();
+                cb.Signal = ext.Signal;
+                for (int i = 0; i < ext.ConsumerNodes.Count; i++)
+                {
+                    ContainerRead r = new ContainerRead();
+                    r.NodeId = ext.ConsumerNodes[i].Id;
+                    r.Port = ext.Consumers[i].Port;
+                    r.Inverted = ext.Consumers[i].Inverted;
+                    r.Multiple = false;
+                    cb.Reads.Add(r);
+                }
+                AddContainer(result, ext.ConsumerNodes[0].Sheet, cb);
+            }
             return result;
         }
 
@@ -692,10 +715,13 @@ namespace GnrcStudio
                 dc.DrawRoundedRectangle(ContainerFill, new Pen(ContainerBorder, 1.3), cb.Rect, 8, 8);
                 dc.DrawText(Text(cb.Signal, 11, ContainerText, true, cb.Rect.Width - 20, TextAlignment.Left),
                     new Point(cb.Rect.X + 10, cb.Rect.Y + 7));
-                string sub = "контейнер · запись " + cb.WriteCount + " · чтение " + cb.ReadCount;
+                string sub = cb.WriteCount == 0
+                    ? "контейнер · чтение " + cb.ReadCount
+                    : "контейнер · запись " + cb.WriteCount + " · чтение " + cb.ReadCount;
                 dc.DrawText(Text(sub, 9, Muted, false, cb.Rect.Width - 20, TextAlignment.Left),
                     new Point(cb.Rect.X + 10, cb.Rect.Y + 27));
-                dc.DrawEllipse(ContainerBorder, new Pen(Brushes.White, 1), cb.InPin, 4, 4);
+                if (cb.WriteCount > 0)
+                    dc.DrawEllipse(ContainerBorder, new Pen(Brushes.White, 1), cb.InPin, 4, 4);
                 dc.DrawEllipse(ContainerBorder, new Pen(Brushes.White, 1), cb.OutPin, 4, 4);
             }
         }
