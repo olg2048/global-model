@@ -37,3 +37,6 @@ generator/data/backups/
 
 # Проекты пользователя (создаются приложением)
 /progects/
+
+# Собранная презентация (генерируется из presentation/deck.md)
+/presentation/dist/

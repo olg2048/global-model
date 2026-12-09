@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ЦК201 / conf_GM — презентация</title>
+<style>
+  :root{
+    --bg:#0e1621; --slide:#ffffff; --ink:#16202c; --muted:#5b6b7d;
+    --accent:#1f6feb; --accent2:#0f9d76; --line:#d8e0e8; --warn:#c2410c;
+    --soft:#f4f7fb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;
+    font-family:"Segoe UI",Roboto,Arial,sans-serif}
+  #stage{position:absolute;top:50%;left:50%;width:1280px;height:720px;
+    transform-origin:center center}
+  .slide{position:absolute;inset:0;width:1280px;height:720px;background:var(--slide);
+    color:var(--ink);padding:52px 68px;display:none;flex-direction:column}
+  .slide.active{display:flex}
+
+  /* типографика */
+  .kicker{font-size:15px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:10px}
+  h1{font-size:50px;line-height:1.1;margin:0 0 18px}
+  h2{font-size:38px;line-height:1.15;margin:0 0 24px;font-weight:700}
+  h2::after{content:"";display:block;width:72px;height:5px;background:var(--accent);
+    border-radius:3px;margin-top:14px}
+  p{font-size:20px;line-height:1.45;margin:0 0 14px}
+  .lead{font-size:23px;color:var(--muted);line-height:1.45}
+  ul{margin:0;padding-left:0;list-style:none}
+  li{font-size:21px;line-height:1.5;margin-bottom:13px;padding-left:34px;position:relative}
+  li::before{content:"";position:absolute;left:0;top:11px;width:12px;height:12px;
+    border-radius:50%;background:var(--accent)}
+  li.ok::before{background:var(--accent2)}
+  li.warn::before{background:var(--warn)}
+  .muted{color:var(--muted)}
+  b{font-weight:700}
+
+  /* блоки */
+  .box{background:var(--soft);border-left:6px solid var(--accent);border-radius:8px;
+    padding:18px 24px;margin-top:auto}
+  .box p{font-size:20px;margin:0}
+  .box.green{border-left-color:var(--accent2)}
+  .box.warn{border-left-color:var(--warn)}
+
+  .grid{display:grid;gap:16px;margin-top:6px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1fr 1fr 1fr}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+  .card h3{margin:0 0 10px;font-size:20px;color:var(--accent)}
+  .card ul li{font-size:17px;margin-bottom:8px;padding-left:24px}
+  .card ul li::before{width:8px;height:8px;top:9px}
+  .card p{font-size:17px;margin:0}
+
+  .steps{display:flex;align-items:stretch;gap:10px;margin-top:10px}
+  .step{flex:1;background:var(--soft);border:1px solid var(--line);border-radius:10px;
+    padding:16px 16px 18px;position:relative}
+  .step .n{display:inline-flex;align-items:center;justify-content:center;
+    width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;
+    font-weight:700;font-size:17px;margin-bottom:10px}
+  .step h4{margin:0 0 8px;font-size:17px;line-height:1.25}
+  .step p{font-size:15px;margin:0;color:var(--muted);line-height:1.4}
+
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  th,td{text-align:left;padding:12px 14px;font-size:18px;border-bottom:1px solid var(--line);
+    vertical-align:top}
+  th{background:var(--soft);font-size:16px;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--muted)}
+  td:first-child{width:42%;font-weight:600}
+
+  .title-slide{justify-content:center;background:#0e1621;color:#fff}
+  .title-slide .kicker{color:#68a7ff}
+  .title-slide h1{font-size:64px;margin-bottom:20px}
+  .title-slide .sub{font-size:26px;color:#b9c7d6;line-height:1.4;max-width:900px}
+  .title-slide .rule{width:120px;height:6px;background:var(--accent);border-radius:3px;
+    margin:32px 0}
+  .title-slide .meta{font-size:18px;color:#8fa1b3;margin-top:26px}
+
+  .num-big{display:flex;gap:28px;margin-top:8px}
+  .num{flex:1;background:var(--soft);border-radius:10px;padding:16px 18px;
+    border:1px solid var(--line)}
+  .num .v{font-size:30px;font-weight:700;color:var(--accent);line-height:1.1}
+  .num .l{font-size:15px;color:var(--muted);margin-top:6px}
+
+  /* панель управления */
+  .toolbar{position:fixed;bottom:18px;right:22px;display:flex;gap:10px;align-items:center;
+    z-index:10;color:#9fb0c2;font-size:14px;user-select:none}
+  .toolbar button{background:#1b2735;color:#cfdae6;border:1px solid #2b3b4d;
+    border-radius:8px;padding:9px 14px;font-size:15px;cursor:pointer}
+  .toolbar button:hover{background:#243347}
+  .counter{min-width:64px;text-align:center}
+  .hint{position:fixed;left:22px;bottom:22px;color:#6f8296;font-size:14px;z-index:10}
+
+  @media print{
+    html,body{background:#fff;overflow:visible;height:auto}
+    #stage{position:static;transform:none!important;width:auto;height:auto}
+    .slide{display:flex!important;position:relative;page-break-after:always;break-after:page}
+    .toolbar,.hint{display:none!important}
+    @page{size:338.7mm 190.5mm;margin:0}
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+  <!-- 1 -->
+  <section class="slide title-slide active">
+    <div class="kicker">Новый продукт · ЦК201 / conf_GM</div>
+    <h1>От монолитного C#<br>к обслуживаемым ФБ-моделям</h1>
+    <div class="rule"></div>
+    <div class="sub">Среда разработки и автоматической генерации шарп-моделей на языке
+      функциональных блоков для существующего C#-тренажёра</div>
+    <div class="meta">Докладчик: [ФИО, должность] &nbsp;·&nbsp; [дата]</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="kicker">Проблема</div>
+    <h2>Как было раньше</h2>
+    <ul>
+      <li>Шарп-модели (ШМ) записывались на языке C# с типами C#.</li>
+      <li>Глобальная модель использовалась для разработки математических моделей на C#.</li>
+      <li>Шаблоны не применялись.</li>
+      <li class="warn">Итог — программа с необъятным объёмом C#-кода, практически необслуживаемая.</li>
+    </ul>
+    <div class="box">
+      <p>Модель накоплена и работает, но каждое изменение — дорого, долго и рискованно.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="kicker">Проблема</div>
+    <h2>Последствия для бизнеса</h2>
+    <div class="grid g3">
+      <div class="card">
+        <h3>Стоимость</h3>
+        <ul><li>Высокие трудозатраты на доработки</li><li>Зависимость от уникальных C#-разработчиков</li></ul>
+      </div>
+      <div class="card">
+        <h3>Риски</h3>
+        <ul><li>Регрессии при изменениях</li><li>Знания закреплены в коде, а не в схеме</li></ul>
+      </div>
+      <div class="card">
+        <h3>Скорость</h3>
+        <ul><li>Медленная наладка и проверка гипотез</li><li>Слабое повторное использование решений</li></ul>
+      </div>
+    </div>
+    <div class="box warn">
+      <p>Подход работает, но масштабирование и сопровождение становятся слишком дорогими.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="kicker">Решение</div>
+    <h2>Новый подход</h2>
+    <ul>
+      <li class="ok">Шарп-модели процесса создаются на языке ФБ-диаграмм — они обслуживаемы.</li>
+      <li class="ok">Функциональные блоки компактны, схемы на ФБ читаемы.</li>
+      <li class="ok">Разработан интерфейс создания и корректировки проектов ШМ.</li>
+      <li class="ok">Генератор преобразует ФБ-модель в C# для исполнения тренажёром.</li>
+      <li class="ok">Наладка ведётся по ФБ-диаграммам с применением данных ФБ.</li>
+    </ul>
+    <div class="box green">
+      <p><b>Моделируем и налаживаем на понятных схемах — исполняем в существующем C#-тренажёре.</b></p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="kicker">Как это работает</div>
+    <h2>Цепочка создания и исполнения модели</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h4>Моделирование</h4><p>Моделист создаёт ШМ на ФБ-диаграммах в интерфейсе conf_GM</p></div>
+      <div class="step"><div class="n">2</div><h4>Хранение</h4><p>Проект ШМ — набор ФБ-схем и данных ФБ</p></div>
+      <div class="step"><div class="n">3</div><h4>Генерация</h4><p>Генератор преобразует ФБ-проект в C#-код</p></div>
+      <div class="step"><div class="n">4</div><h4>Исполнение</h4><p>C#-код исполняется тренажёром как глобальная модель</p></div>
+      <div class="step"><div class="n">5</div><h4>Наладка</h4><p>Проверка и корректировка — по ФБ-диаграммам и данным ФБ</p></div>
+    </div>
+    <div class="box">
+      <p>Единый источник логики — ФБ-модель. C# становится результатом генерации, а не местом ручного написания модели.</p>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div class="kicker">Состав продукта</div>
+    <h2>Компоненты conf_GM</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Gnrc Studio</h3><p>Приложение для создания и корректировки проектов ШМ</p></div>
+      <div class="card"><h3>Генератор C#</h3><p>Преобразование ФБ-проектов в исполняемый C#-код</p></div>
+      <div class="card"><h3>Библиотека шаблонов</h3><p>Типовые функциональные блоки и готовые решения</p></div>
+      <div class="card"><h3>Тесты и эталон</h3><p>Проверка корректности генерации и поведения модели</p></div>
+      <div class="card"><h3>Документация</h3><p>Постановка, архитектура, шаблоны, регламенты, план</p></div>
+      <div class="card"><h3>Проекты и экспорт</h3><p>Рабочие каталоги проектов, данных и результата C#</p></div>
+    </div>
+    <div class="box">
+      <p>Это не разрозненные скрипты, а рабочая среда с шаблонами, тестами и документацией.</p>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="kicker">Люди и процессы</div>
+    <h2>Что меняется для команд</h2>
+    <div class="grid g3">
+      <div class="card">
+        <h3>Моделисты и наладчики</h3>
+        <ul><li>Работают с ФБ-диаграммами и данными ФБ</li><li>Быстрее понимают логику модели</li><li>Меньше зависят от ручного C#-кода</li></ul>
+      </div>
+      <div class="card">
+        <h3>Разработчики платформы</h3>
+        <ul><li>Поддерживают генератор, шаблоны и исполнение</li><li>Развивают платформу, а не каждую модель вручную</li></ul>
+      </div>
+      <div class="card">
+        <h3>Руководители</h3>
+        <ul><li>Прозрачная структура моделей</li><li>Оценка изменений по схемам и метрикам</li><li>Снижение риска «чёрного ящика»</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="kicker">Эффект</div>
+    <h2>Преимущества нового подхода</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Обслуживаемость</h3><p>Модели компактны и читаемы</p></div>
+      <div class="card"><h3>Скорость изменений</h3><p>Правки на схемах локальнее и понятнее</p></div>
+      <div class="card"><h3>Повторное использование</h3><p>Шаблоны снижают дублирование</p></div>
+      <div class="card"><h3>Снижение рисков</h3><p>Меньше ручного C#, больше стандартизации</p></div>
+      <div class="card"><h3>Прозрачность наладки</h3><p>Проверка по ФБ-диаграммам и данным ФБ</p></div>
+      <div class="card"><h3>Сохранение инвестиций</h3><p>Тренажёр продолжает исполнять C#</p></div>
+    </div>
+    <div class="box green">
+      <p><b>Мы не переписываем тренажёр — мы меняем способ создания и сопровождения моделей.</b></p>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="kicker">Готовность</div>
+    <h2>Что уже есть в рабочей копии</h2>
+    <div class="num-big">
+      <div class="num"><div class="v">Studio</div><div class="l">Приложение Gnrc Studio</div></div>
+      <div class="num"><div class="v">C#</div><div class="l">Генератор и его исходники</div></div>
+      <div class="num"><div class="v">ФБ</div><div class="l">Библиотека шаблонов</div></div>
+      <div class="num"><div class="v">Тесты</div><div class="l">Тесты и эталон</div></div>
+      <div class="num"><div class="v">Docs</div><div class="l">Постановка, архитектура, план</div></div>
+    </div>
+    <div class="box">
+      <p>Основа для пилота готова: среда, генератор, шаблоны, тесты, документация.
+        Следующий шаг — проверка на ограниченном наборе моделей и фиксация KPI.</p>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <div class="kicker">Измерения</div>
+    <h2>Как измеряем эффект</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Продуктовые метрики</h3>
+        <ul>
+          <li>Доля модели, созданная на ФБ без ручных правок C#</li>
+          <li>Количество повторно использованных шаблонов</li>
+          <li>Успешность генерации и прохождения тестов</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Метрики процесса</h3>
+        <ul>
+          <li>Время внесения типового изменения в модель</li>
+          <li>Число дефектов после изменений</li>
+          <li>Время наладки по ФБ-диаграммам</li>
+          <li>Трудозатраты на сопровождение модели</li>
+        </ul>
+      </div>
+    </div>
+    <div class="box warn">
+      <p>Целевые значения фиксируем по результатам пилота — не декларируем заранее.</p>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <div class="kicker">Управление рисками</div>
+    <h2>Риски и меры</h2>
+    <table>
+      <tr><th>Риск</th><th>Мера</th></tr>
+      <tr><td>Обучение моделистов ФБ</td><td>Пилот, наставничество, регламент, примеры шаблонов</td></tr>
+      <tr><td>Миграция старых C#-моделей</td><td>Поэтапная миграция по стоимости сопровождения</td></tr>
+      <tr><td>Качество шаблонов</td><td>Владелец библиотеки, версионирование, ревью</td></tr>
+      <tr><td>Доверие к генератору</td><td>Эталонные тесты и приёмочные критерии</td></tr>
+      <tr><td>Двойной контур наладки</td><td>Регламент: ФБ — источник логики, C# — результат генерации</td></tr>
+      <tr><td>Сопротивление изменениям</td><td>Демонстрация эффекта на пилоте, поддержка руководства</td></tr>
+    </table>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <div class="kicker">Решение</div>
+    <h2>Дорожная карта и что просим</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Этап 1. Пилот</h3><p>1–2 модели на ФБ → генерация C# → тесты → наладка → фиксация KPI и проблем</p></div>
+      <div class="card"><h3>Этап 2. Расширение</h3><p>Развитие библиотеки шаблонов, регламент разработки и наладки, обучение команды</p></div>
+      <div class="card"><h3>Этап 3. Эксплуатация</h3><p>Версионирование, регулярные тесты и метрики, плановое расширение на новые модели</p></div>
+    </div>
+    <div class="box green">
+      <p><b>Просим:</b> 1) утвердить пилот на 1–2 моделях; 2) назначить владельца продукта и рабочую группу;
+        3) согласовать KPI пилота; 4) поддержать регламент «ФБ — источник логики, C# — результат генерации».</p>
+    </div>
+  </section>
+
+</div>
+
+<div class="toolbar">
+  <button id="prev">← Назад</button>
+  <div class="counter"><span id="cur">1</span> / <span id="tot">12</span></div>
+  <button id="next">Вперёд →</button>
+</div>
+<div class="hint">← → / пробел — навигация · F — полный экран · Ctrl+P — сохранить в PDF</div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage  = document.getElementById('stage');
+  const cur    = document.getElementById('cur');
+  document.getElementById('tot').textContent = slides.length;
+  let i = 0;
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    cur.textContent = i + 1;
+  }
+  function fit(){
+    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit(); show(0);
+
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('prev').onclick = () => show(i - 1);
+
+  addEventListener('keydown', e => {
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){ e.preventDefault(); show(i + 1); }
+    if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); show(i - 1); }
+    if(e.key === 'Home') show(0);
+    if(e.key === 'End')  show(slides.length - 1);
+    if(e.key.toLowerCase() === 'f'){
+      if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+</script>
+</body>
+</html>

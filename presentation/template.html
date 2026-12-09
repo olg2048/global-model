@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<style>
+{{STYLE}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+{{SLIDES}}
+</div>
+
+<div class="toolbar">
+  <button id="prev">← Назад</button>
+  <div class="counter"><span id="cur">1</span> / <span id="tot">0</span></div>
+  <button id="next">Вперёд →</button>
+</div>
+<div class="hint">← → / пробел — навигация · F — полный экран · Ctrl+P — сохранить в PDF</div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage  = document.getElementById('stage');
+  const cur    = document.getElementById('cur');
+  document.getElementById('tot').textContent = slides.length;
+  let i = 0;
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    cur.textContent = i + 1;
+  }
+  function fit(){
+    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit(); show(0);
+
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('prev').onclick = () => show(i - 1);
+
+  addEventListener('keydown', e => {
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){ e.preventDefault(); show(i + 1); }
+    if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); show(i - 1); }
+    if(e.key === 'Home') show(0);
+    if(e.key === 'End')  show(slides.length - 1);
+    if(e.key.toLowerCase() === 'f'){
+      if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+</script>
+</body>
+</html>
