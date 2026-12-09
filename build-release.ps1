@@ -99,6 +99,10 @@ Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
 Remove-Item $stageRoot -Recurse -Force
 if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
+# Keep only the current release: remove previous archives and legacy release folders.
+Get-ChildItem $releases -Filter "GNRC-Studio-v*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
+Get-ChildItem $releases -Directory | Where-Object { $_.Name -match '^GNRC-Studio-v\d+-' } | Remove-Item -Recurse -Force
+
 Write-Host ""
 Write-Host "Release built:"
 Write-Host "  zip: $zip"
