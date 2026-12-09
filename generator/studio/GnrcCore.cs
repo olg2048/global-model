@@ -356,10 +356,11 @@ namespace GnrcStudio
         }
 
         // Что действует на входе: значение колонки I приоритетнее связи D.
-        // Для FB-диаграммы значение показывается с префиксом "=".
+        // Для FB-диаграммы: значение с префиксом "=", инверсия — кружком,
+        // поэтому символ "@" в подпись не входит.
         public string EffectiveText
         {
-            get { return HasValue ? "= " + Value : DisplayValue; }
+            get { return HasValue ? "= " + Value : Signal; }
         }
     }
 

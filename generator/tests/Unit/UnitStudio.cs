@@ -132,6 +132,8 @@ public static class UnitStudio
         linkPort.Port = "A";
         linkPort.Signal = "SIG";
         TestRunner.Eq("studio input effective link", "SIG", linkPort.EffectiveText);
+        linkPort.Inverted = true;
+        TestRunner.Eq("studio input inverted without @", "SIG", linkPort.EffectiveText);
         InputState valueState = new InputState();
         valueState.Port = "A";
         valueState.Value = "5";

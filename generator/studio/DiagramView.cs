@@ -491,6 +491,10 @@ namespace GnrcStudio
                     Point pin;
                     if (!box.InPin.TryGetValue(p.Port, out pin)) continue;
                     dc.DrawEllipse(InputBrush, new Pen(Brushes.White, 1), pin, 4.5, 4.5);
+                    // Инверсия входа — кружок на линии перед блоком (как в LD/FB).
+                    if (p.Inverted && !p.HasValue)
+                        dc.DrawEllipse(Brushes.White, new Pen(InputBrush, 1.2),
+                            new Point(pin.X - 7.5, pin.Y), 3.3, 3.3);
                     if (selectedNode == n && selectedPort == p.Port)
                         dc.DrawEllipse(null, new Pen(SelectBrush, 2), pin, 7.5, 7.5);
                     dc.DrawText(Text(p.Port, 9.5, Dark, true, 46, TextAlignment.Left),
