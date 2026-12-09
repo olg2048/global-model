@@ -469,7 +469,6 @@ namespace GnrcStudio
         static bool IsContainerName(string signal)
         {
             if (string.IsNullOrEmpty(signal)) return false;
-            if (signal.IndexOf('-') >= 0) return false;   // __in/__out — внешний сигнал
             if (signal.Length < 6 || signal[0] != 'C') return true;
             for (int i = 1; i <= 5; i++)
                 if (signal[i] < '0' || signal[i] > '9') return true;
