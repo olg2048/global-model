@@ -12,13 +12,10 @@ namespace GnrcStudio
     public class DiagramView : FrameworkElement
     {
         const double NodeWidth = 300;
-        const double XGap = 48;
-        const double YGap = 24;
         const double Top = 60;
         const double Left = 40;
         const double BandLabelWidth = 120;
         const double BandGap = 48;
-        const int MaxPerRow = 6;
 
         class NodeBox
         {
@@ -33,6 +30,8 @@ namespace GnrcStudio
             public string Key;
             public Rect Rect;
             public string Label;
+            public double ContentX;   // мировые координаты левого верхнего угла содержимого
+            public double ContentY;
         }
 
         static readonly Brush Bg = new SolidColorBrush(Color.FromRgb(0xF4, 0xF6, 0xF8));
@@ -79,6 +78,7 @@ namespace GnrcStudio
         bool dragMoved;
         NodeBox dragBox;
         Point dragStartScreen;
+        Point dragOffset;
 
         GnrcNode selectedNode;
         string selectedPort = "";
@@ -88,7 +88,7 @@ namespace GnrcStudio
         public event Action<string, string, string> InputChanged;
         public event Action<GnrcEdge> EdgePicked;
         public event Action<string> StatusChanged;
-        public event Action<string, string, int> BlockMoveRequested;
+        public event Action<string, int, int> PositionChanged;
 
         public DiagramView()
         {
@@ -285,37 +285,31 @@ namespace GnrcStudio
                 nodes.Sort(CompareNodes);
 
                 double bandTop = cursorY;
-                double rowTop = bandTop;
-                double rowHeight = 0;
-                double x = Left + BandLabelWidth;
-                double maxRight = x;
+                double originX = Left + BandLabelWidth;
+                double maxRight = originX;
+                double bandBottom = bandTop;
 
-                for (int i = 0; i < nodes.Count; i++)
+                foreach (GnrcNode n in nodes)
                 {
-                    if (i > 0 && i % MaxPerRow == 0)
-                    {
-                        rowTop += rowHeight + YGap;
-                        rowHeight = 0;
-                        x = Left + BandLabelWidth;
-                    }
-                    GnrcNode n = nodes[i];
                     double h = NodeHeight(n);
+                    double px = n.HasPosition ? n.PosX : 0;
+                    double py = n.HasPosition ? n.PosY : 0;
                     NodeBox box = new NodeBox();
                     box.Node = n;
-                    box.Rect = new Rect(x, rowTop, NodeWidth, h);
+                    box.Rect = new Rect(originX + px, bandTop + py, NodeWidth, h);
                     boxes.Add(box);
                     boxById[n.Id] = box;
-                    x += NodeWidth + XGap;
-                    if (h > rowHeight) rowHeight = h;
-                    if (x - XGap > maxRight) maxRight = x - XGap;
+                    if (box.Rect.Right > maxRight) maxRight = box.Rect.Right;
+                    if (box.Rect.Bottom > bandBottom) bandBottom = box.Rect.Bottom;
                 }
 
-                double bandBottom = rowTop + rowHeight;
                 BandBox band = new BandBox();
                 band.Key = group.Key.ToString("00", CultureInfo.InvariantCulture);
                 string sheetName = doc.SheetName(band.Key);
                 if (sheetName.Length == 0) sheetName = "Лист " + band.Key;
                 band.Label = sheetName + " · " + nodes.Count.ToString(CultureInfo.InvariantCulture) + " бл.";
+                band.ContentX = originX;
+                band.ContentY = bandTop;
                 band.Rect = new Rect(Left - 20, bandTop - 34,
                     Math.Max(maxRight - Left + 40, 320), Math.Max(bandBottom - bandTop + 52, 80));
                 bands.Add(band);
@@ -703,6 +697,7 @@ namespace GnrcStudio
                 dragMoved = false;
                 dragBox = box;
                 dragStartScreen = e.GetPosition(this);
+                dragOffset = new Point(world.X - box.Rect.X, world.Y - box.Rect.Y);
                 CaptureMouse();
                 Cursor = Cursors.SizeAll;
                 e.Handled = true;
@@ -728,24 +723,30 @@ namespace GnrcStudio
             {
                 bool moved = dragMoved;
                 NodeBox box = dragBox;
-                int drop = -1;
-                BandBox dropBand = null;
-                if (moved && box != null)
-                {
-                    dropBand = BandAt(world);
-                    if (dropBand != null) drop = DropIndex(dropBand, world);
-                }
+                BandBox dropBand = moved && box != null ? BandAt(world) : null;
                 dragging = false;
                 dragMoved = false;
                 dragBox = null;
                 ReleaseMouseCapture();
                 Cursor = Cursors.Arrow;
-                if (moved && box != null && BlockMoveRequested != null)
+                if (moved && box != null)
                 {
-                    if (dropBand != null)
-                        BlockMoveRequested(box.Node.Coord, dropBand.Key, drop);
-                    else if (StatusChanged != null)
-                        StatusChanged("Отпустите блок над листом FB-диаграммы");
+                    if (dropBand == null)
+                    {
+                        if (StatusChanged != null) StatusChanged("Отпустите блок над листом FB-диаграммы");
+                    }
+                    else if (dropBand.Key != box.Node.Sheet)
+                    {
+                        if (StatusChanged != null) StatusChanged("Блок перемещается в пределах листа; лист меняется полем «Координата»");
+                    }
+                    else if (PositionChanged != null)
+                    {
+                        double x = world.X - dragOffset.X - dropBand.ContentX;
+                        double y = world.Y - dragOffset.Y - dropBand.ContentY;
+                        if (x < 0) x = 0;
+                        if (y < 0) y = 0;
+                        PositionChanged(box.Node.Coord, (int)Math.Round(x), (int)Math.Round(y));
+                    }
                 }
                 InvalidateVisual();
                 e.Handled = true;
@@ -760,30 +761,6 @@ namespace GnrcStudio
                 FinishPending(target, port);
                 e.Handled = true;
             }
-        }
-
-        int DropIndex(BandBox band, Point world)
-        {
-            int index = 0;
-            int count = 0;
-            double best = double.MaxValue;
-            foreach (NodeBox box in boxes)
-            {
-                if (box.Node.Sheet != band.Key) continue;
-                if (box == dragBox) continue;
-                double cx = box.Rect.X + box.Rect.Width / 2;
-                double cy = box.Rect.Y + box.Rect.Height / 2;
-                double dx = world.X - cx;
-                double dy = world.Y - cy;
-                double distance = dx * dx + dy * dy;
-                if (distance < best)
-                {
-                    best = distance;
-                    index = world.X < cx ? count : count + 1;
-                }
-                count++;
-            }
-            return index;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)

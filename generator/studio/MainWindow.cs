@@ -195,6 +195,7 @@ namespace GnrcStudio
             MenuItem view = new MenuItem();
             view.Header = "_Вид";
             AddItem(view, "Вся схема", "", delegate { diagram.Fit(); });
+            AddItem(view, "Разложить по связям", "", delegate { ArrangeByConnections(); });
             AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
             AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
             view.Items.Add(new Separator());
@@ -324,7 +325,7 @@ namespace GnrcStudio
             diagram.SelectionChanged += OnSelectionChanged;
             diagram.EdgePicked += OnEdgeSelected;
             diagram.InputChanged += ApplyInput;
-            diagram.BlockMoveRequested += MoveBlockByDrag;
+            diagram.PositionChanged += MoveBlockByDrag;
             diagram.StatusChanged += delegate(string text) { if (text.Length > 0) SetStatus(text); };
             Grid.SetColumn(diagram, 1);
             grid.Children.Add(diagram);
@@ -831,32 +832,43 @@ namespace GnrcStudio
             SetStatus("Удалён пустой лист " + deleted);
         }
 
-        void MoveBlockByDrag(string coord, string sheet, int index)
+        void ArrangeByConnections()
+        {
+            if (doc == null)
+            {
+                SetStatus("Нет открытого проекта.");
+                return;
+            }
+            int moved = doc.ArrangeByConnections();
+            undoStack.Clear();
+            redoStack.Clear();
+            diagram.SetDocument(doc, false);
+            UpdateTitle();
+            UpdateStats();
+            SetStatus("Разложено по связям: последовательные цепочки слева направо, параллельные ветви друг под другом. Изменено позиций: " + moved + ".");
+        }
+
+        void MoveBlockByDrag(string coord, int x, int y)
         {
             if (doc == null) return;
             string error;
-            string target = doc.MoveBlockToIndex(coord, sheet, index, out error);
-            if (target.Length == 0)
+            if (!doc.SetPosition(coord, x, y, out error))
             {
                 SetStatus(error);
                 return;
             }
-            if (string.Equals(target, coord, StringComparison.Ordinal)) return;
             undoStack.Clear();
             redoStack.Clear();
-            currentSheet = sheet;
-            RefreshSheetList();
-            diagram.SetSheetFilter(sheet);
             diagram.SetDocument(doc, false);
-            diagram.SelectCoord(target, "");
+            diagram.SelectCoord(coord, "");
             UpdateTitle();
             UpdateStats();
-            selectedNode = doc.FindCoord(target);
+            selectedNode = doc.FindCoord(coord);
             selectedPort = "";
             selectedEdge = null;
             RenderInspector();
-            SetStatus("Блок " + coord + " перемещён в " + target +
-                " (лист " + sheet + "). Сигналы, заданные вручную, сохранены.");
+            SetStatus("Блок " + coord + ": X=" + x + ", Y=" + y +
+                ". Положение сохраняется вместе с книгой; связи перестроены.");
         }
 
         void ShowValidation()

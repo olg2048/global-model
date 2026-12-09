@@ -120,13 +120,13 @@
 
 | Факт | Значение |
 |---|---|
-| Конфигурация | `generator/data/GNRC.xlsx`, лист `GNRC`; A–H — строка блока, I — значения |
+| Конфигурация | `generator/data/GNRC.xlsx`, лист `GNRC`; A–I — данные блока, J/K — X/Y для Studio |
 | Эталон | `generator/tests/golden.txt`, 1363 строки, MD5 `f3cdaa…` |
 | Шаблоны | `templates/`, 26 txt |
 | Раннер | `generator/runner/ck201-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
 | Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `GNRC.xlsx` |
-| Автотесты | 223: 196 unit, 12 integration, 15 E2E |
+| Автотесты | 238: 211 unit, 12 integration, 15 E2E |
 | Контекст проекта | `<имя>.context.md` рядом с книгой, создаётся при сохранении |
 | Общий контекст | `conf_GM.context.md` в корне `conf_GM`, собирается из всех проектов, состава `conf_GM` и `docs/` |
 | Активных шаблонов 2024 | 23 |

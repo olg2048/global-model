@@ -81,6 +81,11 @@ public static class UnitStudio
         TestRunner.Ok("studio add duplicate rejected", fresh.AddBlock("EQ", "C02001", "", out error) == null);
         TestRunner.Ok("studio add bad coord rejected", fresh.AddBlock("EQ", "X1", "", out error) == null);
         TestRunner.Ok("studio add unknown type rejected", fresh.AddBlock("NOPE", "C09999", "", out error) == null);
+        TestRunner.Ok("studio position created", fresh.FindCoord("C02001").HasPosition);
+        TestRunner.Ok("studio set position", fresh.SetPosition("C02001", 120, 80, out error));
+        TestRunner.Eq("studio position X", "120", fresh.GetPosX("C02001").ToString());
+        TestRunner.Eq("studio position Y", "80", fresh.GetPosY("C02001").ToString());
+        TestRunner.Eq("studio position row J", "120", fresh.Rows[1][9]);
         TestRunner.Eq("studio next coord", "C01001", fresh.SuggestCoord());
 
         List<InputState> inputStates = fresh.InputStates(fresh.FindCoord("C02001"));
@@ -132,9 +137,25 @@ public static class UnitStudio
         bool setB = fresh.SetInput("C02001", "B", "1", out error);
         TestRunner.Ok("studio new input B: " + error, setB);
 
+        // Раскладка по связям: цепочка слева направо, параллельные ветви в одном столбце.
+        GnrcDocument layout = GnrcDocument.Create(ports);
+        TestRunner.Ok("studio arrange add A", layout.AddBlock("EQ", "C02001", "", out error) != null);
+        TestRunner.Ok("studio arrange add B", layout.AddBlock("EQ", "C02002", "", out error) != null);
+        TestRunner.Ok("studio arrange add C", layout.AddBlock("EQ", "C02003", "", out error) != null);
+        TestRunner.Ok("studio arrange add parallel", layout.AddBlock("EQ", "C02004", "", out error) != null);
+        TestRunner.Ok("studio arrange link B", layout.SetInput("C02002", "A", "C02001", out error));
+        TestRunner.Ok("studio arrange link C", layout.SetInput("C02003", "A", "C02002", out error));
+        TestRunner.Ok("studio arrange link parallel", layout.SetInput("C02004", "A", "C02001", out error));
+        layout.ArrangeByConnections();
+        TestRunner.Ok("studio arrange series order",
+            layout.GetPosX("C02001") < layout.GetPosX("C02002") &&
+            layout.GetPosX("C02002") < layout.GetPosX("C02003"));
+        TestRunner.Eq("studio arrange parallel column", layout.GetPosX("C02002").ToString(), layout.GetPosX("C02004").ToString());
+        TestRunner.Ok("studio arrange parallel stacked", layout.GetPosY("C02002") != layout.GetPosY("C02004"));
+
         List<RowUpdate> changes = fresh.Changes();
-        TestRunner.Ok("studio changes values", changes.Count > 0 && changes[0].Values != null && changes[0].Values.Length == 9);
-        TestRunner.Ok("studio changes old values", changes[0].OldValues != null && changes[0].OldValues.Length == 9);
+        TestRunner.Ok("studio changes values", changes.Count > 0 && changes[0].Values != null && changes[0].Values.Length == GnrcDocument.ColumnCount);
+        TestRunner.Ok("studio changes old values", changes[0].OldValues != null && changes[0].OldValues.Length == GnrcDocument.ColumnCount);
         TestRunner.Eq("studio context path", @"C:\temp\p.context.md", ProjectContext.PathFor(@"C:\temp\p.xlsx"));
         fresh.GnrcPath = @"C:\temp\p.xlsx";
         string context = ProjectContext.Build(fresh, changes);
@@ -159,7 +180,7 @@ public static class UnitStudio
             "Удалить проект… — кнопка «Удалить…» в списке проектов",
             "Сохранить — Ctrl+S", "Сохранить как… — Ctrl+Shift+S", "Экспорт в C#… — Ctrl+E",
             "Выход", "Отменить — Ctrl+Z", "Повторить — Ctrl+Y",
-            "Добавить блок… — Ctrl+B", "Удалить блок… — Ctrl+Delete", "Найти — Ctrl+F", "Вся схема", "Приблизить",
+            "Добавить блок… — Ctrl+B", "Удалить блок… — Ctrl+Delete", "Найти — Ctrl+F", "Вся схема", "Разложить по связям", "Приблизить",
             "Новый лист… — Ctrl+Alt+N", "Переименовать лист…", "Удалить лист…", "Проверить связи… — Ctrl+Shift+V",
             "Отдалить", "Состояние входов… — Ctrl+I", "Как работать — F1",
             "Клик по блоку", "Клик по выходу", "Перетаскивание блока мышью", "Поле координаты", "Поле имени", "Поле входа"

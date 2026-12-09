@@ -12,7 +12,7 @@ namespace GnrcStudio
         static readonly string[] ColumnNames = new string[]
         {
             "A (тип)", "B (координата)", "C (имя)", "D (входы)", "E (выходы)",
-            "F (прим)", "G (комментарий)", "H (+)", "I (значение)"
+            "F (прим)", "G (комментарий)", "H (+)", "I (значение)", "J (X)", "K (Y)"
         };
 
         public static string PathFor(string gnrcPath)
@@ -91,7 +91,7 @@ namespace GnrcStudio
                     if (u.Coord.Length > 0) b.Append(", ").Append(u.Coord);
                     if (u.Deleted) b.Append(" — строка удалена");
                     b.AppendLine();
-                    for (int c = 0; c < 9; c++)
+                    for (int c = 0; c < ColumnNames.Length; c++)
                     {
                         string oldValue = u.OldValues != null && c < u.OldValues.Length ? u.OldValues[c] : "";
                         string newValue = u.Values != null && c < u.Values.Length ? u.Values[c] : "";
@@ -176,7 +176,7 @@ namespace GnrcStudio
                     shown++;
                     continue;
                 }
-                for (int c = 0; c < 9; c++)
+                for (int c = 0; c < ColumnNames.Length; c++)
                 {
                     string oldValue = u.OldValues != null && c < u.OldValues.Length ? u.OldValues[c] : "";
                     string newValue = u.Values != null && c < u.Values.Length ? u.Values[c] : "";

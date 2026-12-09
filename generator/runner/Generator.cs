@@ -181,8 +181,9 @@ public static class Program
 
             for (int r = 1; r <= maxRow; r++)
             {
-                string[] arr = new string[9];
-                for (int c = 1; c <= 9; c++)
+                // A..K: данные A-I, координаты раскладки J/K. Генератор читает только A-I.
+                string[] arr = new string[11];
+                for (int c = 1; c <= 11; c++)
                 {
                     arr[c - 1] = "";
                     if (cells.ContainsKey(r) && cells[r].ContainsKey(c)) arr[c - 1] = cells[r][c];

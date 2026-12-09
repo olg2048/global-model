@@ -427,6 +427,9 @@ namespace GnrcStudio
         public string Block = "";
         public int ExcelRow;
         public bool Enabled = true;    // в колонке H стоит "+"
+        public int PosX;               // J: положение на листе, пиксели
+        public int PosY;               // K: положение на листе, пиксели
+        public bool HasPosition;       // J/K заполнены
         public string InputsText = "";
         public PortInfo Info = new PortInfo();
         public List<InputPort> Inputs = new List<InputPort>();
@@ -509,9 +512,21 @@ namespace GnrcStudio
         public PortRegistry Ports = new PortRegistry();
         public SheetCatalog Sheets = new SheetCatalog();
 
+        // A..I — данные GNRC, J/K — координаты блока на листе для Studio.
+        // Генератор читает только A..I и колонки J/K игнорирует.
+        public const int ColumnCount = 11;
+        public const int PosXColumn = 9;
+        public const int PosYColumn = 10;
+
+        // Раскладка по умолчанию: та же сетка, что рисует DiagramView.
+        public const int LayoutNodeWidth = 300;
+        public const int LayoutGapX = 48;
+        public const int LayoutGapY = 24;
+        public const int LayoutPerRow = 6;
+
         public static readonly string[] Header = new string[]
         {
-            "Tип сегмента", "Kоордината", "HаимЭкземпляра", "Bходы", "Bыходы", "Прим", "Kомментарий", "//", "Значение"
+            "Tип сегмента", "Kоордината", "HаимЭкземпляра", "Bходы", "Bыходы", "Прим", "Kомментарий", "//", "Значение", "X", "Y"
         };
 
         List<string[]> originalRows = new List<string[]>();
@@ -527,8 +542,10 @@ namespace GnrcStudio
             doc.Rows = Program.LoadRows(doc.GnrcPath);
             doc.NormalizeRows();
             doc.Sheets = SheetCatalog.Load(doc.GnrcPath);
-            doc.BuildGraph();
             if (doc.Sheets.Items.Count == 0) doc.Sheets.Ensure("01", false);
+            doc.BuildGraph();
+            // Позиции, созданные для старой книги, считаются исходными:
+            // сами по себе они не делают проект изменённым.
             doc.CaptureOriginal();
             return doc;
         }
@@ -562,9 +579,9 @@ namespace GnrcStudio
             for (int r = 0; r < Rows.Count; r++)
             {
                 string[] row = Rows[r];
-                if (row.Length >= 9) continue;
-                string[] wider = new string[9];
-                for (int c = 0; c < 9; c++) wider[c] = Field(row, c);
+                if (row.Length >= ColumnCount) continue;
+                string[] wider = new string[ColumnCount];
+                for (int c = 0; c < ColumnCount; c++) wider[c] = Field(row, c);
                 Rows[r] = wider;
             }
         }
@@ -574,8 +591,8 @@ namespace GnrcStudio
             originalRows.Clear();
             foreach (string[] row in Rows)
             {
-                string[] copy = new string[9];
-                for (int i = 0; i < 9; i++) copy[i] = Field(row, i);
+                string[] copy = new string[ColumnCount];
+                for (int i = 0; i < ColumnCount; i++) copy[i] = Field(row, i);
                 originalRows.Add(copy);
             }
         }
@@ -605,7 +622,7 @@ namespace GnrcStudio
                 if (Sheets != null && Sheets.IsDirty) return true;
                 if (Rows.Count != originalRows.Count) return true;
                 for (int r = 0; r < Rows.Count; r++)
-                    for (int c = 0; c < 9; c++)
+                    for (int c = 0; c < ColumnCount; c++)
                         if (!string.Equals(Field(Rows[r], c), Field(originalRows[r], c), StringComparison.Ordinal))
                             return true;
                 return false;
@@ -847,7 +864,7 @@ namespace GnrcStudio
             if (FindCoord(c) != null) { error = "Координата уже есть: " + c; return null; }
 
             TrimTrailingEmptyRows();
-            string[] row = new string[9];
+            string[] row = new string[ColumnCount];
             row[0] = t;
             row[1] = c;
             row[2] = name == null ? "" : name.Trim();
@@ -1074,7 +1091,7 @@ namespace GnrcStudio
             while (Rows.Count > 1)
             {
                 bool empty = true;
-                for (int c = 0; c < 9; c++) if (Field(Rows[Rows.Count - 1], c).Trim().Length > 0) { empty = false; break; }
+                for (int c = 0; c < ColumnCount; c++) if (Field(Rows[Rows.Count - 1], c).Trim().Length > 0) { empty = false; break; }
                 if (!empty) break;
                 Rows.RemoveAt(Rows.Count - 1);
             }
@@ -1110,7 +1127,7 @@ namespace GnrcStudio
                 bool changed = r >= Rows.Count || r >= originalRows.Count;
                 if (!changed)
                 {
-                    for (int c = 0; c < 9; c++)
+                    for (int c = 0; c < ColumnCount; c++)
                         if (!string.Equals(Field(Rows[r], c), Field(originalRows[r], c), StringComparison.Ordinal)) { changed = true; break; }
                 }
                 if (!changed) continue;
@@ -1119,9 +1136,9 @@ namespace GnrcStudio
                 u.Deleted = r >= Rows.Count;
                 u.Coord = r < Rows.Count ? Field(Rows[r], 1) : (r < originalRows.Count ? Field(originalRows[r], 1) : "");
                 u.Inputs = r < Rows.Count ? Field(Rows[r], 3) : "";
-                u.Values = new string[9];
-                u.OldValues = new string[9];
-                for (int c = 0; c < 9; c++)
+                u.Values = new string[ColumnCount];
+                u.OldValues = new string[ColumnCount];
+                for (int c = 0; c < ColumnCount; c++)
                 {
                     u.Values[c] = r < Rows.Count ? Field(Rows[r], c) : "";
                     u.OldValues[c] = r < originalRows.Count ? Field(originalRows[r], c) : "";
@@ -1578,6 +1595,15 @@ namespace GnrcStudio
                 node.Sheet = coord.Length >= 3 && coord[0] == 'C' ? coord.Substring(1, 2) : "";
                 node.Block = coord.Length > 3 ? coord.Substring(3) : "";
 
+                int px, py;
+                if (int.TryParse(Field(row, PosXColumn).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out px) &&
+                    int.TryParse(Field(row, PosYColumn).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out py))
+                {
+                    node.PosX = Math.Max(0, px);
+                    node.PosY = Math.Max(0, py);
+                    node.HasPosition = true;
+                }
+
                 Dictionary<string, string> dmap = Assignments(ins);
                 Dictionary<string, string> emap = Outputs(outs);
                 Dictionary<string, string> imap = Assignments(Field(row, 8).Trim());
@@ -1720,7 +1746,193 @@ namespace GnrcStudio
                 }
             }
             Externals.AddRange(externalMap.Values);
+            AssignMissingPositions();
             if (Sheets != null) Sheets.Sync(AllNodes);
+        }
+
+        // Блок без J/K получает место в сетке своего листа; позиция сразу
+        // пишется в строку, чтобы сохраниться при первом же сохранении.
+        void AssignMissingPositions()
+        {
+            SortedDictionary<string, List<GnrcNode>> groups = new SortedDictionary<string, List<GnrcNode>>(StringComparer.Ordinal);
+            foreach (GnrcNode n in AllNodes)
+            {
+                List<GnrcNode> list;
+                if (!groups.TryGetValue(n.Sheet, out list)) { list = new List<GnrcNode>(); groups[n.Sheet] = list; }
+                list.Add(n);
+            }
+
+            foreach (List<GnrcNode> nodes in groups.Values)
+            {
+                nodes.Sort(CompareForLayout);
+                int startY = 0;
+                foreach (GnrcNode n in nodes)
+                    if (n.HasPosition)
+                    {
+                        int bottom = n.PosY + EstimateHeight(n) + LayoutGapY;
+                        if (bottom > startY) startY = bottom;
+                    }
+
+                double x = 0;
+                double y = startY;
+                double rowHeight = 0;
+                int col = 0;
+                foreach (GnrcNode n in nodes)
+                {
+                    if (n.HasPosition) continue;
+                    n.PosX = (int)Math.Round(x);
+                    n.PosY = (int)Math.Round(y);
+                    n.HasPosition = true;
+                    WritePosition(n);
+                    rowHeight = Math.Max(rowHeight, EstimateHeight(n));
+                    col++;
+                    if (col >= LayoutPerRow)
+                    {
+                        col = 0;
+                        x = 0;
+                        y += rowHeight + LayoutGapY;
+                        rowHeight = 0;
+                    }
+                    else
+                    {
+                        x += LayoutNodeWidth + LayoutGapX;
+                    }
+                }
+            }
+        }
+
+        void WritePosition(GnrcNode n)
+        {
+            if (n.ExcelRow < 1 || n.ExcelRow > Rows.Count) return;
+            string[] row = Rows[n.ExcelRow - 1];
+            if (row.Length < ColumnCount) { Array.Resize(ref row, ColumnCount); Rows[n.ExcelRow - 1] = row; }
+            row[PosXColumn] = n.PosX.ToString(CultureInfo.InvariantCulture);
+            row[PosYColumn] = n.PosY.ToString(CultureInfo.InvariantCulture);
+        }
+
+        static int EstimateHeight(GnrcNode n)
+        {
+            int meta = n.Enabled ? 0 : 1;
+            meta += n.Params.Count;
+            meta += n.State.Count > 4 ? 1 : n.State.Count;
+            int pins = Math.Max(Math.Max(n.Inputs.Count, n.Outputs.Count), 1);
+            return 34 + meta * 14 + pins * 18 + 14;
+        }
+
+        static int CompareForLayout(GnrcNode a, GnrcNode b)
+        {
+            int ba, bb;
+            int.TryParse(a.Block, NumberStyles.Integer, CultureInfo.InvariantCulture, out ba);
+            int.TryParse(b.Block, NumberStyles.Integer, CultureInfo.InvariantCulture, out bb);
+            if (ba != bb) return ba.CompareTo(bb);
+            int c = string.Compare(a.Coord, b.Coord, StringComparison.Ordinal);
+            if (c != 0) return c;
+            return string.Compare(a.Id, b.Id, StringComparison.Ordinal);
+        }
+
+        public bool SetPosition(string coord, int x, int y, out string error)
+        {
+            error = "";
+            GnrcNode n = FindCoord(coord);
+            if (n == null) { error = "Блок " + coord + " не найден"; return false; }
+            if (n.ExcelRow < 1 || n.ExcelRow > Rows.Count) { error = "Строка блока " + coord + " вне таблицы"; return false; }
+            if (x < 0) x = 0;
+            if (y < 0) y = 0;
+            string[] row = Rows[n.ExcelRow - 1];
+            if (row.Length < ColumnCount) { Array.Resize(ref row, ColumnCount); Rows[n.ExcelRow - 1] = row; }
+            row[PosXColumn] = x.ToString(CultureInfo.InvariantCulture);
+            row[PosYColumn] = y.ToString(CultureInfo.InvariantCulture);
+            BuildGraph();
+            return true;
+        }
+
+        public int GetPosX(string coord)
+        {
+            GnrcNode n = FindCoord(coord);
+            return n == null ? 0 : n.PosX;
+        }
+
+        public int GetPosY(string coord)
+        {
+            GnrcNode n = FindCoord(coord);
+            return n == null ? 0 : n.PosY;
+        }
+
+        // Автоматическая раскладка по связям: последовательная цепочка —
+        // слева направо, параллельные ветви — друг под другом, по слоям.
+        public int ArrangeByConnections()
+        {
+            int changed = 0;
+            SortedDictionary<string, List<GnrcNode>> groups = new SortedDictionary<string, List<GnrcNode>>(StringComparer.Ordinal);
+            foreach (GnrcNode n in AllNodes)
+            {
+                List<GnrcNode> list;
+                if (!groups.TryGetValue(n.Sheet, out list)) { list = new List<GnrcNode>(); groups[n.Sheet] = list; }
+                list.Add(n);
+            }
+
+            foreach (List<GnrcNode> nodes in groups.Values)
+            {
+                int count = nodes.Count;
+                if (count == 0) continue;
+                nodes.Sort(CompareForLayout);
+                Dictionary<string, int> index = new Dictionary<string, int>(StringComparer.Ordinal);
+                for (int i = 0; i < count; i++) index[nodes[i].Id] = i;
+
+                List<int>[] next = new List<int>[count];
+                int[] indegree = new int[count];
+                int[] layer = new int[count];
+                for (int i = 0; i < count; i++) next[i] = new List<int>();
+                for (int i = 0; i < count; i++)
+                {
+                    foreach (GnrcEdge e in nodes[i].OutEdges)
+                    {
+                        int j;
+                        if (!index.TryGetValue(e.To, out j)) continue;   // связь на другой лист
+                        next[i].Add(j);
+                        indegree[j]++;
+                    }
+                }
+
+                Queue<int> queue = new Queue<int>();
+                for (int i = 0; i < count; i++) if (indegree[i] == 0) queue.Enqueue(i);
+                bool[] done = new bool[count];
+                int maxLayer = 0;
+                while (queue.Count > 0)
+                {
+                    int i = queue.Dequeue();
+                    done[i] = true;
+                    if (layer[i] > maxLayer) maxLayer = layer[i];
+                    foreach (int j in next[i])
+                    {
+                        if (!done[j] && layer[j] < layer[i] + 1) layer[j] = layer[i] + 1;
+                        indegree[j]--;
+                        if (indegree[j] == 0) queue.Enqueue(j);
+                    }
+                }
+                // Циклы: всё, что осталось, ставим следующим слоем.
+                for (int i = 0; i < count; i++)
+                    if (!done[i]) layer[i] = maxLayer + 1;
+
+                int[] columnY = new int[count];
+                for (int i = 0; i < count; i++)
+                {
+                    int l = layer[i];
+                    if (l < 0) l = 0;
+                    if (l >= count) l = count - 1;
+                    int x = l * (LayoutNodeWidth + LayoutGapX);
+                    int y = columnY[l];
+                    if (nodes[i].PosX != x || nodes[i].PosY != y || !nodes[i].HasPosition) changed++;
+                    nodes[i].PosX = x;
+                    nodes[i].PosY = y;
+                    nodes[i].HasPosition = true;
+                    WritePosition(nodes[i]);
+                    columnY[l] += EstimateHeight(nodes[i]) + LayoutGapY;
+                }
+            }
+
+            BuildGraph();
+            return changed;
         }
 
         static void AddInput(List<InputPort> list, string port, string val, string over)
@@ -1759,7 +1971,7 @@ namespace GnrcStudio
 
         static string Field(string[] row, int index)
         {
-            return index < row.Length ? row[index] : "";
+            return index < row.Length && row[index] != null ? row[index] : "";
         }
 
         static string PortName(int i)
@@ -1844,12 +2056,17 @@ namespace GnrcStudio
                 int lastRow = 0;
                 try { lastRow = ws.Cells[ws.Rows.Count, 1].End(-4162).Row; } catch { }
                 int clearRows = Math.Max(lastRow, rows.Count);
-                if (clearRows > 0) ws.Range["A1:I" + clearRows.ToString()].ClearContents();
+                if (clearRows > 0) ws.Range["A1:K" + clearRows.ToString()].ClearContents();
 
+                if (rows.Count > 0)
+                {
+                    if (Field(rows[0], GnrcDocument.PosXColumn).Trim().Length == 0) rows[0][GnrcDocument.PosXColumn] = "X";
+                    if (Field(rows[0], GnrcDocument.PosYColumn).Trim().Length == 0) rows[0][GnrcDocument.PosYColumn] = "Y";
+                }
                 for (int r = 0; r < rows.Count; r++)
                 {
                     string[] row = rows[r];
-                    for (int c = 0; c < 9; c++)
+                    for (int c = 0; c < GnrcDocument.ColumnCount; c++)
                         ws.Cells[r + 1, c + 1].Value2 = Field(row, c);
                 }
 
