@@ -34,6 +34,14 @@ namespace GnrcStudio
             public double ContentY;
         }
 
+        class ContainerRead
+        {
+            public string NodeId;
+            public string Port;
+            public bool Inverted;
+            public bool Multiple;
+        }
+
         // Контейнер — именованная переменная программы, общая для нескольких
         // листов: блоки пишут в неё и читают из неё. Это не порт блока.
         class ContainerBox
@@ -43,7 +51,7 @@ namespace GnrcStudio
             public Point InPin;
             public Point OutPin;
             public List<KeyValuePair<GnrcNode, string>> Writers = new List<KeyValuePair<GnrcNode, string>>();
-            public List<GnrcEdge> Reads = new List<GnrcEdge>();
+            public List<ContainerRead> Reads = new List<ContainerRead>();
             public int WriteCount { get { return Writers.Count; } }
             public int ReadCount { get { return Reads.Count; } }
         }
@@ -405,10 +413,16 @@ namespace GnrcStudio
 
                 ContainerBox cb = new ContainerBox();
                 cb.Signal = kv.Key;
-                cb.Reads.AddRange(edges);
                 List<string> writerKeys = new List<string>();
                 foreach (GnrcEdge e in edges)
                 {
+                    ContainerRead r = new ContainerRead();
+                    r.NodeId = e.To;
+                    r.Port = e.ToPort;
+                    r.Inverted = e.Inverted;
+                    r.Multiple = e.Multiple;
+                    cb.Reads.Add(r);
+
                     string key = e.From + "|" + e.FromPort;
                     if (writerKeys.Contains(key)) continue;
                     writerKeys.Add(key);
@@ -416,16 +430,46 @@ namespace GnrcStudio
                 }
 
                 string sheet = cb.Writers.Count > 0 ? cb.Writers[0].Key.Sheet : edges[0].ToNode.Sheet;
-                List<ContainerBox> list;
-                if (!result.TryGetValue(sheet, out list)) { list = new List<ContainerBox>(); result[sheet] = list; }
-                list.Add(cb);
+                AddContainer(result, sheet, cb);
+            }
+
+            // Контейнер без записи в программе (общие данные, задаваемые извне).
+            foreach (ExternalSignal ext in doc.Externals)
+            {
+                if (!IsContainerName(ext.Signal)) continue;
+                if (ext.ConsumerNodes.Count == 0) continue;
+                List<string> sheets = new List<string>();
+                foreach (GnrcNode n in ext.ConsumerNodes)
+                    if (!sheets.Contains(n.Sheet)) sheets.Add(n.Sheet);
+                if (sheets.Count < 2) continue;
+
+                ContainerBox cb = new ContainerBox();
+                cb.Signal = ext.Signal;
+                for (int i = 0; i < ext.ConsumerNodes.Count; i++)
+                {
+                    ContainerRead r = new ContainerRead();
+                    r.NodeId = ext.ConsumerNodes[i].Id;
+                    r.Port = ext.Consumers[i].Port;
+                    r.Inverted = ext.Consumers[i].Inverted;
+                    r.Multiple = false;
+                    cb.Reads.Add(r);
+                }
+                AddContainer(result, ext.ConsumerNodes[0].Sheet, cb);
             }
             return result;
+        }
+
+        static void AddContainer(Dictionary<string, List<ContainerBox>> result, string sheet, ContainerBox cb)
+        {
+            List<ContainerBox> list;
+            if (!result.TryGetValue(sheet, out list)) { list = new List<ContainerBox>(); result[sheet] = list; }
+            list.Add(cb);
         }
 
         static bool IsContainerName(string signal)
         {
             if (string.IsNullOrEmpty(signal)) return false;
+            if (signal.IndexOf('-') >= 0) return false;   // __in/__out — внешний сигнал
             if (signal.Length < 6 || signal[0] != 'C') return true;
             for (int i = 1; i <= 5; i++)
                 if (signal[i] < '0' || signal[i] > '9') return true;
@@ -537,18 +581,18 @@ namespace GnrcStudio
                     if (boxById.TryGetValue(w.Key.Id, out box) && box.OutPin.TryGetValue(w.Value, out from))
                         DrawWire(dc, from, cb.InPin, wire);
                 }
-                foreach (GnrcEdge e in cb.Reads)
+                foreach (ContainerRead r in cb.Reads)
                 {
                     NodeBox box;
                     Point to;
-                    if (!boxById.TryGetValue(e.To, out box) || !box.InPin.TryGetValue(e.ToPort, out to)) continue;
+                    if (!boxById.TryGetValue(r.NodeId, out box) || !box.InPin.TryGetValue(r.Port, out to)) continue;
                     Pen readPen = wire;
-                    if (e.Inverted)
+                    if (r.Inverted)
                     {
                         readPen = new Pen(EdgeInverted, 1.3);
                         readPen.DashStyle = DashStyles.Dash;
                     }
-                    else if (e.Multiple)
+                    else if (r.Multiple)
                     {
                         readPen = new Pen(EdgeMultiple, 1.6);
                     }
@@ -672,10 +716,13 @@ namespace GnrcStudio
                 dc.DrawRoundedRectangle(ContainerFill, new Pen(ContainerBorder, 1.3), cb.Rect, 8, 8);
                 dc.DrawText(Text(cb.Signal, 11, ContainerText, true, cb.Rect.Width - 20, TextAlignment.Left),
                     new Point(cb.Rect.X + 10, cb.Rect.Y + 7));
-                string sub = "контейнер · запись " + cb.WriteCount + " · чтение " + cb.ReadCount;
+                string sub = cb.WriteCount == 0
+                    ? "контейнер · чтение " + cb.ReadCount
+                    : "контейнер · запись " + cb.WriteCount + " · чтение " + cb.ReadCount;
                 dc.DrawText(Text(sub, 9, Muted, false, cb.Rect.Width - 20, TextAlignment.Left),
                     new Point(cb.Rect.X + 10, cb.Rect.Y + 27));
-                dc.DrawEllipse(ContainerBorder, new Pen(Brushes.White, 1), cb.InPin, 4, 4);
+                if (cb.WriteCount > 0)
+                    dc.DrawEllipse(ContainerBorder, new Pen(Brushes.White, 1), cb.InPin, 4, 4);
                 dc.DrawEllipse(ContainerBorder, new Pen(Brushes.White, 1), cb.OutPin, 4, 4);
             }
         }
