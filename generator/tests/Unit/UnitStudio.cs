@@ -114,6 +114,21 @@ public static class UnitStudio
         inputStates = fresh.InputStates(fresh.FindCoord("C02001"));
         TestRunner.Eq("studio input state link", "A = TEST_A", inputStates[0].Text);
         TestRunner.Ok("studio input state connected", inputStates[0].Connected);
+
+        // Значение колонки I видно на диаграмме и в отчёте даже без связи.
+        InputPort valuePort = new InputPort();
+        valuePort.Port = "A";
+        valuePort.Value = "5";
+        TestRunner.Eq("studio input effective value", "= 5", valuePort.EffectiveText);
+        InputPort linkPort = new InputPort();
+        linkPort.Port = "A";
+        linkPort.Signal = "SIG";
+        TestRunner.Eq("studio input effective link", "SIG", linkPort.EffectiveText);
+        InputState valueState = new InputState();
+        valueState.Port = "A";
+        valueState.Value = "5";
+        TestRunner.Eq("studio input state value", "A = значение 5", valueState.Text);
+        TestRunner.Ok("studio input state value provided", valueState.Provided && !valueState.Connected);
         bool setB = fresh.SetInput("C02001", "B", "1", out error);
         TestRunner.Ok("studio new input B: " + error, setB);
 

@@ -354,6 +354,13 @@ namespace GnrcStudio
         {
             get { return (Inverted ? "@" : "") + Signal; }
         }
+
+        // Что действует на входе: значение колонки I приоритетнее связи D.
+        // Для FB-диаграммы значение показывается с префиксом "=".
+        public string EffectiveText
+        {
+            get { return HasValue ? "= " + Value : DisplayValue; }
+        }
     }
 
     // Состояние входа для команды «Состояние входов».
@@ -373,11 +380,22 @@ namespace GnrcStudio
             get { return Signal.Length > 0; }
         }
 
+        public bool HasValue
+        {
+            get { return Value.Length > 0; }
+        }
+
+        // Вход задан, если есть связь или значение колонки I.
+        public bool Provided
+        {
+            get { return Connected || HasValue; }
+        }
+
         public string Text
         {
             get
             {
-                if (!Connected) return Port + " = нет связи";
+                if (!Connected) return HasValue ? Port + " = значение " + Value : Port + " = нет связи";
                 return Port + " = " + (Inverted ? "@" : "") + Signal;
             }
         }

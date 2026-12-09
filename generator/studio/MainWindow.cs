@@ -629,26 +629,26 @@ namespace GnrcStudio
                 int nodeMissing = 0;
                 while (j < states.Count && states[j].Id == id)
                 {
-                    if (!states[j].Connected) nodeMissing++;
+                    if (!states[j].Provided) nodeMissing++;
                     j++;
                 }
                 total += j - i;
                 missing += nodeMissing;
                 report.Append(states[i].Coord).Append(" ").Append(states[i].Type);
                 if (!states[i].Enabled) report.Append(" [выключен]");
-                report.Append(": входов ").Append(j - i).Append(", без связи ").Append(nodeMissing);
+                report.Append(": входов ").Append(j - i).Append(", не задано ").Append(nodeMissing);
                 report.AppendLine();
                 for (int k = i; k < j; k++)
                 {
                     report.Append("  ").Append(states[k].Text);
-                    if (states[k].Value.Length > 0)
+                    if (states[k].Connected && states[k].Value.Length > 0)
                         report.Append(" (значение: ").Append(states[k].Value).Append(")");
                     report.AppendLine();
                 }
                 report.AppendLine();
                 i = j;
             }
-            report.Append("Всего входов: ").Append(total).Append(", без связи: ").Append(missing).Append(".");
+            report.Append("Всего входов: ").Append(total).Append(", не задано: ").Append(missing).Append(".");
 
             InputStateWindow window = new InputStateWindow(report.ToString());
             window.Owner = this;

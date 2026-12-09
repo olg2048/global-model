@@ -54,14 +54,14 @@ namespace GnrcStudio
 
             List<InputState> states = doc.InputStates(null);
             int missing = 0;
-            foreach (InputState s in states) if (!s.Connected) missing++;
+            foreach (InputState s in states) if (!s.Provided) missing++;
 
             b.AppendLine("## Сводка");
             b.AppendLine();
             b.AppendLine("- Блоков: " + doc.AllNodes.Count + " (включено " + doc.Nodes.Count + ", выключено " + doc.DisabledNodes.Count + ")");
             b.AppendLine("- Связей: " + doc.Edges.Count);
             b.AppendLine("- Внешних сигналов: " + doc.Externals.Count);
-            b.AppendLine("- Входов: " + states.Count + ", без связи: " + missing);
+            b.AppendLine("- Входов: " + states.Count + ", не задано: " + missing);
             b.AppendLine("- Сигналов с несколькими источниками: " + doc.MultipleDrivers);
             b.AppendLine();
 

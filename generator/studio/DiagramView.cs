@@ -501,9 +501,9 @@ namespace GnrcStudio
                         dc.DrawEllipse(null, new Pen(SelectBrush, 2), pin, 7.5, 7.5);
                     dc.DrawText(Text(p.Port, 9.5, Dark, true, 46, TextAlignment.Left),
                         new Point(pin.X + 8, pin.Y - 7));
-                    string sig = p.DisplayValue;
+                    string sig = p.EffectiveText;
                     if (sig.Length == 0) sig = "—";
-                    dc.DrawText(Text(sig, 9, Muted, false, 72, TextAlignment.Left),
+                    dc.DrawText(Text(sig, 9, p.HasValue ? InputBrush : Muted, p.HasValue, 72, TextAlignment.Left),
                         new Point(pin.X + 55, pin.Y - 7));
                 }
 
