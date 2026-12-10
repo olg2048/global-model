@@ -1,11 +1,1 @@
-#PV#=#MPV#;
-if (#SL#<#SH#)
-{
-if (#PV#<#SL#) {#PV#=#SL#;}
-if (#PV#>#SH#) {#PV#=#SH#;}
-}
-else
-{
-if (#PV#<#SH#) {#PV#=#SH#;}
-if (#PV#>#SL#) {#PV#=#SL#;}
-}
+#PV#=(#MPV#<#SL# ? #SL# : (#MPV#>#SH# ? #SH# : #MPV#));
