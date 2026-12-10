@@ -40,3 +40,6 @@ generator/data/backups/
 
 # Собранная презентация (генерируется из presentation/deck.md)
 /presentation/dist/
+
+# Документы-источники не хранятся в docs/
+/docs/*.docx
