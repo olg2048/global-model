@@ -297,35 +297,22 @@ public static class Program
         return string.Join(",", parts.ToArray());
     }
 
+    static readonly string[] KnownTemplateTypes = new string[]
+    {
+        "First_OUT", "MODELF", "LOCKCO", "FACTS", "MOVEN", "GT4", "EQ4",
+        "SELECT_INT", "LIMIT", "CTU", "TP_RESET", "TOF", "TON", "RS", "SR",
+        "TP", "R_TRIG", "F_TRIG", "PUMP1", "BLINK", "CH_2", "CONTROLP",
+        "MODELT", "PRESS_DYN", "LOCKED", "FOLLOW", "VALVE", "PUMP", "AI"
+    };
+
     public static bool IsTemplateType(string t)
     {
-        switch (t)
-        {
-            case "First_OUT":
-            case "MODELF":
-            case "LOCKCO":
-            case "FACTS":
-            case "MOVEN":
-            case "GT4":
-            case "EQ4":
-            case "SELECT_INT":
-            case "LIMIT":
-            case "CTU":
-            case "TP_RESET":
-            case "TOF":
-            case "TON":
-            case "RS":
-            case "SR":
-            case "TP":
-            case "R_TRIG":
-            case "F_TRIG":
-            case "PUMP1":
-            case "BLINK":
-            case "CH_2":
-                return true;
-            default:
-                return false;
-        }
+        if (string.IsNullOrEmpty(t)) return false;
+        if (!string.IsNullOrEmpty(TemplatesDir) && File.Exists(Path.Combine(TemplatesDir, t + ".txt")))
+            return true;
+        foreach (string known in KnownTemplateTypes)
+            if (string.Equals(known, t, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     public static void Cmain(List<string[]> rows)

@@ -18,7 +18,7 @@
 |---|---|
 | `README.md` | краткое описание проекта для быстрого входа |
 | `generator/data/` | `GNRC.xlsx` — конфигурация, один лист |
-| `templates/` | 26 txt-шаблонов; исполняемые файлы генератора, не описания |
+| `templates/` | 29 txt-шаблонов; исполняемые файлы генератора, не описания |
 | `generator/runner/` | C#-раннер `ck201-gen.exe`, `build.cmd`, `run.cmd` |
 | `generator/studio/` | нативное WPF-приложение `gnrc-studio.exe`: список проектов при запуске, новый проект, блоки, FB-диаграмма, полная правка строки, сохранение через Excel COM, экспорт C# |
 | `progects/` | проекты конфигурации `.xlsx`; создаётся приложением, не версионируется |
@@ -122,7 +122,7 @@
 |---|---|
 | Конфигурация | `generator/data/GNRC.xlsx`, лист `GNRC`; A–I — данные блока, J/K — X/Y для Studio |
 | Эталон | `generator/tests/golden.txt`, 1363 строки, MD5 `f3cdaa…` |
-| Шаблоны | `templates/`, 26 txt |
+| Шаблоны | `templates/`, 29 txt |
 | Раннер | `generator/runner/ck201-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
 | Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `GNRC.xlsx` |

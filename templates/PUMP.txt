@@ -1,0 +1,18 @@
+#PV#=#MPV#;
+if (#ACC#>0.0)
+{
+if (#MV#>#PV#)
+{
+#PV#=#PV#+1.0/#ACC#;
+if (#PV#>#MV#) {#PV#=#MV#;}
+}
+if (#MV#<#PV#)
+{
+#PV#=#PV#-1.0/#ACC#;
+if (#PV#<#MV#) {#PV#=#MV#;}
+}
+}
+else
+{
+#PV#=#MV#;
+}

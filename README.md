@@ -30,7 +30,7 @@ GNRC.xlsx + templates (26) + встроенные типы (12)
 | Что | Сколько / как |
 |---|---|
 | Встроенные типы | 12: `EQ`, `SUB`, `DIV`, `ADD`, `MUL`, `MOVE`, `LT`, `LE`, `GE`, `AND`, `OR`, `NUMBITS` |
-| Внешние шаблоны | 26 txt: 23 стандартных + `PRESS_DYN`, `LOCKED`, `FOLLOW` |
+| Внешние шаблоны | 29 txt: 23 стандартных + `PRESS_DYN`, `LOCKED`, `FOLLOW` + `VALVE`, `PUMP`, `AI` |
 | Шаблон | фрагмент C# с метками `#IN#`, `#Q#`, `#PT#` |
 | Конфигурация | `generator/data/GNRC.xlsx`, лист `GNRC` |
 | Раннер | `generator/runner/ck201-gen.exe` (C#) |
