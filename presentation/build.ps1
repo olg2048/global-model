@@ -28,6 +28,18 @@ function Esc([string]$text) {
     return $t
 }
 
+function ImageTag([string]$path, [string]$alt) {
+    $full = Join-Path $PSScriptRoot $path
+    if (-not (Test-Path $full)) { return '<p>Image not found: ' + (Esc $path) + '</p>' }
+    $bytes = [System.IO.File]::ReadAllBytes($full)
+    $b64 = [System.Convert]::ToBase64String($bytes)
+    $ext = [System.IO.Path]::GetExtension($full).ToLowerInvariant()
+    $mime = 'image/png'
+    if ($ext -eq '.svg') { $mime = 'image/svg+xml' }
+    elseif ($ext -eq '.jpg' -or $ext -eq '.jpeg') { $mime = 'image/jpeg' }
+    return '<img class="slide-image" src="data:' + $mime + ';base64,' + $b64 + '" alt="' + (Esc $alt) + '">'
+}
+
 function Close-List($open, $sb) {
     if ($open.Value) { [void]$sb.AppendLine('      </ul>'); $open.Value = $false }
 }
@@ -148,6 +160,15 @@ function Render-Slide([string]$chunk) {
         }
         if ($t -eq ':: rule') {
             [void]$sb.AppendLine('    <div class="rule"></div>')
+            continue
+        }
+
+        if ($t -match '^!\[(.*?)\]\((.+?)\)$') {
+            Close-List ([ref]$listOpen) $sb
+            Close-Card ([ref]$cardOpen) $sb
+            $alt = $Matches[1]
+            $path = $Matches[2]
+            [void]$sb.AppendLine('    ' + (ImageTag $path $alt))
             continue
         }
 
