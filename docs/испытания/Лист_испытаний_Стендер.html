@@ -268,9 +268,9 @@
 <p class="note">Схема связей проекта <code>progects/Стендер.xlsx</code>. Координаты C70001–C70010 — сверху вниз и слева направо.</p>
 
 <div class="legend">
-  <div><b>КТ1 — исходное состояние.</b> Пауза: насос выключен, клапан закрыт, давление азота подано.</div>
-  <div><b>КТ2 — пуск / переход.</b> Насос включён, клапан открывается, давление и уровень растут.</div>
-  <div><b>КТ3 — установившийся режим.</b> Насос на номинале, клапан открыт, уровень накоплен.</div>
+  <div><b>КТ1 — загрузка.</b> Клапан открыт, насос включён, идёт набор уровня.</div>
+  <div><b>КТ2 — гидроудар.</b> Клапан закрыт, насос включён; LOCKED даёт аварийный максимум.</div>
+  <div><b>КТ3 — сброс.</b> Клапан снова открыт, давление возвращается, LOCKED снят.</div>
 </div>
 
 <h2>Исходные воздействия</h2>
@@ -278,26 +278,26 @@
   <thead><tr><th>Воздействие</th><th class="kt">КТ1</th><th class="kt">КТ2</th><th class="kt">КТ3</th></tr></thead>
   <tbody>
     <tr><td><code>N2_PRESS</code> — давление азота</td><td>5.0</td><td>5.0</td><td>5.0</td></tr>
-    <tr><td><code>PUMP_CMD</code> — задание насосу</td><td>0</td><td>1</td><td>1</td></tr>
-    <tr><td><code>VALVE_CMD</code> — задание клапану</td><td>0</td><td>1</td><td>1</td></tr>
+    <tr><td><code>PUMP_CMD</code> — задание насосу</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><td><code>VALVE_CMD</code> — задание клапану</td><td>1</td><td>0</td><td>1</td></tr>
     <tr><td><code>SCEN_RESET</code> — сброс сценария</td><td>0</td><td>0</td><td>0</td></tr>
   </tbody>
 </table>
 
 <h2>Состояние блоков по контрольным точкам</h2>
 <table>
-  <thead><tr><th style="width:20%">Блок</th><th class="kt">КТ1</th><th class="kt">КТ2</th><th class="kt">КТ3</th></tr></thead>
+  <thead><tr><th style="width:20%">Блок</th><th class="kt">КТ1 · загрузка</th><th class="kt">КТ2 · гидроудар</th><th class="kt">КТ3 · сброс</th></tr></thead>
   <tbody>
     <tr><td><b>PN1</b> · AI · C70001</td><td class="state">N2_PRESS=5 → PN1_PV=5</td><td class="state">N2_PRESS=5 → PN1_PV=5</td><td class="state">N2_PRESS=5 → PN1_PV=5</td></tr>
-    <tr><td><b>Pump1</b> · PUMP · C70002</td><td class="state">PUMP_CMD=0 → PUMP_SPEED=0</td><td class="state">PUMP_CMD=1 → PUMP_SPEED=0.5</td><td class="state">PUMP_CMD=1 → PUMP_SPEED=1.0</td></tr>
-    <tr><td><b>press_din1</b> · PRESS_DYN · C70003</td><td class="state">RUN=0, Q=0 → P_CALC=0</td><td class="state">RUN=1, Q=0.5 → P_CALC=4.0</td><td class="state">RUN=1, Q=1.0 → P_CALC=20.0</td></tr>
-    <tr><td><b>locked1</b> · LOCKED · C70004</td><td class="state">RUN=0, CLOSED=1, PIN=0 → P_LOCKED=0, LOCKED_FLAG=0</td><td class="state">RUN=1, CLOSED=0, PIN=4.0 → P_LOCKED=4.0, LOCKED_FLAG=0</td><td class="state">RUN=1, CLOSED=0, PIN=20.0 → P_LOCKED=20.0, LOCKED_FLAG=0</td></tr>
-    <tr><td><b>P2</b> · AI · C70005</td><td class="state">P_LOCKED=0 → P2_PV=0</td><td class="state">P_LOCKED=4.0 → P2_PV=4.0</td><td class="state">P_LOCKED=20.0 → P2_PV=20.0</td></tr>
-    <tr><td><b>Valve2</b> · VALVE · C70006</td><td class="state">VALVE_CMD=0 → VALVE_POS=0</td><td class="state">VALVE_CMD=1 → VALVE_POS=0.5</td><td class="state">VALVE_CMD=1 → VALVE_POS=1.0</td></tr>
-    <tr><td><b>ValveOpen</b> · GT4 · C70007</td><td class="state">VALVE_POS=0 → VALVE_OPEN=0</td><td class="state">VALVE_POS=0.5 → VALVE_OPEN=1</td><td class="state">VALVE_POS=1.0 → VALVE_OPEN=1</td></tr>
-    <tr><td><b>ValveClosed</b> · LE · C70010</td><td class="state">VALVE_POS=0 → VALVE_CLOSED=1</td><td class="state">VALVE_POS=0.5 → VALVE_CLOSED=0</td><td class="state">VALVE_POS=1.0 → VALVE_CLOSED=0</td></tr>
-    <tr><td><b>Follow1</b> · FOLLOW · C70008</td><td class="state">OPEN=0, PN2=5, RESET=0 → LEVEL=0, TOPEN_OUT=0</td><td class="state">OPEN=1, PN2=5, RESET=0 → LEVEL=10, TOPEN_OUT=10</td><td class="state">OPEN=1, PN2=5, RESET=0 → LEVEL=20, TOPEN_OUT=20</td></tr>
-    <tr><td><b>LP</b> · AI · C70009</td><td class="state">LEVEL=0 → LP_PV=0</td><td class="state">LEVEL=10 → LP_PV=10</td><td class="state">LEVEL=20 → LP_PV=20</td></tr>
+    <tr><td><b>Pump1</b> · PUMP · C70002</td><td class="state">PUMP_CMD=1 → PUMP_SPEED=1.0</td><td class="state">PUMP_CMD=1 → PUMP_SPEED=1.0</td><td class="state">PUMP_CMD=1 → PUMP_SPEED=1.0</td></tr>
+    <tr><td><b>press_din1</b> · PRESS_DYN · C70003</td><td class="state">RUN=1, Q=1.0 → P_CALC=20.0</td><td class="state">RUN=1, Q=1.0 → P_CALC=20.0</td><td class="state">RUN=1, Q=1.0 → P_CALC=20.0</td></tr>
+    <tr><td><b>locked1</b> · LOCKED · C70004</td><td class="state">RUN=1, CLOSED=0, PIN=20.0 → P_LOCKED=20.0, LOCKED_FLAG=0</td><td class="state">RUN=1, CLOSED=1, PIN=20.0 → P_LOCKED=25.0, LOCKED_FLAG=1</td><td class="state">RUN=1, CLOSED=0, PIN=20.0 → P_LOCKED=20.0, LOCKED_FLAG=0</td></tr>
+    <tr><td><b>P2</b> · AI · C70005</td><td class="state">P_LOCKED=20.0 → P2_PV=20.0</td><td class="state">P_LOCKED=25.0 → P2_PV=25.0</td><td class="state">P_LOCKED=20.0 → P2_PV=20.0</td></tr>
+    <tr><td><b>Valve2</b> · VALVE · C70006</td><td class="state">VALVE_CMD=1 → VALVE_POS=1.0</td><td class="state">VALVE_CMD=0 → VALVE_POS=0</td><td class="state">VALVE_CMD=1 → VALVE_POS=1.0</td></tr>
+    <tr><td><b>ValveOpen</b> · GT4 · C70007</td><td class="state">VALVE_POS=1.0 → VALVE_OPEN=1</td><td class="state">VALVE_POS=0 → VALVE_OPEN=0</td><td class="state">VALVE_POS=1.0 → VALVE_OPEN=1</td></tr>
+    <tr><td><b>ValveClosed</b> · LE · C70010</td><td class="state">VALVE_POS=1.0 → VALVE_CLOSED=0</td><td class="state">VALVE_POS=0 → VALVE_CLOSED=1</td><td class="state">VALVE_POS=1.0 → VALVE_CLOSED=0</td></tr>
+    <tr><td><b>Follow1</b> · FOLLOW · C70008</td><td class="state">OPEN=1, PN2=5, RESET=0 → LEVEL=20, TOPEN_OUT=20</td><td class="state">OPEN=0, PN2=5, RESET=0 → LEVEL=20, TOPEN_OUT=20</td><td class="state">OPEN=1, PN2=5, RESET=0 → LEVEL=20, TOPEN_OUT=20</td></tr>
+    <tr><td><b>LP</b> · AI · C70009</td><td class="state">LEVEL=20 → LP_PV=20</td><td class="state">LEVEL=20 → LP_PV=20</td><td class="state">LEVEL=20 → LP_PV=20</td></tr>
   </tbody>
 </table>
 
