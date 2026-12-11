@@ -198,6 +198,9 @@ namespace GnrcStudio
             AddItem(view, "Разложить по связям", "", delegate { ArrangeByConnections(); });
             AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
             AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
+            MenuItem hand = AddItem(view, "Рука (перетаскивание схемы)", "Space + мышь", delegate { });
+            hand.IsCheckable = true;
+            hand.Click += delegate { diagram.HandMode = hand.IsChecked; };
             view.Items.Add(new Separator());
             AddItem(view, "Состояние входов…", "Ctrl+I", delegate { ShowInputStates(); });
             AddItem(view, "Проверить связи…", "Ctrl+Shift+V", delegate { ShowValidation(); });

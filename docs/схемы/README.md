@@ -24,6 +24,8 @@
 
 `Схема_конфигурации_Стендер.svg` показывает блоки проекта и связи между ними: `PN1`, `Pump1`, `press_din1`, `locked1`, `P2`, `Valve2`, `ValveOpen`, `ValveClosed`, `Follow1`, `LP`. Подписаны сигналы `N2_PRESS`, `PUMP_CMD`, `PUMP_SPEED`, `P_CALC`, `P_LOCKED`, `VALVE_POS`, `VALVE_OPEN`, `VALVE_CLOSED`, `PN1_PV`, `LEVEL`.
 
+Координаты `C70001–C70010` назначены сверху вниз и слева направо.
+
 ## Как править
 
 - Меняйте SVG; PNG пересоберите из него.

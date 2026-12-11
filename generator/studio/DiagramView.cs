@@ -98,6 +98,9 @@ namespace GnrcStudio
         Point mouseWorld;
 
         bool panning;
+        bool panLeft;
+        bool handMode;
+        bool spaceDown;
         Point panStart;
         Point panOrigin;
 
@@ -142,6 +145,16 @@ namespace GnrcStudio
         public GnrcEdge SelectedEdge
         {
             get { return selectedEdge; }
+        }
+
+        public bool HandMode
+        {
+            get { return handMode; }
+            set
+            {
+                handMode = value;
+                Cursor = handMode ? Cursors.Hand : Cursors.Arrow;
+            }
         }
 
         public string SheetFilter
@@ -897,6 +910,17 @@ namespace GnrcStudio
         {
             base.OnMouseLeftButtonDown(e);
             Focus();
+            if (handMode || spaceDown)
+            {
+                panning = true;
+                panLeft = true;
+                panStart = e.GetPosition(this);
+                panOrigin = pan;
+                CaptureMouse();
+                Cursor = Cursors.Hand;
+                e.Handled = true;
+                return;
+            }
             Point world = ToWorld(e.GetPosition(this));
             NodeBox box;
             string port;
@@ -937,6 +961,15 @@ namespace GnrcStudio
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonUp(e);
+            if (panLeft && panning)
+            {
+                panLeft = false;
+                panning = false;
+                ReleaseMouseCapture();
+                Cursor = (handMode || spaceDown) ? Cursors.Hand : Cursors.Arrow;
+                e.Handled = true;
+                return;
+            }
             Point world = ToWorld(e.GetPosition(this));
             if (dragging)
             {
@@ -989,7 +1022,15 @@ namespace GnrcStudio
             if (panning)
             {
                 pan = new Point(panOrigin.X + screen.X - panStart.X, panOrigin.Y + screen.Y - panStart.Y);
+                Cursor = Cursors.Hand;
                 InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+            if (handMode || spaceDown)
+            {
+                Cursor = Cursors.Hand;
+                mouseWorld = ToWorld(screen);
                 e.Handled = true;
                 return;
             }
@@ -1034,6 +1075,7 @@ namespace GnrcStudio
             if (e.ChangedButton == MouseButton.Middle)
             {
                 panning = true;
+                panLeft = false;
                 panStart = e.GetPosition(this);
                 panOrigin = pan;
                 CaptureMouse();
@@ -1048,8 +1090,9 @@ namespace GnrcStudio
             if (e.ChangedButton == MouseButton.Middle && panning)
             {
                 panning = false;
+                panLeft = false;
                 ReleaseMouseCapture();
-                Cursor = Cursors.Arrow;
+                Cursor = (handMode || spaceDown) ? Cursors.Hand : Cursors.Arrow;
                 e.Handled = true;
             }
         }
@@ -1058,6 +1101,7 @@ namespace GnrcStudio
         {
             base.OnMouseRightButtonDown(e);
             panning = true;
+            panLeft = false;
             panStart = e.GetPosition(this);
             panOrigin = pan;
             CaptureMouse();
@@ -1071,8 +1115,9 @@ namespace GnrcStudio
             if (panning)
             {
                 panning = false;
+                panLeft = false;
                 ReleaseMouseCapture();
-                Cursor = Cursors.Arrow;
+                Cursor = (handMode || spaceDown) ? Cursors.Hand : Cursors.Arrow;
                 e.Handled = true;
             }
         }
@@ -1087,6 +1132,16 @@ namespace GnrcStudio
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
+            if (e.Key == Key.Space)
+            {
+                if (!spaceDown)
+                {
+                    spaceDown = true;
+                    Cursor = Cursors.Hand;
+                }
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Escape)
             {
                 ClearPending();
@@ -1098,6 +1153,17 @@ namespace GnrcStudio
                 GnrcEdge edge = selectedEdge;
                 ClearSelection();
                 if (InputChanged != null) InputChanged(edge.To, edge.ToPort, "");
+                e.Handled = true;
+            }
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            base.OnKeyUp(e);
+            if (e.Key == Key.Space)
+            {
+                spaceDown = false;
+                Cursor = handMode ? Cursors.Hand : Cursors.Arrow;
                 e.Handled = true;
             }
         }
