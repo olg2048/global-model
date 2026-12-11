@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1000" viewBox="0 0 1700 1000">
+  <defs>
+    <style>
+      .title { font: 700 30px "Segoe UI", Arial, sans-serif; fill: #1f2a33; }
+      .subtitle { font: 400 15px "Segoe UI", Arial, sans-serif; fill: #5b6b78; }
+      .name { font: 700 17px "Segoe UI", Arial, sans-serif; fill: #1f2a33; }
+      .type { font: 400 12px "Segoe UI", Arial, sans-serif; fill: #5b6b78; }
+      .port { font: 400 11px "Segoe UI", Arial, sans-serif; fill: #5b6b78; }
+      .sig { font: 600 12px "Segoe UI", Arial, sans-serif; fill: #33424f; }
+      .tag { font: 600 12px "Segoe UI", Arial, sans-serif; fill: #33424f; }
+      .legend { font: 400 14px "Segoe UI", Arial, sans-serif; fill: #33424f; }
+      .box { fill: #f7fafc; stroke-width: 2.5; }
+      .flow { fill: none; stroke-width: 2.5; }
+      .dash { stroke-dasharray: 7 5; }
+      .dot { fill: #37474f; }
+    </style>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,3 L0,6 z" fill="#37474f"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1700" height="1000" fill="#ffffff"/>
+  <text x="60" y="40" class="title">Схема конфигурации: Стендер</text>
+  <text x="60" y="68" class="subtitle">Связи блоков проекта progects\Стендер.xlsx · 10 блоков · 2026-12-11</text>
+
+  <!-- PUMP_CMD: общая шина -->
+  <rect x="60" y="88" width="150" height="40" rx="8" fill="#eef3f6" stroke="#8a98a5" stroke-width="1.5"/>
+  <text x="135" y="113" text-anchor="middle" class="tag">PUMP_CMD</text>
+  <path class="flow" d="M210,108 H1120" stroke="#8a98a5"/>
+  <path class="flow" d="M370,108 V230 H420" stroke="#8a98a5" marker-end="url(#arr)"/>
+  <path class="flow" d="M820,108 V150" stroke="#8a98a5" marker-end="url(#arr)"/>
+  <path class="flow" d="M1120,108 V150" stroke="#8a98a5" marker-end="url(#arr)"/>
+  <text x="250" y="100" class="port">RUN / MV</text>
+
+  <!-- N2_PRESS -->
+  <text x="40" y="186" class="tag">N2_PRESS</text>
+  <path class="flow" d="M70,200 H120" stroke="#8a98a5" marker-end="url(#arr)"/>
+
+  <!-- PN1 -->
+  <g>
+    <rect class="box" x="120" y="150" width="200" height="100" rx="12" stroke="#0b6e99"/>
+    <text x="136" y="178" class="name">PN1</text>
+    <text x="136" y="196" class="type">AI · давление азота</text>
+    <text x="132" y="236" class="port">MPV</text>
+    <text x="308" y="236" text-anchor="end" class="port">PV</text>
+    <circle class="dot" cx="120" cy="230" r="4"/><circle class="dot" cx="320" cy="230" r="4"/>
+  </g>
+
+  <!-- Pump1 -->
+  <g>
+    <rect class="box" x="420" y="150" width="200" height="100" rx="12" stroke="#2f6f4e"/>
+    <text x="436" y="178" class="name">Pump1</text>
+    <text x="436" y="196" class="type">PUMP · насос</text>
+    <text x="432" y="236" class="port">MV</text>
+    <text x="608" y="236" text-anchor="end" class="port">PV</text>
+    <text x="520" y="244" text-anchor="middle" class="port">MPV</text>
+    <circle class="dot" cx="420" cy="230" r="4"/><circle class="dot" cx="620" cy="230" r="4"/><circle class="dot" cx="520" cy="250" r="4"/>
+  </g>
+
+  <!-- press_din1 -->
+  <g>
+    <rect class="box" x="720" y="150" width="200" height="100" rx="12" stroke="#7a4b9e"/>
+    <text x="736" y="178" class="name">press_din1</text>
+    <text x="736" y="196" class="type">PRESS_DYN · динамика</text>
+    <text x="732" y="236" class="port">Q</text>
+    <text x="908" y="236" text-anchor="end" class="port">P</text>
+    <text x="820" y="132" text-anchor="middle" class="port">RUN</text>
+    <circle class="dot" cx="720" cy="230" r="4"/><circle class="dot" cx="920" cy="230" r="4"/><circle class="dot" cx="820" cy="150" r="4"/>
+  </g>
+
+  <!-- locked1 -->
+  <g>
+    <rect class="box" x="1020" y="150" width="200" height="100" rx="12" stroke="#7a4b9e"/>
+    <text x="1036" y="178" class="name">locked1</text>
+    <text x="1036" y="196" class="type">LOCKED · запертый контур</text>
+    <text x="1032" y="236" class="port">PIN</text>
+    <text x="1208" y="236" text-anchor="end" class="port">POUT</text>
+    <text x="1120" y="132" text-anchor="middle" class="port">RUN</text>
+    <text x="1032" y="270" class="port">CLOSED</text>
+    <circle class="dot" cx="1020" cy="230" r="4"/><circle class="dot" cx="1220" cy="230" r="4"/><circle class="dot" cx="1120" cy="150" r="4"/><circle class="dot" cx="1020" cy="260" r="4"/>
+  </g>
+
+  <!-- P2 -->
+  <g>
+    <rect class="box" x="1320" y="150" width="200" height="100" rx="12" stroke="#0b6e99"/>
+    <text x="1336" y="178" class="name">P2</text>
+    <text x="1336" y="196" class="type">AI · давление нагнетания</text>
+    <text x="1332" y="236" class="port">MPV</text>
+    <text x="1508" y="236" text-anchor="end" class="port">PV</text>
+    <circle class="dot" cx="1320" cy="230" r="4"/><circle class="dot" cx="1520" cy="230" r="4"/>
+  </g>
+
+  <!-- Valve2 -->
+  <g>
+    <rect class="box" x="420" y="470" width="200" height="100" rx="12" stroke="#2f6f4e"/>
+    <text x="436" y="498" class="name">Valve2</text>
+    <text x="436" y="516" class="type">VALVE · клапан стендера</text>
+    <text x="432" y="556" class="port">MV</text>
+    <text x="608" y="556" text-anchor="end" class="port">PV</text>
+    <text x="520" y="564" text-anchor="middle" class="port">MPV</text>
+    <circle class="dot" cx="420" cy="550" r="4"/><circle class="dot" cx="620" cy="550" r="4"/><circle class="dot" cx="520" cy="570" r="4"/>
+  </g>
+
+  <!-- ValveOpen -->
+  <g>
+    <rect class="box" x="720" y="470" width="200" height="100" rx="12" stroke="#6b7a86"/>
+    <text x="736" y="498" class="name">ValveOpen</text>
+    <text x="736" y="516" class="type">GT4 · клапан открыт</text>
+    <text x="732" y="556" class="port">IN</text>
+    <text x="908" y="556" text-anchor="end" class="port">OUT1</text>
+    <circle class="dot" cx="720" cy="550" r="4"/><circle class="dot" cx="920" cy="550" r="4"/>
+  </g>
+
+  <!-- Follow1 -->
+  <g>
+    <rect class="box" x="1020" y="470" width="200" height="100" rx="12" stroke="#7a4b9e"/>
+    <text x="1036" y="498" class="name">Follow1</text>
+    <text x="1036" y="516" class="type">FOLLOW · материальный баланс</text>
+    <text x="1032" y="556" class="port">OPEN</text>
+    <text x="1208" y="556" text-anchor="end" class="port">L</text>
+    <text x="1120" y="452" text-anchor="middle" class="port">PN2</text>
+    <text x="1060" y="590" class="port">RESET</text>
+    <circle class="dot" cx="1020" cy="550" r="4"/><circle class="dot" cx="1220" cy="550" r="4"/><circle class="dot" cx="1120" cy="470" r="4"/><circle class="dot" cx="1060" cy="570" r="4"/>
+  </g>
+
+  <!-- LP -->
+  <g>
+    <rect class="box" x="1320" y="470" width="200" height="100" rx="12" stroke="#0b6e99"/>
+    <text x="1336" y="498" class="name">LP</text>
+    <text x="1336" y="516" class="type">AI · уровень в ёмкости, %</text>
+    <text x="1332" y="556" class="port">MPV</text>
+    <text x="1508" y="556" text-anchor="end" class="port">PV</text>
+    <circle class="dot" cx="1320" cy="550" r="4"/><circle class="dot" cx="1520" cy="550" r="4"/>
+  </g>
+
+  <!-- ValveClosed -->
+  <g>
+    <rect class="box" x="720" y="760" width="200" height="100" rx="12" stroke="#6b7a86"/>
+    <text x="736" y="788" class="name">ValveClosed</text>
+    <text x="736" y="806" class="type">LE · клапан закрыт</text>
+    <text x="732" y="846" class="port">VALVE_POS, 0.0</text>
+    <text x="908" y="846" text-anchor="end" class="port">выход</text>
+    <circle class="dot" cx="720" cy="840" r="4"/><circle class="dot" cx="920" cy="840" r="4"/>
+  </g>
+
+  <!-- Сигналы -->
+  <path class="flow" d="M320,230 H420" stroke="#0b6e99" marker-end="url(#arr)"/>
+  <text x="370" y="220" text-anchor="middle" class="sig">N2_PRESS</text>
+
+  <path class="flow" d="M620,230 H720" stroke="#0b6e99" marker-end="url(#arr)"/>
+  <text x="670" y="220" text-anchor="middle" class="sig">PUMP_SPEED</text>
+
+  <path class="flow" d="M920,230 H1020" stroke="#0b6e99" marker-end="url(#arr)"/>
+  <text x="970" y="220" text-anchor="middle" class="sig">P_CALC</text>
+
+  <path class="flow" d="M1220,230 H1320" stroke="#0b6e99" marker-end="url(#arr)"/>
+  <text x="1270" y="220" text-anchor="middle" class="sig">P_LOCKED</text>
+
+  <path class="flow" d="M1520,230 H1580" stroke="#8a98a5" marker-end="url(#arr)"/>
+  <text x="1590" y="234" class="tag">P2_PV</text>
+
+  <!-- PN1_PV -> Follow1.PN2 -->
+  <path class="flow" d="M220,250 V360 H1120 V470" stroke="#0b6e99" marker-end="url(#arr)"/>
+  <text x="600" y="350" text-anchor="middle" class="sig">PN1_PV</text>
+
+  <!-- Обратная связь Pump1 MPV -->
+  <path class="flow dash" d="M670,230 V310 H520 V250" stroke="#8a98a5" marker-end="url(#arr)"/>
+  <text x="600" y="300" text-anchor="middle" class="port">MPV (обратная связь)</text>
+
+  <!-- VALVE_CMD -->
+  <text x="300" y="544" class="tag">VALVE_CMD</text>
+  <path class="flow" d="M380,550 H420" stroke="#8a98a5" marker-end="url(#arr)"/>
+
+  <!-- Valve2.PV -> ValveOpen.IN -->
+  <path class="flow" d="M620,550 H720" stroke="#2f8f6b" marker-end="url(#arr)"/>
+  <text x="670" y="540" text-anchor="middle" class="sig">VALVE_POS</text>
+
+  <!-- Ветка к ValveClosed -->
+  <path class="flow" d="M670,550 V700 H820 V760" stroke="#2f8f6b" marker-end="url(#arr)"/>
+
+  <!-- Обратная связь Valve2 MPV -->
+  <path class="flow dash" d="M670,550 V620 H520 V570" stroke="#8a98a5" marker-end="url(#arr)"/>
+
+  <!-- ValveOpen.OUT1 -> Follow1.OPEN -->
+  <path class="flow" d="M920,550 H1020" stroke="#d97706" marker-end="url(#arr)"/>
+  <text x="970" y="540" text-anchor="middle" class="sig">VALVE_OPEN</text>
+
+  <!-- ValveClosed -> locked1.CLOSED -->
+  <path class="flow" d="M920,840 H1260 V320 H1020 V260" stroke="#d97706" marker-end="url(#arr)"/>
+  <text x="1275" y="600" class="port" transform="rotate(90 1275,600)">VALVE_CLOSED</text>
+
+  <!-- SCEN_RESET -> Follow1.RESET -->
+  <text x="900" y="646" class="tag">SCEN_RESET</text>
+  <path class="flow" d="M980,632 V600 H1060 V570" stroke="#8a98a5" marker-end="url(#arr)"/>
+
+  <!-- Follow1.TOPEN -> внешний -->
+  <path class="flow" d="M1160,570 V620" stroke="#8a98a5" marker-end="url(#arr)"/>
+  <text x="1160" y="642" text-anchor="middle" class="tag">TOPEN_OUT</text>
+
+  <!-- LOCKED_FLAG -->
+  <path class="flow" d="M1180,250 V380" stroke="#d97706" marker-end="url(#arr)"/>
+  <text x="1180" y="404" text-anchor="middle" class="tag">LOCKED_FLAG</text>
+
+  <!-- Follow1.L -> LP.MPV -->
+  <path class="flow" d="M1220,550 H1320" stroke="#2f8f6b" marker-end="url(#arr)"/>
+  <text x="1270" y="540" text-anchor="middle" class="sig">LEVEL</text>
+
+  <!-- LP.PV -->
+  <path class="flow" d="M1520,550 H1580" stroke="#8a98a5" marker-end="url(#arr)"/>
+  <text x="1590" y="554" class="tag">LP_PV</text>
+
+  <!-- Легенда -->
+  <line x1="60" y1="920" x2="1640" y2="920" stroke="#d5dde3" stroke-width="2"/>
+  <line x1="60" y1="947" x2="110" y2="947" stroke="#0b6e99" stroke-width="2.5"/>
+  <text x="120" y="952" class="legend">Давление / сигналы AI</text>
+  <line x1="300" y1="947" x2="350" y2="947" stroke="#2f8f6b" stroke-width="2.5"/>
+  <text x="360" y="952" class="legend">Уровень</text>
+  <line x1="480" y1="947" x2="530" y2="947" stroke="#d97706" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <text x="540" y="952" class="legend">Дискретные</text>
+  <line x1="680" y1="947" x2="730" y2="947" stroke="#8a98a5" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <text x="740" y="952" class="legend">Обратная связь</text>
+  <line x1="920" y1="947" x2="970" y2="947" stroke="#8a98a5" stroke-width="2.5"/>
+  <text x="980" y="952" class="legend">Внешний сигнал / вход</text>
+</svg>
