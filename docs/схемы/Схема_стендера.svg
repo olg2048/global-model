@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <style>
+      .title { font: 700 30px "Segoe UI", Arial, sans-serif; fill: #1f2a33; }
+      .subtitle { font: 400 16px "Segoe UI", Arial, sans-serif; fill: #5b6b78; }
+      .label { font: 600 17px "Segoe UI", Arial, sans-serif; fill: #1f2a33; }
+      .small { font: 400 14px "Segoe UI", Arial, sans-serif; fill: #5b6b78; }
+      .tag { font: 700 18px "Segoe UI", Arial, sans-serif; fill: #0b6e99; }
+      .kt { font: 700 14px "Segoe UI", Arial, sans-serif; fill: #ffffff; }
+      .legend { font: 400 15px "Segoe UI", Arial, sans-serif; fill: #33424f; }
+      .pipe { fill: none; stroke: #37474f; stroke-width: 14; stroke-linecap: round; }
+      .leader { fill: none; stroke: #5b6b78; stroke-width: 2; }
+      .bubble { fill: #ffffff; stroke: #0b6e99; stroke-width: 3; }
+      .badge { fill: #d97706; }
+      .flow { fill: #37474f; }
+    </style>
+    <marker id="arrow" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#37474f"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1600" height="900" fill="#ffffff"/>
+
+  <text x="60" y="58" class="title">Схема стендера: бутан + азот</text>
+  <text x="60" y="88" class="subtitle">Черновик для ПМИ и презентации · 3 контрольные точки · 2026-12-11</text>
+
+  <!-- Источник -->
+  <rect x="60" y="414" width="22" height="32" rx="3" fill="#37474f"/>
+  <text x="60" y="392" class="label">Бутан + азот</text>
+
+  <!-- Труба -->
+  <path class="pipe" d="M82,430 H578 M662,430 H1036 M1124,430 H1190"/>
+  <text x="430" y="404" class="small">Труба</text>
+
+  <!-- Поток -->
+  <path class="flow" d="M190,418 L214,430 L190,442 z"/>
+  <path class="flow" d="M760,418 L784,430 L760,442 z"/>
+  <path class="flow" d="M1148,418 L1172,430 L1148,442 z"/>
+
+  <!-- PN1: давление азота до насоса -->
+  <line class="leader" x1="300" y1="366" x2="300" y2="423"/>
+  <circle class="bubble" cx="300" cy="330" r="36"/>
+  <text x="300" y="336" text-anchor="middle" class="tag">PN1</text>
+  <text x="300" y="392" text-anchor="middle" class="label">Давление азота</text>
+  <text x="300" y="412" text-anchor="middle" class="small">на трубе до насоса</text>
+  <circle class="badge" cx="258" cy="288" r="14"/>
+  <text x="258" y="293" text-anchor="middle" class="kt">1</text>
+
+  <!-- Pump1 -->
+  <circle cx="620" cy="430" r="44" fill="#ffffff" stroke="#37474f" stroke-width="4"/>
+  <path d="M604,406 L604,454 L646,430 z" fill="#37474f"/>
+  <text x="620" y="506" text-anchor="middle" class="label">Насос Pump1</text>
+
+  <!-- P2: давление нагнетания -->
+  <line class="leader" x1="880" y1="366" x2="880" y2="423"/>
+  <circle class="bubble" cx="880" cy="330" r="36"/>
+  <text x="880" y="336" text-anchor="middle" class="tag">P2</text>
+  <text x="880" y="392" text-anchor="middle" class="label">Давление нагнетания</text>
+  <text x="880" y="412" text-anchor="middle" class="small">после насоса</text>
+  <circle class="badge" cx="838" cy="288" r="14"/>
+  <text x="838" y="293" text-anchor="middle" class="kt">2</text>
+
+  <!-- Valve1: клапан стендера -->
+  <path d="M1040,404 L1040,456 L1080,430 z" fill="#ffffff" stroke="#37474f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M1120,404 L1120,456 L1080,430 z" fill="#ffffff" stroke="#37474f" stroke-width="4" stroke-linejoin="round"/>
+  <line x1="1080" y1="404" x2="1080" y2="372" stroke="#37474f" stroke-width="4"/>
+  <circle cx="1080" cy="356" r="16" fill="#ffffff" stroke="#37474f" stroke-width="4"/>
+  <text x="1080" y="506" text-anchor="middle" class="label">Клапан стендера Valve1</text>
+
+  <!-- Танкер -->
+  <rect x="1190" y="230" width="200" height="420" rx="28" fill="#f7fafc" stroke="#37474f" stroke-width="3"/>
+  <rect x="1193" y="390" width="194" height="257" rx="24" fill="#7fc8e8" opacity="0.75"/>
+  <line x1="1193" y1="390" x2="1387" y2="390" stroke="#2f8fb8" stroke-width="3"/>
+  <text x="1290" y="212" text-anchor="middle" class="label">Танкер</text>
+  <text x="1290" y="470" text-anchor="middle" class="small">пропан</text>
+
+  <!-- Шкала уровня -->
+  <line x1="1392" y1="260" x2="1392" y2="630" stroke="#5b6b78" stroke-width="2"/>
+  <line x1="1388" y1="260" x2="1398" y2="260" stroke="#5b6b78" stroke-width="2"/>
+  <line x1="1388" y1="352" x2="1398" y2="352" stroke="#5b6b78" stroke-width="2"/>
+  <line x1="1388" y1="445" x2="1398" y2="445" stroke="#5b6b78" stroke-width="2"/>
+  <line x1="1388" y1="537" x2="1398" y2="537" stroke="#5b6b78" stroke-width="2"/>
+  <line x1="1388" y1="630" x2="1398" y2="630" stroke="#5b6b78" stroke-width="2"/>
+  <text x="1404" y="265" class="small">100</text>
+  <text x="1404" y="357" class="small">75</text>
+  <text x="1404" y="450" class="small">50</text>
+  <text x="1404" y="542" class="small">25</text>
+  <text x="1404" y="635" class="small">0 %</text>
+
+  <!-- L3: уровень пропана -->
+  <line class="leader" x1="1492" y1="350" x2="1396" y2="405"/>
+  <circle class="bubble" cx="1512" cy="322" r="34"/>
+  <text x="1512" y="328" text-anchor="middle" class="tag">L3</text>
+  <text x="1512" y="382" text-anchor="middle" class="label">Уровень пропана</text>
+  <text x="1512" y="402" text-anchor="middle" class="small">в танкере, %</text>
+  <circle class="badge" cx="1472" cy="282" r="14"/>
+  <text x="1472" y="287" text-anchor="middle" class="kt">3</text>
+
+  <!-- Легенда -->
+  <line x1="60" y1="760" x2="1540" y2="760" stroke="#d5dde3" stroke-width="2"/>
+  <text x="60" y="796" class="label">Контрольные точки ПМИ</text>
+  <circle class="badge" cx="76" cy="826" r="12"/>
+  <text x="76" y="831" text-anchor="middle" class="kt">1</text>
+  <text x="96" y="831" class="legend">PN1 — давление азота на трубе до насоса</text>
+  <circle class="badge" cx="476" cy="826" r="12"/>
+  <text x="476" y="831" text-anchor="middle" class="kt">2</text>
+  <text x="496" y="831" class="legend">P2 — давление нагнетания после насоса</text>
+  <circle class="badge" cx="876" cy="826" r="12"/>
+  <text x="876" y="831" text-anchor="middle" class="kt">3</text>
+  <text x="896" y="831" class="legend">L3 — уровень пропана в танкере, %</text>
+
+  <text x="1540" y="796" text-anchor="end" class="small">Схема-черновик. Доработать для ПМИ и презентации.</text>
+  <text x="1540" y="818" text-anchor="end" class="small">Поток: бутан + азот → насос → клапан стендера → танкер.</text>
+</svg>
