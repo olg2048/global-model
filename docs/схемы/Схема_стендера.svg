@@ -61,12 +61,12 @@
   <circle class="badge" cx="838" cy="288" r="14"/>
   <text x="838" y="293" text-anchor="middle" class="kt">2</text>
 
-  <!-- Valve1: клапан стендера -->
+  <!-- Valve2: клапан стендера -->
   <path d="M1040,404 L1040,456 L1080,430 z" fill="#ffffff" stroke="#37474f" stroke-width="4" stroke-linejoin="round"/>
   <path d="M1120,404 L1120,456 L1080,430 z" fill="#ffffff" stroke="#37474f" stroke-width="4" stroke-linejoin="round"/>
   <line x1="1080" y1="404" x2="1080" y2="372" stroke="#37474f" stroke-width="4"/>
   <circle cx="1080" cy="356" r="16" fill="#ffffff" stroke="#37474f" stroke-width="4"/>
-  <text x="1080" y="506" text-anchor="middle" class="label">Клапан стендера Valve1</text>
+  <text x="1080" y="506" text-anchor="middle" class="label">Клапан стендера Valve2</text>
 
   <!-- Танкер -->
   <rect x="1190" y="230" width="200" height="420" rx="28" fill="#f7fafc" stroke="#37474f" stroke-width="3"/>
