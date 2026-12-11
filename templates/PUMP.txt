@@ -1,20 +1,20 @@
-#PV#=#MPV#;
 if (#ACC#>0.0)
 {
-if (#MV#>#PV#)
+if (#MV#>#MPV#)
 {
-#PV#=#PV#+1.0/#ACC#;
-if (#PV#>#MV#) {#PV#=#MV#;}
+#MPV#=#MPV#+1.0/#ACC#;
+if (#MPV#>#MV#) {#MPV#=#MV#;}
 }
-if (#MV#<#PV#)
+if (#MV#<#MPV#)
 {
-#PV#=#PV#-1.0/#ACC#;
-if (#PV#<#MV#) {#PV#=#MV#;}
+#MPV#=#MPV#-1.0/#ACC#;
+if (#MPV#<#MV#) {#MPV#=#MV#;}
 }
 }
 else
 {
-#PV#=#MV#;
+#MPV#=#MV#;
 }
-if (#PV#<0.0) {#PV#=0.0;}
-if (#PV#>1.0) {#PV#=1.0;}
+if (#MPV#<0.0) {#MPV#=0.0;}
+if (#MPV#>1.0) {#MPV#=1.0;}
+#PV#=#MPV#;

@@ -52,10 +52,10 @@
     <rect class="box" x="420" y="150" width="200" height="100" rx="12" stroke="#2f6f4e"/>
     <text x="436" y="178" class="name">Pump1</text>
     <text x="436" y="196" class="type">PUMP · насос</text>
+    <text x="436" y="214" class="port">состояние: MPV</text>
     <text x="432" y="236" class="port">MV</text>
     <text x="608" y="236" text-anchor="end" class="port">PV</text>
-    <text x="520" y="244" text-anchor="middle" class="port">MPV</text>
-    <circle class="dot" cx="420" cy="230" r="4"/><circle class="dot" cx="620" cy="230" r="4"/><circle class="dot" cx="520" cy="250" r="4"/>
+    <circle class="dot" cx="420" cy="230" r="4"/><circle class="dot" cx="620" cy="230" r="4"/>
   </g>
 
   <!-- press_din1 -->
@@ -96,10 +96,10 @@
     <rect class="box" x="420" y="470" width="200" height="100" rx="12" stroke="#2f6f4e"/>
     <text x="436" y="498" class="name">Valve2</text>
     <text x="436" y="516" class="type">VALVE · клапан стендера</text>
+    <text x="436" y="534" class="port">состояние: MPV</text>
     <text x="432" y="556" class="port">MV</text>
     <text x="608" y="556" text-anchor="end" class="port">PV</text>
-    <text x="520" y="564" text-anchor="middle" class="port">MPV</text>
-    <circle class="dot" cx="420" cy="550" r="4"/><circle class="dot" cx="620" cy="550" r="4"/><circle class="dot" cx="520" cy="570" r="4"/>
+    <circle class="dot" cx="420" cy="550" r="4"/><circle class="dot" cx="620" cy="550" r="4"/>
   </g>
 
   <!-- ValveOpen -->
@@ -164,10 +164,6 @@
   <path class="flow" d="M220,250 V360 H1120 V470" stroke="#0b6e99" marker-end="url(#arr)"/>
   <text x="600" y="350" text-anchor="middle" class="sig">PN1_PV</text>
 
-  <!-- Обратная связь Pump1 MPV -->
-  <path class="flow dash" d="M670,230 V310 H520 V250" stroke="#8a98a5" marker-end="url(#arr)"/>
-  <text x="600" y="300" text-anchor="middle" class="port">MPV (обратная связь)</text>
-
   <!-- VALVE_CMD -->
   <text x="300" y="544" class="tag">VALVE_CMD</text>
   <path class="flow" d="M380,550 H420" stroke="#8a98a5" marker-end="url(#arr)"/>
@@ -178,9 +174,6 @@
 
   <!-- Ветка к ValveClosed -->
   <path class="flow" d="M670,550 V700 H820 V760" stroke="#2f8f6b" marker-end="url(#arr)"/>
-
-  <!-- Обратная связь Valve2 MPV -->
-  <path class="flow dash" d="M670,550 V620 H520 V570" stroke="#8a98a5" marker-end="url(#arr)"/>
 
   <!-- ValveOpen.OUT1 -> Follow1.OPEN -->
   <path class="flow" d="M920,550 H1020" stroke="#d97706" marker-end="url(#arr)"/>
@@ -218,8 +211,6 @@
   <text x="360" y="952" class="legend">Уровень</text>
   <line x1="480" y1="947" x2="530" y2="947" stroke="#d97706" stroke-width="2.5" stroke-dasharray="7 5"/>
   <text x="540" y="952" class="legend">Дискретные</text>
-  <line x1="680" y1="947" x2="730" y2="947" stroke="#8a98a5" stroke-width="2.5" stroke-dasharray="7 5"/>
-  <text x="740" y="952" class="legend">Обратная связь</text>
-  <line x1="920" y1="947" x2="970" y2="947" stroke="#8a98a5" stroke-width="2.5"/>
-  <text x="980" y="952" class="legend">Внешний сигнал / вход</text>
+  <line x1="680" y1="947" x2="730" y2="947" stroke="#8a98a5" stroke-width="2.5"/>
+  <text x="740" y="952" class="legend">Внешний сигнал / вход</text>
 </svg>

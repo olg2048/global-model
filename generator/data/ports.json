@@ -41,8 +41,8 @@
     "LOCKED":   { "kind": "template", "inputs": ["RUN","CLOSED","PIN"], "outputs": ["POUT","LOCKED"], "params": ["PEMERG"], "state": [], "passport": "LOCKED.md" },
     "FOLLOW":   { "kind": "template", "inputs": ["OPEN","PN2","RESET"], "outputs": ["L","TOPEN"], "params": ["L0","K","LMIN","LMAX"], "state": ["L","TOPEN"], "passport": "FOLLOW.md" },
 
-    "VALVE":    { "kind": "template", "inputs": ["MV","MPV"], "outputs": ["PV"], "params": ["VR"], "state": [], "passport": "VALVE.md" },
-    "PUMP":     { "kind": "template", "inputs": ["MV","MPV"], "outputs": ["PV"], "params": ["ACC"], "state": [], "passport": "PUMP.md" },
+    "VALVE":    { "kind": "template", "inputs": ["MV"], "outputs": ["PV"], "params": ["VR"], "state": ["MPV"], "passport": "VALVE.md" },
+    "PUMP":     { "kind": "template", "inputs": ["MV"], "outputs": ["PV"], "params": ["ACC"], "state": ["MPV"], "passport": "PUMP.md" },
     "AI":       { "kind": "template", "inputs": ["MPV"], "outputs": ["PV"], "params": ["SL","SH"], "state": [], "passport": "AI.md" }
   }
 }

@@ -1,13 +1,13 @@
+if (#MV#>#MPV#)
+{
+#MPV#=#MPV#+#VR#;
+if (#MPV#>#MV#) {#MPV#=#MV#;}
+}
+if (#MV#<#MPV#)
+{
+#MPV#=#MPV#-#VR#;
+if (#MPV#<#MV#) {#MPV#=#MV#;}
+}
+if (#MPV#<0.0) {#MPV#=0.0;}
+if (#MPV#>1.0) {#MPV#=1.0;}
 #PV#=#MPV#;
-if (#MV#>#PV#)
-{
-#PV#=#PV#+#VR#;
-if (#PV#>#MV#) {#PV#=#MV#;}
-}
-if (#MV#<#PV#)
-{
-#PV#=#PV#-#VR#;
-if (#PV#<#MV#) {#PV#=#MV#;}
-}
-if (#PV#<0.0) {#PV#=0.0;}
-if (#PV#>1.0) {#PV#=1.0;}
