@@ -11,7 +11,7 @@
 | `runner/Generator.cs` | внешний раннер на C# |
 | `runner/build.cmd` | сборка `ck201-gen.exe` |
 | `runner/run.cmd` | запуск с путями по умолчанию |
-| `tests/golden.txt` | эталон: 1363 строки, MD5 `f3cdaa…` |
+| `tests/golden.txt` | эталон: 1362 строки, MD5 `d99b232…` |
 | `studio/` | нативное приложение: FB-диаграмма, правка, сохранение, экспорт |
 
 ## Сборка
@@ -50,7 +50,7 @@ generator\runner\ck201-gen.exe --gnrc generator\data\GNRC.xlsx --templates templ
 
 При успехе раннер **ничего не печатает** и возвращает код 0. Ошибки — в stderr, код 1; неверные пути — код 2.
 
-Проверено: файл **побайтово совпадает** с эталоном `tests/golden.txt` — 1363 строки, MD5 `f3cdaacbca640682b0d1560a9f74bfc6`.
+Проверено: файл **побайтово совпадает** с эталоном `tests/golden.txt` — 1362 строки, MD5 `d99b232fd214c78e845114a8b9684b43`.
 
 ## Тесты
 

@@ -1347,8 +1347,7 @@ else if(__private["C61036_Inp16"]>0){__private["C61036_FO16"]=1; __private["C610
 __private["FO1"]=__private["C61036_PSHH811_FO"]; //First_OUT
 __private["FO2"]=__private["C61036_M201_ES_FO"]; //First_OUT
 __private["FO3"]=__private["C61036_HS_ESD3_FO"]; //First_OUT
-__private["FO4"]=__private["C61036_MS277_FO
-"]; //First_OUT
+__private["FO4"]=__private["C61036_MS277_FO"]; //First_OUT
 __private["FO5"]=__private["C61036_HS_ESD2_FO"]; //First_OUT
 __private["FO6"]=__private["C61036_ESD1_FO"]; //First_OUT
 __private["FO7"]=__private["C61036_DCS1_FO"]; //First_OUT

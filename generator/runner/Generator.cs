@@ -461,14 +461,14 @@ public static class Program
                     if (KIns == 1) s8 = SelectOutPosition(Mid(Outs, i55, i6 - i55));
                     else s8 = SelectOutPosition(Mid(Outs, i55 + 1, i6 - i55 - 1));
                     string s9 = "__private[\"FACT" + KIns.ToString() + "\"]";
-                    string s10 = SelectInPosition(Mid(Ins, i3 + 1, i2 - i3));
+                    string s10 = SelectInPosition(Mid(Ins, i3 + 1, i2 - i3).Trim());
                     string s12 = "__private[\"" + XYS + "_TFACT\"]";
                     string s3 = s9 + "=((" + s10 + "==" + s8 + "&&" + s9 + "==0" + ") ? " + s12 + ":" + s9 + ");";
                     WriteOut(s3 + " //" + TypeS);
                 }
                 else
                 {
-                    string s3 = "__private[\"" + XYS + "_" + Mid(Ins, i1, i3 - i1) + "\"]=" + SelectInPosition(Mid(Ins, i3 + 1, i2 - i3)) + ";";
+                    string s3 = "__private[\"" + XYS + "_" + Mid(Ins, i1, i3 - i1).Trim() + "\"]=" + SelectInPosition(Mid(Ins, i3 + 1, i2 - i3).Trim()) + ";";
                     WriteOut(s3 + " //" + TypeS);
                 }
             }
@@ -489,7 +489,7 @@ public static class Program
             int i3 = InStr(i1, Outs, "=");
             if (i3 > 0)
             {
-                string Outs2 = Mid(Outs, i3 + 1, i2 - i3);
+                string Outs2 = Mid(Outs, i3 + 1, i2 - i3).Trim();
                 if (InStr("0123456789", Mid(Outs2, 1, 1)) > 0)
                 {
                     // присваивается число — оставляем как есть
@@ -503,7 +503,7 @@ public static class Program
                 {
                     Outs2 = "__private[\"" + XYS + "_" + Outs2 + "\"]";
                 }
-                string s3 = SelectOutPosition(Mid(Outs, i1, i3 - i1)) + "=" + Outs2 + ";";
+                string s3 = SelectOutPosition(Mid(Outs, i1, i3 - i1).Trim()) + "=" + Outs2 + ";";
                 WriteOut(s3 + " //" + TypeS);
             }
             i1 = i2 + 2;
