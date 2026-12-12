@@ -1212,6 +1212,46 @@ namespace GnrcStudio
             return path;
         }
 
+        // C# only for one block: used by the inspector's «C#» button.
+        public string GenerateBlockCode(string templatesDir, GnrcNode node)
+        {
+            if (node == null || node.ExcelRow < 1 || node.ExcelRow > Rows.Count || Rows.Count == 0) return "";
+            List<string[]> rows = new List<string[]>();
+            rows.Add(Rows[0]);
+            rows.Add(Rows[node.ExcelRow - 1]);
+
+            StringWriter writer = new StringWriter();
+            writer.NewLine = "\r\n";
+            TextWriter oldError = Console.Error;
+            StringWriter errors = new StringWriter();
+            Program.Errors = 0;
+            Program.TemplatesDir = templatesDir;
+            try
+            {
+                Console.SetError(errors);
+                Program.Writer = writer;
+                Program.Cmain(rows);
+            }
+            catch (Exception ex)
+            {
+                errors.WriteLine(ex.Message);
+                Program.Errors++;
+            }
+            finally
+            {
+                Console.SetError(oldError);
+            }
+
+            string code = writer.ToString();
+            string errorText = errors.ToString();
+            if (Program.Errors > 0 && errorText.Length > 0)
+            {
+                code = code + "\r\n// ОШИБКИ ГЕНЕРАЦИИ:\r\n// " +
+                    errorText.Replace("\r\n", "\r\n// ").TrimEnd();
+            }
+            return code;
+        }
+
         public ExportResult Export(string templatesDir, string outPath)
         {
             ExportResult result = new ExportResult();

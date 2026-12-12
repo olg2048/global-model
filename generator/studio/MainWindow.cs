@@ -876,6 +876,27 @@ namespace GnrcStudio
                 ". Положение сохраняется вместе с книгой; связи перестроены.");
         }
 
+        void ShowBlockCode(GnrcNode node)
+        {
+            if (doc == null || node == null) return;
+            try
+            {
+                string code = doc.GenerateBlockCode(templatesDir, node);
+                if (string.IsNullOrEmpty(code.Trim()))
+                {
+                    SetStatus("Для блока " + node.Coord + " код не сгенерирован.");
+                    return;
+                }
+                BlockCodeWindow window = new BlockCodeWindow(node, code);
+                window.Owner = this;
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "C#", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         void ShowScheme()
         {
             if (doc == null)
@@ -1220,6 +1241,14 @@ namespace GnrcStudio
             row.Margin = new Thickness(0, 4, 0, 8);
             row.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
             inspector.Children.Add(row);
+
+            StackPanel codeActions = new StackPanel();
+            codeActions.Orientation = Orientation.Horizontal;
+            codeActions.Margin = new Thickness(0, 0, 0, 8);
+            Button codeButton = MakeButton("C#", delegate { ShowBlockCode(node); }, "Показать сгенерированный C# этого блока");
+            codeButton.MinWidth = 48;
+            codeActions.Children.Add(codeButton);
+            inspector.Children.Add(codeActions);
 
             AddFieldEdit("Координата", node.Coord, new EditTag(node.Coord, "coord", ""),
                 "Координата C<лист><блок>. Можно перетащить блок мышью на диаграмме.");
