@@ -17,13 +17,14 @@
 | Путь | Роль |
 |---|---|
 | `README.md` | краткое описание проекта для быстрого входа |
-| `generator/data/` | `GNRC.xlsx` — конфигурация, один лист |
+| `generator/data/` | `GNRC.xlsx` — стартовая книга (учебный «Стендер»); полная модель — `examples/GNRC/GNRC.xlsx` |
 | `templates/` | 29 txt-шаблонов; исполняемые файлы генератора, не описания |
 | `generator/runner/` | C#-раннер `model-gen.exe`, `build.cmd`, `run.cmd` |
 | `generator/studio/` | нативное WPF-приложение `gnrc-studio.exe`: список проектов при запуске, новый проект, блоки, FB-диаграмма, полная правка строки, сохранение через Excel COM, экспорт C# |
 | `progects/` | проекты конфигурации `.xlsx`; создаётся приложением, не версионируется |
-| `generator/tests/` | `golden.txt` — эталонный вывод 1362 строки |
+| `generator/tests/` | `golden.txt` — эталонный вывод 116 строк |
 | `examples/Стендер/` | учебный пример: технологическая схема, реализация на ФБ, испытания, проект |
+| `examples/GNRC/` | полная модель ЦК201: `GNRC.xlsx` и `golden.txt` (1362 строки) |
 | `build-kit.cmd`, `build-kit.ps1` | комплект пользователя в `releases/`: приложение, обзор, руководство PDF |
 | `tools/` | `md2html.ps1` — Markdown → HTML для PDF руководства |
 | `presentation/11_Письмо_коллегам_и_план/` | служебная записка с тремя шаблонами 3a–3c |
@@ -51,7 +52,7 @@
 **Правила:**
 
 - Раннер `generator/runner/model-gen.exe` читает `GNRC.xlsx` и `templates`, пишет вывод в `--out`. Excel не нужен.
-- Генератор проверен: вывод — 1362 строки, MD5 `d99b232…`.
+- Генератор проверен: вывод — 116 строк, MD5 `7da05de5…`.
 - Перед запуском сохранить эталон `generator/tests/golden.txt`; вывод пишется в `out/`.
 - Рабочие артефакты — только внутри проекта. Ссылки на `D:\D\GlobalModelConfigurator_МАТЕРИАЛЫ` допустимы как на источник, но не как на зависимость: без этой папки проект должен работать.
 
@@ -124,8 +125,9 @@
 
 | Факт | Значение |
 |---|---|
-| Конфигурация | `generator/data/GNRC.xlsx`, лист `GNRC`; A–I — данные блока, J/K — X/Y для Studio |
-| Эталон | `generator/tests/golden.txt`, 1362 строки, MD5 `d99b232…` |
+| Конфигурация | `generator/data/GNRC.xlsx` — стартовая книга «Стендер»; полная модель — `examples/GNRC/GNRC.xlsx`; лист `GNRC`; A–I — данные блока, J/K — X/Y для Studio |
+| Эталон | `generator/tests/golden.txt`, 116 строк, MD5 `7da05de5…` (стартовый Стендер) |
+| Полная модель | `examples/GNRC/GNRC.xlsx` + `examples/GNRC/golden.txt`, 1362 строки, MD5 `d99b232…` |
 | Шаблоны | `templates/`, 29 txt |
 | Раннер | `generator/runner/model-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
@@ -138,7 +140,7 @@
 | Принцип ШМ | ШМ — FB-диаграмма в глобальной C#-модели; обмен с АСУТП — только через МАСУ |
 | Шаблонов 2023 (в материалах) | 17, `D:\D\GlobalModelConfigurator_МАТЕРИАЛЫ\03_Модель_GNRCK201_версии\` |
 | Встроенных типов | 12: `EQ, SUB, DIV, ADD, MUL, MOVE, LT, LE, GE, AND, OR, NUMBITS` |
-| Строк `GNRC` с `H+` в v8 | 360 |
+| Строк `GNRC` с `H+` в v8 | 360 (полная модель `examples/GNRC`) |
 | Git-репозиторий | корень проекта, ветка `main` |
 | Релизы | `releases/GNRC-Studio-v<N>-<ГГГГ-ММ-ДД>.zip` — локально, вне git; только архив, без папки; сборка — `build-release.cmd` |
 | Презентация | `presentation/deck.md` — источник; сборка — `presentation\build.cmd` → `dist/deck.html` (в git не входит) |

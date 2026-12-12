@@ -8,7 +8,7 @@ public static class UnitStudio
 {
     public static void Run()
     {
-        string gnrc = Path.Combine(TestRunner.Root, @"generator\data\GNRC.xlsx");
+        string gnrc = Path.Combine(TestRunner.Root, @"examples\GNRC\GNRC.xlsx");
         string ports = Path.Combine(TestRunner.Root, @"generator\data\ports.json");
         GnrcDocument doc = GnrcDocument.Load(gnrc, ports);
 

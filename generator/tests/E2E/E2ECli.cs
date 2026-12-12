@@ -40,7 +40,18 @@ public static class E2ECli
             byte[] bytes = File.ReadAllBytes(out1);
             TestRunner.Ok("e2e.no.bom", !(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF));
             TestRunner.Ok("e2e.crlf", ContainsBytes(bytes, new byte[] { 13, 10 }));
-            TestRunner.Ok("e2e.cp1251", ContainsBytes(bytes, Encoding.GetEncoding(1251).GetBytes("Лист")));
+            string fullGnrc = Path.Combine(TestRunner.Root, "examples", "GNRC", "GNRC.xlsx");
+            if (File.Exists(fullGnrc))
+            {
+                string outFull = Path.Combine(temp, "full.txt");
+                RunExe(exe, "--gnrc \"" + fullGnrc + "\" --templates \"" + tpl + "\" --out \"" + outFull + "\"", ref stdout, ref stderr, out code);
+                byte[] fullBytes = File.ReadAllBytes(outFull);
+                TestRunner.Ok("e2e.cp1251", ContainsBytes(fullBytes, Encoding.GetEncoding(1251).GetBytes("Лист")));
+            }
+            else
+            {
+                TestRunner.Ok("e2e.cp1251", false);
+            }
 
             RunExe(exe, "--gnrc \"" + Path.Combine(temp, "none.xlsx") + "\" --templates \"" + tpl + "\" --out \"" + Path.Combine(temp, "x.txt") + "\"", ref stdout, ref stderr, out code);
             TestRunner.Eq("e2e.missing.gnrc.exit", "2", code.ToString());

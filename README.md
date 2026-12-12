@@ -60,7 +60,7 @@ generator\runner\model-gen.exe --gnrc "progects\Стендер.xlsx" --templates
 
 ## Gnrc Studio
 
-Одно нативное приложение: открывает `GNRC.xlsx`, показывает FB-диаграмму, правит входы, сохраняет книгу и экспортирует C#.
+Одно нативное приложение: открывает стартовый `Стендер.xlsx` или `GNRC.xlsx`, показывает FB-диаграмму, правит входы, сохраняет книгу и экспортирует C#.
 
 ```bat
 generator\studio\run-studio.cmd
