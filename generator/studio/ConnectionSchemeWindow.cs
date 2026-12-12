@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -77,6 +78,7 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("+", delegate { Zoom(1.25); }, "Приблизить"));
             tools.Children.Add(MakeButton("PNG связей", delegate { ExportPng(); }, "Сохранить схему связей в PNG"));
             tools.Children.Add(MakeButton("Открыть схему…", delegate { OpenTechnology(); }, "Привязать технологическую схему к листу"));
+            tools.Children.Add(MakeButton("?", delegate { ShowHelp(); }, "Справка по схемам"));
 
             Border bar = new Border();
             bar.Background = Brushes.White;
@@ -144,6 +146,21 @@ namespace GnrcStudio
 
             FillSheets(initialSheet);
             Loaded += delegate { Fit(); };
+            PreviewKeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.Key == Key.F1)
+                {
+                    ShowHelp();
+                    e.Handled = true;
+                }
+            };
+        }
+
+        void ShowHelp()
+        {
+            HelpWindow window = new HelpWindow(HelpContext.Schemes);
+            window.Owner = this;
+            window.ShowDialog();
         }
 
         static Button MakeButton(string text, RoutedEventHandler click, string tip)

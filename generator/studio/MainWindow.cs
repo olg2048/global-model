@@ -916,6 +916,11 @@ namespace GnrcStudio
             arrange.Header = "Разложить по связям";
             arrange.Click += delegate { ArrangeByConnections(); };
             menu.Items.Add(arrange);
+            menu.Items.Add(new Separator());
+            MenuItem help = new MenuItem();
+            help.Header = "Справка";
+            help.Click += delegate { ShowHelp(); };
+            menu.Items.Add(help);
             menu.PlacementTarget = diagram;
             menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
             menu.IsOpen = true;
@@ -1272,6 +1277,10 @@ namespace GnrcStudio
             Button codeButton = MakeButton("C#", delegate { ShowBlockCode(node); }, "Показать сгенерированный C# этого блока");
             codeButton.MinWidth = 48;
             codeActions.Children.Add(codeButton);
+
+            Button helpButton = MakeButton("?", delegate { ShowBlockHelp(node); }, "Справка по блоку");
+            helpButton.MinWidth = 32;
+            codeActions.Children.Add(helpButton);
             inspector.Children.Add(codeActions);
 
             AddFieldEdit("Координата", node.Coord, new EditTag(node.Coord, "coord", ""),
@@ -1714,7 +1723,20 @@ namespace GnrcStudio
 
         void ShowHelp()
         {
-            HelpWindow window = new HelpWindow();
+            if (selectedNode != null)
+            {
+                ShowBlockHelp(selectedNode);
+                return;
+            }
+            HelpWindow window = new HelpWindow(HelpContext.General);
+            window.Owner = this;
+            window.ShowDialog();
+        }
+
+        void ShowBlockHelp(GnrcNode node)
+        {
+            if (node == null) return;
+            HelpWindow window = new HelpWindow("Справка: блок " + node.Coord, CommandHelp.BuildBlockText(node));
             window.Owner = this;
             window.ShowDialog();
         }

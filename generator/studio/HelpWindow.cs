@@ -4,12 +4,26 @@ using System.Windows.Media;
 
 namespace GnrcStudio
 {
-    // Окно справки: команды интерфейса и состав их функций.
+    // Окно справки: общая или по текущему контексту.
     public class HelpWindow : Window
     {
-        public HelpWindow()
+        public HelpWindow() : this(HelpContext.General)
         {
-            Title = "Команды GNRC Studio";
+        }
+
+        public HelpWindow(HelpContext context)
+        {
+            Build(CommandHelp.Title(context), CommandHelp.BuildText(context));
+        }
+
+        public HelpWindow(string title, string text)
+        {
+            Build(title, text);
+        }
+
+        void Build(string title, string text)
+        {
+            Title = title;
             WindowSizing.Size(this, 900, 700, 620, 420);
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             FontFamily = new FontFamily("Segoe UI");
@@ -29,21 +43,21 @@ namespace GnrcStudio
             DockPanel.SetDock(close, Dock.Bottom);
             panel.Children.Add(close);
 
-            TextBox text = new TextBox();
-            text.Text = CommandHelp.BuildText();
-            text.IsReadOnly = true;
-            text.AcceptsReturn = true;
-            text.AcceptsTab = true;
-            text.TextWrapping = TextWrapping.Wrap;
-            text.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-            text.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
-            text.FontFamily = new FontFamily("Segoe UI");
-            text.FontSize = 12.5;
-            text.Padding = new Thickness(10);
-            panel.Children.Add(text);
+            TextBox content = new TextBox();
+            content.Text = text;
+            content.IsReadOnly = true;
+            content.AcceptsReturn = true;
+            content.AcceptsTab = true;
+            content.TextWrapping = TextWrapping.Wrap;
+            content.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            content.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            content.FontFamily = new FontFamily("Segoe UI");
+            content.FontSize = 12.5;
+            content.Padding = new Thickness(10);
+            panel.Children.Add(content);
 
             Content = panel;
-            Loaded += delegate { text.Focus(); text.CaretIndex = 0; };
+            Loaded += delegate { content.Focus(); content.CaretIndex = 0; };
         }
     }
 }

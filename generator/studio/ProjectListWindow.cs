@@ -114,6 +114,16 @@ namespace GnrcStudio
             if (entries.Count > 0) list.SelectedIndex = 0;
             UpdateButtons();
             Loaded += delegate { list.Focus(); };
+            PreviewKeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.Key == Key.F1)
+                {
+                    HelpWindow help = new HelpWindow(HelpContext.ProjectList);
+                    help.Owner = this;
+                    help.ShowDialog();
+                    e.Handled = true;
+                }
+            };
         }
 
         static Button MakeButton(string text, double width)

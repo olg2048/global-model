@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace GnrcStudio
@@ -44,6 +45,16 @@ namespace GnrcStudio
 
             Content = panel;
             Loaded += delegate { text.Focus(); text.CaretIndex = 0; };
+            PreviewKeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.Key == Key.F1)
+                {
+                    HelpWindow help = new HelpWindow(HelpContext.InputStates);
+                    help.Owner = this;
+                    help.ShowDialog();
+                    e.Handled = true;
+                }
+            };
         }
     }
 }

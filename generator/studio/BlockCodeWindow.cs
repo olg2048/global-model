@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 
@@ -39,6 +40,7 @@ namespace GnrcStudio
             actions.Margin = new Thickness(10, 4, 10, 8);
             actions.Children.Add(MakeButton("Копировать", delegate { CopyCode(); }, "Скопировать код в буфер обмена"));
             actions.Children.Add(MakeButton("Сохранить…", delegate { SaveCode(node); }, "Сохранить код в файл"));
+            actions.Children.Add(MakeButton("?", delegate { ShowHelp(); }, "Справка по C# блока"));
             DockPanel.SetDock(actions, Dock.Bottom);
             root.Children.Add(actions);
 
@@ -54,6 +56,22 @@ namespace GnrcStudio
             text.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
             text.TextWrapping = TextWrapping.NoWrap;
             root.Children.Add(text);
+
+            PreviewKeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.Key == Key.F1)
+                {
+                    ShowHelp();
+                    e.Handled = true;
+                }
+            };
+        }
+
+        void ShowHelp()
+        {
+            HelpWindow window = new HelpWindow(HelpContext.BlockCode);
+            window.Owner = this;
+            window.ShowDialog();
         }
 
         static Button MakeButton(string text, RoutedEventHandler click, string tip)
