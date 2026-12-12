@@ -229,7 +229,6 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("Блок +", delegate { AddBlock(); }, "Добавить блок в проект"));
             tools.Children.Add(MakeButton("Лист +", delegate { NewSheet(); }, "Создать лист FB-диаграммы"));
             tools.Children.Add(MakeButton("Проверка", delegate { ShowValidation(); }, "Проверить входы и связи (Ctrl+Shift+V)"));
-            tools.Children.Add(MakeButton("Схемы", delegate { ShowScheme(); }, "Схемы связей и технологии проекта"));
             saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
             tools.Children.Add(saveButton);
             tools.Children.Add(MakeButton("Экспорт", delegate { ExportAs(); }, "Собрать программу C# для АСУСИМ"));
@@ -332,6 +331,7 @@ namespace GnrcStudio
             diagram.InputChanged += ApplyInput;
             diagram.PositionChanged += MoveBlockByDrag;
             diagram.StatusChanged += delegate(string text) { if (text.Length > 0) SetStatus(text); };
+            diagram.RightClicked += delegate(Point point) { ShowDiagramMenu(); };
             Grid.SetColumn(diagram, 1);
             grid.Children.Add(diagram);
 
@@ -897,6 +897,27 @@ namespace GnrcStudio
             }
         }
 
+        void ShowDiagramMenu()
+        {
+            ContextMenu menu = new ContextMenu();
+            MenuItem schemes = new MenuItem();
+            schemes.Header = "Схемы…";
+            schemes.Click += delegate { ShowScheme(); };
+            menu.Items.Add(schemes);
+            menu.Items.Add(new Separator());
+            MenuItem fit = new MenuItem();
+            fit.Header = "Вся схема";
+            fit.Click += delegate { diagram.Fit(); };
+            menu.Items.Add(fit);
+            MenuItem arrange = new MenuItem();
+            arrange.Header = "Разложить по связям";
+            arrange.Click += delegate { ArrangeByConnections(); };
+            menu.Items.Add(arrange);
+            menu.PlacementTarget = diagram;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+            menu.IsOpen = true;
+        }
+
         void ShowScheme()
         {
             if (doc == null)
@@ -1207,7 +1228,7 @@ namespace GnrcStudio
                 if (selectedEdge != null) { RenderEdgeInspector(selectedEdge); return; }
                 if (selectedNode == null)
                 {
-                    AddHint("Выберите блок на схеме.\n\nПротяните связь: нажмите выход → вход.\nПравая кнопка мыши — панорама, колесо — масштаб.");
+                    AddHint("Выберите блок на схеме.\n\nПротяните связь: нажмите выход → вход.\nПравая кнопка мыши — панорама, короткий правый клик — меню, колесо — масштаб.");
                     return;
                 }
                 RenderNodeInspector(selectedNode);

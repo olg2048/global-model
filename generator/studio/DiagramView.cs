@@ -119,6 +119,7 @@ namespace GnrcStudio
         public event Action<GnrcEdge> EdgePicked;
         public event Action<string> StatusChanged;
         public event Action<string, int, int> PositionChanged;
+        public event Action<Point> RightClicked;
 
         public DiagramView()
         {
@@ -1114,11 +1115,16 @@ namespace GnrcStudio
             base.OnMouseRightButtonUp(e);
             if (panning)
             {
+                Point end = e.GetPosition(this);
+                double dx = end.X - panStart.X;
+                double dy = end.Y - panStart.Y;
+                bool shortClick = dx * dx + dy * dy < 16;
                 panning = false;
                 panLeft = false;
                 ReleaseMouseCapture();
                 Cursor = (handMode || spaceDown) ? Cursors.Hand : Cursors.Arrow;
                 e.Handled = true;
+                if (shortClick && RightClicked != null) RightClicked(end);
             }
         }
 
