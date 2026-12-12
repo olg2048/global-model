@@ -196,7 +196,7 @@ namespace GnrcStudio
             view.Header = "_Вид";
             AddItem(view, "Вся схема", "", delegate { diagram.Fit(); });
             AddItem(view, "Разложить по связям", "", delegate { ArrangeByConnections(); });
-            AddItem(view, "Схема связей…", "", delegate { ShowScheme(); });
+            AddItem(view, "Схемы…", "", delegate { ShowScheme(); });
             AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
             AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
             MenuItem hand = AddItem(view, "Рука (перетаскивание схемы)", "Space + мышь", delegate { });
@@ -229,7 +229,7 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("Блок +", delegate { AddBlock(); }, "Добавить блок в проект"));
             tools.Children.Add(MakeButton("Лист +", delegate { NewSheet(); }, "Создать лист FB-диаграммы"));
             tools.Children.Add(MakeButton("Проверка", delegate { ShowValidation(); }, "Проверить входы и связи (Ctrl+Shift+V)"));
-            tools.Children.Add(MakeButton("Схема связей", delegate { ShowScheme(); }, "Построить схему связей проекта"));
+            tools.Children.Add(MakeButton("Схемы", delegate { ShowScheme(); }, "Схемы связей и технологии проекта"));
             saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
             tools.Children.Add(saveButton);
             tools.Children.Add(MakeButton("Экспорт", delegate { ExportAs(); }, "Собрать программу C# для АСУСИМ"));
@@ -885,13 +885,13 @@ namespace GnrcStudio
             }
             try
             {
-                ConnectionSchemeWindow window = new ConnectionSchemeWindow(doc, projectName);
+                ConnectionSchemeWindow window = new ConnectionSchemeWindow(doc, projectName, currentSheet);
                 window.Owner = this;
                 window.ShowDialog();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Схема связей", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, ex.Message, "Схемы", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
