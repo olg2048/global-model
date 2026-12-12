@@ -1,4 +1,4 @@
-# Генератор ЦК201
+# Генератор моделей АСУСИМ
 
 Конфигурация, шаблоны и внешний раннер, который работает **без Excel**.
 
@@ -7,9 +7,9 @@
 | Путь | Что это |
 |---|---|
 | `data/GNRC.xlsx` | конфигурация, один лист `GNRC`, без макросов |
-| `../templates/*.txt` | 26 исполняемых шаблонов (каталог `templates` в корне проекта, не описания) |
+| `../templates/*.txt` | 29 исполняемых шаблонов (каталог `templates` в корне проекта, не описания) |
 | `runner/Generator.cs` | внешний раннер на C# |
-| `runner/build.cmd` | сборка `ck201-gen.exe` |
+| `runner/build.cmd` | сборка `model-gen.exe` |
 | `runner/run.cmd` | запуск с путями по умолчанию |
 | `tests/golden.txt` | эталон: 1362 строки, MD5 `d99b232…` |
 | `studio/` | нативное приложение: FB-диаграмма, правка, сохранение, экспорт |
@@ -24,27 +24,35 @@ generator\runner\build.cmd
 
 Требуется только .NET Framework 4.x (есть в Windows). Excel не нужен.
 
-## Запуск
+## Командная строка
+
+`model-gen.exe` — консольный генератор. На вход принимает **любую** книгу проекта с листом `GNRC`, на выход пишет один C#-файл. Имя параметра `--gnrc` историческое: это путь к книге, а не указание на конкретный проект.
 
 ```bat
-generator\runner\run.cmd
+model-gen.exe --gnrc <книга.xlsx> [--templates <папка>] [--out <файл>]
 ```
 
-Или с явными путями:
+Примеры:
 
 ```bat
-generator\runner\ck201-gen.exe --gnrc generator\data\GNRC.xlsx --templates templates --out out\Программа С для АСУСИМ.txt
+:: базовый GNRC
+generator\runner\model-gen.exe --gnrc generator\data\GNRC.xlsx --templates templates --out out\Программа С для АСУСИМ.txt
+
+:: проект Стендер или любой другой из progects
+generator\runner\model-gen.exe --gnrc "progects\Стендер.xlsx" --templates templates --out "out\Стендер.txt"
 ```
 
-Параметры:
+| Параметр | По умолчанию | Что задаёт |
+|---|---|---|
+| `--gnrc` | `generator\data\GNRC.xlsx` | книга проекта с листом `GNRC` |
+| `--templates` | `templates` | папка txt-шаблонов |
+| `--out` | `out\Программа С для АСУСИМ.txt` | выходной C#-файл (cp1251) |
 
-| Параметр | По умолчанию |
-|---|---|
-| `--gnrc` | `generator\data\GNRC.xlsx` |
-| `--templates` | `templates` |
-| `--out` | `out\Программа С для АСУСИМ.txt` |
+`generator\runner\run.cmd` — то же без параметров: базовый `GNRC` и пути по умолчанию.
 
-Вход — только `.xlsx` с листом `GNRC`.
+Коды возврата: `0` — успех (генератор ничего не печатает), `1` — ошибка генерации (текст в stderr), `2` — не найдена книга или папка шаблонов.
+
+Studio при экспорте вызывает тот же код (`Program.Cmain`), поэтому результат совпадает с консольным запуском.
 
 ## Результат
 
@@ -58,7 +66,7 @@ generator\runner\ck201-gen.exe --gnrc generator\data\GNRC.xlsx --templates templ
 generator\tests\run-tests.cmd
 ```
 
-Уровни: `--unit` (64), `--integration` (12), `--e2e` (6 сценариев, 15 проверок). Подробно — `docs/14_ТЕСТЫ.md`.
+Уровни: `--unit` (215), `--integration` (12), `--e2e` (6 сценариев, 15 проверок). Подробно — `docs/14_ТЕСТЫ.md`.
 
 ## Gnrc Studio
 

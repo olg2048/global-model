@@ -19,7 +19,7 @@
 | `README.md` | краткое описание проекта для быстрого входа |
 | `generator/data/` | `GNRC.xlsx` — конфигурация, один лист |
 | `templates/` | 29 txt-шаблонов; исполняемые файлы генератора, не описания |
-| `generator/runner/` | C#-раннер `ck201-gen.exe`, `build.cmd`, `run.cmd` |
+| `generator/runner/` | C#-раннер `model-gen.exe`, `build.cmd`, `run.cmd` |
 | `generator/studio/` | нативное WPF-приложение `gnrc-studio.exe`: список проектов при запуске, новый проект, блоки, FB-диаграмма, полная правка строки, сохранение через Excel COM, экспорт C# |
 | `progects/` | проекты конфигурации `.xlsx`; создаётся приложением, не версионируется |
 | `generator/tests/` | `golden.txt` — эталонный вывод 1362 строки |
@@ -47,7 +47,7 @@
 
 **Правила:**
 
-- Раннер `generator/runner/ck201-gen.exe` читает `GNRC.xlsx` и `templates`, пишет вывод в `--out`. Excel не нужен.
+- Раннер `generator/runner/model-gen.exe` читает `GNRC.xlsx` и `templates`, пишет вывод в `--out`. Excel не нужен.
 - Генератор проверен: вывод — 1362 строки, MD5 `d99b232…`.
 - Перед запуском сохранить эталон `generator/tests/golden.txt`; вывод пишется в `out/`.
 - Рабочие артефакты — только внутри проекта. Ссылки на `D:\D\GlobalModelConfigurator_МАТЕРИАЛЫ` допустимы как на источник, но не как на зависимость: без этой папки проект должен работать.
@@ -123,7 +123,7 @@
 | Конфигурация | `generator/data/GNRC.xlsx`, лист `GNRC`; A–I — данные блока, J/K — X/Y для Studio |
 | Эталон | `generator/tests/golden.txt`, 1362 строки, MD5 `d99b232…` |
 | Шаблоны | `templates/`, 29 txt |
-| Раннер | `generator/runner/ck201-gen.exe` (C#) |
+| Раннер | `generator/runner/model-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
 | Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `GNRC.xlsx` |
 | Автотесты | 242: 215 unit, 12 integration, 15 E2E |

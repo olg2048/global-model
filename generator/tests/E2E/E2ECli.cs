@@ -7,7 +7,7 @@ public static class E2ECli
 {
     public static void Run()
     {
-        string exe = Path.Combine(TestRunner.Root, "generator", "runner", "ck201-gen.exe");
+        string exe = Path.Combine(TestRunner.Root, "generator", "runner", "model-gen.exe");
         if (!File.Exists(exe))
         {
             TestRunner.Ok("e2e.exe.exists", false);

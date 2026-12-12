@@ -8,7 +8,7 @@
 
 ## Что делает
 
-1. Читает `GNRC.xlsx`: тип блока, координата `Cxxxxx`, имя, входы, выходы, признак `+`.
+1. Читает книгу проекта (лист `GNRC`): тип блока, координата `Cxxxxx`, имя, входы, выходы, признак `+`.
 2. Разворачивает встроенные типы (12) и внешние txt-шаблоны (26).
 3. Подставляет имена и параметры.
 4. Пишет один файл `Программа С для АСУСИМ.txt` в кодировке cp1251; Excel не нужен.
@@ -18,8 +18,8 @@
 ```
 CONTROL (LD/FB, TREI UNIMODE PRO)
         ↓ перенос сегментов
-GNRC.xlsx + templates (26) + встроенные типы (12)
-        ↓ ck201-gen.exe
+GNRC.xlsx + templates (29) + встроенные типы (12)
+        ↓ model-gen.exe
 один C#-файл (cp1251)
         ↓
 АСУСИМ: компиляция → исполнение
@@ -33,7 +33,7 @@ GNRC.xlsx + templates (26) + встроенные типы (12)
 | Внешние шаблоны | 29 txt: 23 стандартных + `PRESS_DYN`, `LOCKED`, `FOLLOW` + `VALVE`, `PUMP`, `AI` |
 | Шаблон | фрагмент C# с метками `#IN#`, `#Q#`, `#PT#` |
 | Конфигурация | `generator/data/GNRC.xlsx`, лист `GNRC` |
-| Раннер | `generator/runner/ck201-gen.exe` (C#) |
+| Раннер | `generator/runner/model-gen.exe` (C#) |
 | Результат | `out/Программа С для АСУСИМ.txt`; эталон — `generator/tests/golden.txt` |
 
 ## Что сейчас
@@ -47,6 +47,16 @@ generator\tests\run-tests.cmd
 ```
 
 Пирамида и покрытие — `docs/14_ТЕСТЫ.md`.
+
+## Консольный генератор
+
+`model-gen.exe` принимает любую книгу проекта с листом `GNRC` — не только базовый `GNRC.xlsx`:
+
+```bat
+generator\runner\model-gen.exe --gnrc "progects\Стендер.xlsx" --templates templates --out "out\Стендер.txt"
+```
+
+Параметры, коды возврата и примеры — `generator/README.md`.
 
 ## Gnrc Studio
 
