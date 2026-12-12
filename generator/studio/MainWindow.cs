@@ -199,7 +199,7 @@ namespace GnrcStudio
             view.Header = "_Вид";
             AddItem(view, "Вся схема", "", delegate { diagram.Fit(); });
             AddItem(view, "Разложить по связям", "", delegate { ArrangeByConnections(); });
-            AddItem(view, "Схемы…", "", delegate { ShowScheme(); });
+            AddItem(view, "Схема…", "", delegate { ShowScheme(); });
             AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
             AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
             MenuItem hand = AddItem(view, "Рука (перетаскивание схемы)", "Space + мышь", delegate { });
@@ -904,7 +904,7 @@ namespace GnrcStudio
         {
             ContextMenu menu = new ContextMenu();
             MenuItem schemes = new MenuItem();
-            schemes.Header = "Схемы…";
+            schemes.Header = "Схема…";
             schemes.Click += delegate { ShowScheme(); };
             menu.Items.Add(schemes);
             menu.Items.Add(new Separator());
@@ -941,7 +941,7 @@ namespace GnrcStudio
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Схемы", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, ex.Message, "Схема", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

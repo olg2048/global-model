@@ -44,7 +44,7 @@ namespace GnrcStudio
         {
             this.projectName = projectName;
             document = doc;
-            Title = "Схемы — " + projectName;
+            Title = "Схема — " + projectName;
             Width = 1200;
             Height = 800;
             MinWidth = 720;
@@ -78,7 +78,7 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("+", delegate { Zoom(1.25); }, "Приблизить"));
             tools.Children.Add(MakeButton("PNG связей", delegate { ExportPng(); }, "Сохранить схему связей в PNG"));
             tools.Children.Add(MakeButton("Открыть схему…", delegate { OpenTechnology(); }, "Привязать технологическую схему к листу"));
-            tools.Children.Add(MakeButton("?", delegate { ShowHelp(); }, "Справка по схемам"));
+            tools.Children.Add(MakeButton("?", delegate { ShowHelp(); }, "Справка по схеме"));
 
             Border bar = new Border();
             bar.Background = Brushes.White;
