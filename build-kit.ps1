@@ -61,39 +61,11 @@ if (-not (Test-Path $overview)) { Fail "Overview file not found." }
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("gm-kit-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 
-$manualSource = Get-ChildItem (Join-Path $root "docs") -Filter "16_*.md" | Select-Object -First 1
-if (-not $manualSource) { Fail "User guide (docs\16_*.md) not found." }
-$manualHtml = Join-Path $tmp "manual.html"
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\md2html.ps1") -Source $manualSource.FullName -Out $manualHtml
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $manualHtml)) { Fail "Manual HTML build failed." }
-
-$edge = ""
-$pf86 = ${env:ProgramFiles(x86)}
-if ($pf86) { $edge = Join-Path $pf86 "Microsoft\Edge\Application\msedge.exe" }
-if (-not $edge -or -not (Test-Path $edge)) {
-    $edge = Join-Path $env:ProgramFiles "Microsoft\Edge\Application\msedge.exe"
-}
-if (-not (Test-Path $edge)) { Fail "Microsoft Edge not found. It is required to build the PDF manual." }
-
-$manualPdf = Join-Path $tmp "Руководство_пользователя.pdf"
-$profile = Join-Path $tmp "edge-profile"
-$uri = ([System.Uri]$manualHtml).AbsoluteUri
-& $edge --headless=new --disable-gpu --no-pdf-header-footer --user-data-dir="$profile" --print-to-pdf="$manualPdf" $uri
-
-# Edge returns before the PDF is fully written; wait for a stable file.
-$deadline = (Get-Date).AddSeconds(90)
-while ((Get-Date) -lt $deadline) {
-    if (Test-Path $manualPdf) {
-        $size = (Get-Item $manualPdf).Length
-        if ($size -gt 10000) {
-            Start-Sleep -Milliseconds 400
-            if ((Get-Item $manualPdf).Length -eq $size) { break }
-        }
-    }
-    Start-Sleep -Milliseconds 500
-}
-if (-not (Test-Path $manualPdf)) { Fail "Manual PDF build failed." }
-if ((Get-Item $manualPdf).Length -lt 10000) { Fail "Manual PDF looks empty." }
+$manualDir = Join-Path $tmp "manual"
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\build-manual.ps1") -OutDir $manualDir
+if ($LASTEXITCODE -ne 0) { Fail "Manual PDF build failed." }
+$manualPdf = Join-Path $manualDir "Руководство_пользователя.pdf"
+if (-not (Test-Path $manualPdf)) { Fail "Manual PDF not found." }
 
 Write-Host "[6/8] Stage $name"
 $stage = Join-Path $tmp $name
@@ -120,7 +92,9 @@ $text = $text.Replace("{{VERSION}}", "$Version").Replace("{{DATE}}", $date).Repl
 [System.IO.File]::WriteAllText((Join-Path $stage "README.txt"), $text, (New-Object System.Text.UTF8Encoding($true)))
 
 Write-Host "[7/8] Pack archive"
-Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+# Pack the folder contents, not the folder itself: Explorer already creates
+# a folder named after the archive, so this avoids double nesting.
+Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
 if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
 Write-Host "[8/8] Remove previous kits"

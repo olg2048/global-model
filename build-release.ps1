@@ -69,11 +69,10 @@ Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "gener
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")
 
-# User documentation only. Internal docs (architecture, plan, problems, source map, tests)
-# describe the source code and must not be shipped.
-$userDocs = Get-ChildItem (Join-Path $root "docs") -Filter "16_*.md"
-if (-not $userDocs) { Fail "User guide (docs\16_*.md) not found." }
-foreach ($doc in $userDocs) { Copy-Item $doc.FullName (Join-Path $stage "docs") }
+# User documentation only: the PDF user guide. Internal docs (architecture,
+# plan, problems, source map, tests) describe the source code and are not shipped.
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\build-manual.ps1") -OutDir (Join-Path $stage "docs")
+if ($LASTEXITCODE -ne 0) { Fail "User guide PDF build failed." }
 
 # Keep empty folders in the archive.
 Set-Content -Path (Join-Path $stage "progects\.keep") -Value "" -Encoding ASCII
@@ -95,7 +94,9 @@ if (Test-Path $template) {
 
 Write-Host "[6/6] Pack archive"
 # Compress-Archive marks Cyrillic names with the UTF-8 flag, so Windows Explorer shows them correctly.
-Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+# Pack the folder contents, not the folder itself: Explorer already creates a
+# folder named after the archive, so this avoids double nesting.
+Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
 Remove-Item $stageRoot -Recurse -Force
 if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
