@@ -79,6 +79,14 @@ Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "gener
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")
 
+# User example: technology scheme, FB implementation, test sheet and project.
+$examples = Join-Path $root "examples"
+if (-not (Test-Path $examples)) { Fail "Examples folder not found: $examples" }
+New-Item -ItemType Directory -Path (Join-Path $stage "examples") -Force | Out-Null
+Get-ChildItem $examples -Directory | ForEach-Object {
+    Copy-Item -Path $_.FullName -Destination (Join-Path $stage "examples") -Recurse
+}
+
 Set-Content -Path (Join-Path $stage "progects\.keep") -Value "" -Encoding ASCII
 Set-Content -Path (Join-Path $stage "out\.keep") -Value "" -Encoding ASCII
 Copy-Item $manualPdf (Join-Path $stage "docs")

@@ -69,6 +69,14 @@ Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "gener
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")
 
+# User example: technology scheme, FB implementation, test sheet and project.
+$examples = Join-Path $root "examples"
+if (-not (Test-Path $examples)) { Fail "Examples folder not found: $examples" }
+New-Item -ItemType Directory -Path (Join-Path $stage "examples") -Force | Out-Null
+Get-ChildItem $examples -Directory | ForEach-Object {
+    Copy-Item -Path $_.FullName -Destination (Join-Path $stage "examples") -Recurse
+}
+
 # User documentation only: the PDF user guide. Internal docs (architecture,
 # plan, problems, source map, tests) describe the source code and are not shipped.
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\build-manual.ps1") -OutDir (Join-Path $stage "docs")
