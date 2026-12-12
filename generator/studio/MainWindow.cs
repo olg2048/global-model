@@ -110,7 +110,8 @@ namespace GnrcStudio
             BuildUi();
             Loaded += delegate
             {
-                string initial = Path.Combine(projectsDir, "GNRC.xlsx");
+                string initial = Path.Combine(projectsDir, "Стендер.xlsx");
+                if (!File.Exists(initial)) initial = Path.Combine(projectsDir, "GNRC.xlsx");
                 if (!File.Exists(initial)) initial = Path.Combine(root, @"generator\data\GNRC.xlsx");
                 string select = "";
                 bool explicitPath = false;
@@ -136,9 +137,11 @@ namespace GnrcStudio
             try
             {
                 if (Directory.GetFiles(projectsDir, "*.xlsx").Length > 0) return;
-                string source = Path.Combine(root, @"generator\data\GNRC.xlsx");
+                string example = Path.Combine(root, @"examples\Стендер\Стендер.xlsx");
+                string source = File.Exists(example) ? example : Path.Combine(root, @"generator\data\GNRC.xlsx");
                 if (!File.Exists(source)) return;
-                File.Copy(source, Path.Combine(projectsDir, "GNRC.xlsx"));
+                string name = File.Exists(example) ? "Стендер.xlsx" : "GNRC.xlsx";
+                File.Copy(source, Path.Combine(projectsDir, name));
             }
             catch
             {

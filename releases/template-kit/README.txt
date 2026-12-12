@@ -22,7 +22,8 @@ GlobalModelConfigurator (Gnrc Studio) — настольное приложен�
 УСТАНОВКА
 1. Распакуйте архив в папку, доступную для записи (не в Program Files).
 2. Запустите Запуск.cmd (или start.cmd), либо generator\studio\gnrc-studio.exe.
-3. При первом запуске в папке progects создаётся начальный проект GNRC.xlsx.
+3. При первом запуске в папке progects создаётся начальный проект Стендер.xlsx
+   (из examples\Стендер); если примера нет — GNRC.xlsx.
 
 ТРЕБОВАНИЯ
 - Windows 7/10/11.

@@ -129,7 +129,7 @@
 | Шаблоны | `templates/`, 29 txt |
 | Раннер | `generator/runner/model-gen.exe` (C#) |
 | Приложение | `generator/studio/gnrc-studio.exe` (WPF, .NET Framework 4.x) |
-| Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `GNRC.xlsx` |
+| Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `Стендер.xlsx` (из `examples/Стендер`), иначе `GNRC.xlsx` |
 | Автотесты | 242: 215 unit, 12 integration, 15 E2E |
 | Контекст проекта | `<имя>.context.md` рядом с книгой, создаётся при сохранении |
 | Общий контекст | `conf_GM.context.md` в корне `conf_GM`, собирается из всех проектов, состава `conf_GM` и `docs/` |
