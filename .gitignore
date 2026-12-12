@@ -16,6 +16,8 @@ conf_GM*.zip
 # Готовые выпуски приложения (генерируются локально, в git не хранятся)
 /releases/GNRC-Studio-*/
 /releases/GNRC-Studio-*.zip
+/releases/GlobalModelConfigurator-kit-*/
+/releases/GlobalModelConfigurator-kit-*.zip
 
 # Собранный раннер и тестовый вывод
 generator/runner/*.exe

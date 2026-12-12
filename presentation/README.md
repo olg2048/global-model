@@ -10,12 +10,14 @@
 |---|---|
 | `deck.md` | единственный источник: 16 слайдов, текст и структура |
 | `short.md` | сокращённая презентация: 7 слайдов, тот же формат |
+| `overview.md` | краткий обзор для пользователя: 5 слайдов, тот же формат |
 | `style.css` | оформление слайдов (тёмный фон, карточки, таблицы) |
 | `template.html` | оболочка: навигация, полноэкранный режим, печать в PDF |
 | `build.ps1` | сборка `deck.md` → `dist/deck.html` |
 | `build.cmd` | то же двойным щелчком |
 | `dist/deck.html` | собранная презентация: один файл, открывается в браузере |
 | `dist/short.html` | собранная сокращённая презентация |
+| `dist/overview.html` | собранный обзор для пользователя |
 | `АУДИТ.md` | внешний разбор презентации и список правок |
 | `Резюме_записки.md/.html/.pdf` | подробное резюме записки руководству для доклада и печати |
 | `11_Письмо_коллегам_и_план/` | исходная записка, расшифровка, страницы и легенда цветов |
@@ -32,6 +34,14 @@ presentation\build.cmd
 ```cmd
 powershell -NoProfile -ExecutionPolicy Bypass -File presentation\build.ps1 -Source presentation\short.md -OutName short.html
 ```
+
+Обзор для пользователя:
+
+```cmd
+powershell -NoProfile -ExecutionPolicy Bypass -File presentation\build.ps1 -Source presentation\overview.md -OutName overview.html
+```
+
+Обзор входит в комплект пользователя — `docs/21_КОМПЛЕКТ.md`.
 
 Открыть `presentation\dist\deck.html` или `presentation\dist\short.html` в браузере.
 
