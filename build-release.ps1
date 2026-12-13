@@ -1,7 +1,7 @@
 param([int]$Version = 0)
 
-# Builds a release of Gnrc Studio:
-#   releases\GNRC-Studio-v<N>-<YYYY-MM-DD>.zip   ready-to-run distribution
+# Builds a release of GlobalModelConfigurator:
+#   releases\GlobalModelConfigurator-v<N>-<YYYY-MM-DD>.zip   ready-to-run distribution
 # Only the archive is kept. The staging folder is temporary and removed after packing.
 # Version N = max existing release + 1, unless -Version is given. Date = build day.
 # The distribution contains runtime files and user documentation only:
@@ -15,8 +15,8 @@ $template = Join-Path $releases "template"
 function Fail($message) { Write-Host "ERROR: $message"; exit 1 }
 
 Write-Host "[1/6] Check running application"
-if (Get-Process gnrc-studio -ErrorAction SilentlyContinue) {
-    Fail "gnrc-studio.exe is running. Close it and retry."
+if (Get-Process GlobalModelConfigurator -ErrorAction SilentlyContinue) {
+    Fail "GlobalModelConfigurator.exe is running. Close it and retry."
 }
 
 Write-Host "[2/6] Run tests"
@@ -28,7 +28,7 @@ Write-Host "[3/6] Build application"
 if ($LASTEXITCODE -ne 0) { Fail "Build failed. Release is not built." }
 
 $studio = Join-Path $root "generator\studio"
-foreach ($file in @("gnrc-studio.exe", "GeneratorLib.dll", "GnrcStudioLib.dll")) {
+foreach ($file in @("GlobalModelConfigurator.exe", "GeneratorLib.dll", "GnrcStudioLib.dll")) {
     if (-not (Test-Path (Join-Path $studio $file))) { Fail "Missing $file after build." }
 }
 
@@ -37,7 +37,7 @@ if (-not (Test-Path $releases)) { New-Item -ItemType Directory -Path $releases |
 if ($Version -le 0) {
     $max = 0
     Get-ChildItem $releases | ForEach-Object {
-        if ($_.Name -match '^GNRC-Studio-v(\d+)-') {
+        if ($_.Name -match '^GlobalModelConfigurator-v(\d+)-') {
             $n = [int]$matches[1]
             if ($n -gt $max) { $max = $n }
         }
@@ -45,7 +45,7 @@ if ($Version -le 0) {
     $Version = $max + 1
 }
 $date = Get-Date -Format "yyyy-MM-dd"
-$name = "GNRC-Studio-v$Version-$date"
+$name = "GlobalModelConfigurator-v$Version-$date"
 $zip = Join-Path $releases "$name.zip"
 if (Test-Path $zip) { Fail "Release $name.zip already exists." }
 
@@ -62,7 +62,7 @@ $dirs = @(
 )
 foreach ($dir in $dirs) { New-Item -ItemType Directory -Path (Join-Path $stage $dir) -Force | Out-Null }
 
-Copy-Item (Join-Path $studio "gnrc-studio.exe") (Join-Path $stage "generator\studio")
+Copy-Item (Join-Path $studio "GlobalModelConfigurator.exe") (Join-Path $stage "generator\studio")
 Copy-Item (Join-Path $studio "GeneratorLib.dll") (Join-Path $stage "generator\studio")
 Copy-Item (Join-Path $studio "GnrcStudioLib.dll") (Join-Path $stage "generator\studio")
 Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "generator\data")
@@ -109,7 +109,9 @@ Remove-Item $stageRoot -Recurse -Force
 if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
 # Keep only the current release: remove previous archives and legacy release folders.
-Get-ChildItem $releases -Filter "GNRC-Studio-v*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
+Get-ChildItem $releases -Filter "GlobalModelConfigurator-v*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
+Get-ChildItem $releases -Directory | Where-Object { $_.Name -match '^GlobalModelConfigurator-v\d+-' } | Remove-Item -Recurse -Force
+Get-ChildItem $releases -Filter "GNRC-Studio-v*.zip" | Remove-Item -Force
 Get-ChildItem $releases -Directory | Where-Object { $_.Name -match '^GNRC-Studio-v\d+-' } | Remove-Item -Recurse -Force
 
 Write-Host ""

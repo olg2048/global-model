@@ -105,7 +105,7 @@ namespace GnrcStudio
             b.AppendLine();
             b.AppendLine("Каталог conf_GM содержит всё для работы и является рабочей копией проекта.");
             b.AppendLine();
-            AppendItem(b, root, "gnrc-studio.exe", "приложение Gnrc Studio");
+            AppendItem(b, root, "GlobalModelConfigurator.exe", "приложение GlobalModelConfigurator");
             AppendItem(b, root, @"generator\data", "GNRC.xlsx и ports.json");
             AppendItem(b, root, "templates", "исполняемые шаблоны");
             AppendItem(b, root, "progects", "проекты конфигурации");

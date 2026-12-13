@@ -14,8 +14,8 @@ $templateKit = Join-Path $releases "template-kit"
 function Fail($message) { Write-Host "ERROR: $message"; exit 1 }
 
 Write-Host "[1/8] Check running application"
-if (Get-Process gnrc-studio -ErrorAction SilentlyContinue) {
-    Fail "gnrc-studio.exe is running. Close it and retry."
+if (Get-Process GlobalModelConfigurator -ErrorAction SilentlyContinue) {
+    Fail "GlobalModelConfigurator.exe is running. Close it and retry."
 }
 
 Write-Host "[2/8] Run tests"
@@ -27,7 +27,7 @@ Write-Host "[3/8] Build application"
 if ($LASTEXITCODE -ne 0) { Fail "Build failed. Kit is not built." }
 
 $studio = Join-Path $root "generator\studio"
-foreach ($file in @("gnrc-studio.exe", "GeneratorLib.dll", "GnrcStudioLib.dll")) {
+foreach ($file in @("GlobalModelConfigurator.exe", "GeneratorLib.dll", "GnrcStudioLib.dll")) {
     if (-not (Test-Path (Join-Path $studio $file))) { Fail "Missing $file after build." }
 }
 
@@ -35,8 +35,8 @@ Write-Host "[4/8] Detect version"
 if (-not (Test-Path $releases)) { Fail "releases folder not found." }
 if ($Version -le 0) {
     $max = 0
-    Get-ChildItem $releases -Filter "GNRC-Studio-v*.zip" | ForEach-Object {
-        if ($_.Name -match '^GNRC-Studio-v(\d+)-') {
+    Get-ChildItem $releases -Filter "GlobalModelConfigurator-v*.zip" | ForEach-Object {
+        if ($_.Name -match '^GlobalModelConfigurator-v(\d+)-') {
             $n = [int]$matches[1]
             if ($n -gt $max) { $max = $n }
         }
@@ -44,7 +44,7 @@ if ($Version -le 0) {
     if ($max -le 0) { Fail "No release found. Run build-release.cmd first or pass -Version." }
     $Version = $max
 }
-$release = Get-ChildItem $releases -Filter "GNRC-Studio-v$Version-*.zip" | Select-Object -First 1
+$release = Get-ChildItem $releases -Filter "GlobalModelConfigurator-v$Version-*.zip" | Select-Object -First 1
 if (-not $release) { Fail "Release v$Version not found. Build it first with build-release.cmd -Version $Version." }
 
 $date = Get-Date -Format "yyyy-MM-dd"
@@ -72,7 +72,7 @@ $stage = Join-Path $tmp $name
 $dirs = @("generator\studio", "generator\data", "templates", "progects", "out", "docs", "presentation")
 foreach ($dir in $dirs) { New-Item -ItemType Directory -Path (Join-Path $stage $dir) -Force | Out-Null }
 
-Copy-Item (Join-Path $studio "gnrc-studio.exe") (Join-Path $stage "generator\studio")
+Copy-Item (Join-Path $studio "GlobalModelConfigurator.exe") (Join-Path $stage "generator\studio")
 Copy-Item (Join-Path $studio "GeneratorLib.dll") (Join-Path $stage "generator\studio")
 Copy-Item (Join-Path $studio "GnrcStudioLib.dll") (Join-Path $stage "generator\studio")
 Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "generator\data")

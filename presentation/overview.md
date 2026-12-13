@@ -42,7 +42,7 @@ kicker: Первые шаги
 # От запуска до результата
 
 ::: steps
-:: step 1 | Запуск | Запуск.cmd или generator\studio\gnrc-studio.exe
+:: step 1 | Запуск | Запуск.cmd или generator\studio\GlobalModelConfigurator.exe
 :: step 2 | Проект | Выберите книгу из списка или создайте новую (Ctrl+N)
 :: step 3 | Правка | Откройте FB-диаграмму и измените входы, значения или связи
 :: step 4 | Проверка | Ctrl+Shift+V — связи и дубли

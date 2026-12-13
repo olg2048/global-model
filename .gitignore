@@ -45,3 +45,7 @@ generator/data/backups/
 
 # Документы-источники не хранятся в docs/
 /docs/*.docx
+
+# Новое имя релиза (старое GNRC-Studio оставлено для очистки)
+/releases/GlobalModelConfigurator-v*/
+/releases/GlobalModelConfigurator-v*.zip

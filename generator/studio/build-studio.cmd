@@ -25,10 +25,10 @@ echo [2/3] GnrcStudioLib.dll
   "%~dp0GnrcInputs.cs" "%~dp0GnrcCore.cs" "%~dp0ProjectContext.cs" "%~dp0GlobalContext.cs" "%~dp0ProjectFiles.cs" "%~dp0CommandHelp.cs"
 if errorlevel 1 exit /b 1
 
-echo [3/3] gnrc-studio.exe
-"%CSC%" -nologo -target:winexe -out:"%~dp0gnrc-studio.exe" %BASE% %WPF% ^
+echo [3/3] GlobalModelConfigurator.exe
+"%CSC%" -nologo -target:winexe -out:"%~dp0GlobalModelConfigurator.exe" %BASE% %WPF% ^
   -r:"%~dp0GeneratorLib.dll" -r:"%~dp0GnrcStudioLib.dll" ^
   "%~dp0DiagramView.cs" "%~dp0WindowSizing.cs" "%~dp0AddBlockWindow.cs" "%~dp0ProjectListWindow.cs" "%~dp0RenameWindow.cs" "%~dp0InputStateWindow.cs" "%~dp0HelpWindow.cs" "%~dp0SheetWindow.cs" "%~dp0ValidationWindow.cs" "%~dp0ConnectionSchemeWindow.cs" "%~dp0BlockCodeWindow.cs" "%~dp0MainWindow.cs" "%~dp0StudioApp.cs"
 if errorlevel 1 exit /b 1
 
-echo Build OK: %~dp0gnrc-studio.exe
+echo Build OK: %~dp0GlobalModelConfigurator.exe

@@ -1,4 +1,4 @@
-# Gnrc Studio
+# GlobalModelConfigurator
 
 Одно нативное приложение для `GNRC.xlsx`: новый проект, листы FB-диаграммы, добавление/удаление и перетаскивание блоков, FB-диаграмма, полная правка строки, проверка связей, сохранение книги и экспорт C#-программы.
 
@@ -54,7 +54,7 @@ run-studio.cmd
 Параметры:
 
 ```bat
-gnrc-studio.exe --gnrc D:\путь\GNRC.xlsx --select C27001
+GlobalModelConfigurator.exe --gnrc D:\путь\GNRC.xlsx --select C27001
 ```
 
 | Параметр | По умолчанию |

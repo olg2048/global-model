@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0generator\studio\gnrc-studio.exe" %*
+start "" "%~dp0generator\studio\GlobalModelConfigurator.exe" %*
