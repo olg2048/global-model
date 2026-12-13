@@ -99,7 +99,7 @@ namespace GnrcStudio
             EnsureInitialProject();
             try { GlobalContext.Write(projectsDir); } catch { }
 
-            Title = "ЦК201 — GNRC Studio";
+            Title = "GlobalModelConfigurator";
             WindowSizing.MinSize(this, 1400, 850, 1000, 600);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowState = WindowState.Maximized;
@@ -1068,7 +1068,7 @@ namespace GnrcStudio
         {
             if (doc == null || !doc.HasChanges) return true;
             MessageBoxResult r = MessageBox.Show(this, "В GNRC есть несохранённые изменения. Сохранить?",
-                "ЦК201", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                "GlobalModelConfigurator", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             if (r == MessageBoxResult.Yes) return SaveDocument();
             return r == MessageBoxResult.No;
         }
@@ -1686,7 +1686,7 @@ namespace GnrcStudio
                 ? projectName
                 : (gnrcPath.Length > 0 ? Path.GetFileNameWithoutExtension(gnrcPath) : "GNRC");
             bool dirty = doc != null && doc.HasChanges;
-            Title = "ЦК201 — " + name + (dirty ? " *" : "") + " — GNRC Studio";
+            Title = "GlobalModelConfigurator — " + name + (dirty ? " *" : "");
             UpdateSaveState(dirty);
         }
 

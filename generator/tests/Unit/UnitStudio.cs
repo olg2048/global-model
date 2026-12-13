@@ -8,34 +8,34 @@ public static class UnitStudio
 {
     public static void Run()
     {
-        string gnrc = Path.Combine(TestRunner.Root, @"examples\GNRC\GNRC.xlsx");
+        string gnrc = Path.Combine(TestRunner.Root, @"examples\Стендер\Стендер.xlsx");
         string ports = Path.Combine(TestRunner.Root, @"generator\data\ports.json");
         GnrcDocument doc = GnrcDocument.Load(gnrc, ports);
 
-        TestRunner.Ok("studio nodes", doc.Nodes.Count > 400);
-        TestRunner.Ok("studio edges", doc.Edges.Count > 500);
-        TestRunner.Ok("studio externals", doc.Externals.Count > 100);
+        TestRunner.Ok("studio nodes", doc.Nodes.Count == 10);
+        TestRunner.Ok("studio edges", doc.Edges.Count == 9);
+        TestRunner.Ok("studio externals", doc.Externals.Count == 4);
 
-        GnrcNode node = doc.FindCoord("C02001");
-        TestRunner.Ok("studio find C02001", node != null && node.Type == "EQ");
-        TestRunner.Eq("studio node sheet", "02", node.Sheet);
+        GnrcNode node = doc.FindCoord("C70001");
+        TestRunner.Ok("studio find C70001", node != null && node.Type == "AI");
+        TestRunner.Eq("studio node sheet", "70", node.Sheet);
         TestRunner.Eq("studio node block", "001", node.Block);
-        TestRunner.Eq("studio input A", "M201_R", doc.GetInputValue("C02001", "A"));
-        TestRunner.Eq("studio input B", "1", doc.GetInputValue("C02001", "B"));
+        TestRunner.Eq("studio input MPV", "N2_PRESS", doc.GetInputValue("C70001", "MPV"));
+        TestRunner.Eq("studio param SL", "0", doc.GetParamValue("C70001", "SL"));
 
         bool dirtyBefore = doc.HasChanges;
         TestRunner.Ok("studio initially clean", !dirtyBefore);
 
         string error;
-        TestRunner.Ok("studio set input", doc.SetInput("C02001", "A", "TEST_SIGNAL", out error));
-        TestRunner.Eq("studio set readback", "TEST_SIGNAL", doc.GetInputValue("C02001", "A"));
+        TestRunner.Ok("studio set input", doc.SetInput("C70001", "MPV", "TEST_SIGNAL", out error));
+        TestRunner.Eq("studio set readback", "TEST_SIGNAL", doc.GetInputValue("C70001", "MPV"));
         TestRunner.Ok("studio dirty after set", doc.HasChanges);
-        TestRunner.Eq("studio row 3", "TEST_SIGNAL,1", doc.Rows[2][3]);
+        TestRunner.Contains("studio row input", doc.Rows[node.ExcelRow - 1][3], "MPV=TEST_SIGNAL");
 
-        TestRunner.Ok("studio set value", doc.SetValue("C02001", "A", "0", out error));
-        TestRunner.Eq("studio value readback", "0", doc.GetInputValueOverride("C02001", "A"));
-        TestRunner.Eq("studio value keeps link", "TEST_SIGNAL", doc.GetInputValue("C02001", "A"));
-        TestRunner.Eq("studio value row I", "A=0", doc.Rows[2][8]);
+        TestRunner.Ok("studio set value", doc.SetValue("C70001", "MPV", "0", out error));
+        TestRunner.Eq("studio value readback", "0", doc.GetInputValueOverride("C70001", "MPV"));
+        TestRunner.Eq("studio value keeps link", "TEST_SIGNAL", doc.GetInputValue("C70001", "MPV"));
+        TestRunner.Contains("studio value row I", doc.Rows[node.ExcelRow - 1][8], "MPV=0");
 
         string valueOut = Path.Combine(Path.GetTempPath(), "ck201-studio-value.txt");
         if (File.Exists(valueOut)) File.Delete(valueOut);
@@ -44,24 +44,24 @@ public static class UnitStudio
         if (File.Exists(valueOut))
         {
             string valueText = File.ReadAllText(valueOut, System.Text.Encoding.GetEncoding(1251));
-            TestRunner.Contains("studio value export content", valueText, "(0==1 ? 1:0)");
+            TestRunner.Contains("studio value export content", valueText, "__private[\"C70001_MPV\"]=0;");
             try { File.Delete(valueOut); } catch { }
         }
 
-        TestRunner.Ok("studio clear value", doc.SetValue("C02001", "A", "", out error));
-        TestRunner.Eq("studio value cleared", "", doc.GetInputValueOverride("C02001", "A"));
+        TestRunner.Ok("studio clear value", doc.SetValue("C70001", "MPV", "", out error));
+        TestRunner.Eq("studio value cleared", "", doc.GetInputValueOverride("C70001", "MPV"));
 
-        TestRunner.Ok("studio set param value", doc.SetParamValue("C27001", "DELTA", "77", out error));
-        TestRunner.Eq("studio param value readback", "77", doc.GetParamValueOverride("C27001", "DELTA"));
-        TestRunner.Eq("studio param link kept", "100", doc.GetParamValue("C27001", "DELTA"));
-        TestRunner.Ok("studio clear param value", doc.SetParamValue("C27001", "DELTA", "", out error));
-        TestRunner.Eq("studio param value cleared", "", doc.GetParamValueOverride("C27001", "DELTA"));
+        TestRunner.Ok("studio set param value", doc.SetParamValue("C70003", "P0", "77", out error));
+        TestRunner.Eq("studio param value readback", "77", doc.GetParamValueOverride("C70003", "P0"));
+        TestRunner.Eq("studio param link kept", "5", doc.GetParamValue("C70003", "P0"));
+        TestRunner.Ok("studio clear param value", doc.SetParamValue("C70003", "P0", "", out error));
+        TestRunner.Eq("studio param value cleared", "", doc.GetParamValueOverride("C70003", "P0"));
 
-        TestRunner.Ok("studio restore input", doc.SetInput("C02001", "A", "M201_R", out error));
+        TestRunner.Ok("studio restore input", doc.SetInput("C70001", "MPV", "N2_PRESS", out error));
         TestRunner.Ok("studio clean after restore", !doc.HasChanges);
 
-        TestRunner.Ok("studio reject comma", !doc.SetInput("C02001", "A", "A,B", out error));
-        TestRunner.Ok("studio reject unknown port", !doc.SetInput("C02001", "ZZ", "X", out error));
+        TestRunner.Ok("studio reject comma", !doc.SetInput("C70001", "MPV", "A,B", out error));
+        TestRunner.Ok("studio reject unknown port", !doc.SetInput("C70001", "ZZ", "X", out error));
 
         string outPath = Path.Combine(Path.GetTempPath(), "ck201-studio-export.txt");
         if (File.Exists(outPath)) File.Delete(outPath);
@@ -69,7 +69,7 @@ public static class UnitStudio
         TestRunner.Ok("studio export ok", export.Ok);
         TestRunner.Ok("studio export file", File.Exists(outPath) && new FileInfo(outPath).Length > 1000);
         string text = File.ReadAllText(outPath, System.Text.Encoding.GetEncoding(1251));
-        TestRunner.Contains("studio export content", text, "COMP_OBEST");
+        TestRunner.Contains("studio export content", text, "PUMP_SPEED");
         try { File.Delete(outPath); } catch { }
 
         // Новый проект: блоки, имя, выходы, параметры, признак +, удаление.

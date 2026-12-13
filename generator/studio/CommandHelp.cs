@@ -18,7 +18,7 @@ namespace GnrcStudio
     {
         public static string BuildText()
         {
-            return @"ЦК201 — GNRC Studio
+            return @"GlobalModelConfigurator
 Команды интерфейса и состав выполняемых функций
 
 ОБЩИЕ ПРАВИЛА
@@ -389,7 +389,7 @@ C# БЛОКА — кнопка «C#» в инспекторе
                 case HelpContext.Validation: return "Справка: проверка связей";
                 case HelpContext.InputStates: return "Справка: состояние входов";
                 case HelpContext.ProjectList: return "Справка: проекты";
-                default: return "Команды GNRC Studio";
+                default: return "Команды GlobalModelConfigurator";
             }
         }
 
