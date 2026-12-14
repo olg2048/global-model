@@ -136,12 +136,21 @@ namespace GnrcStudio
         {
             try
             {
-                if (Directory.GetFiles(projectsDir, "*.xlsx").Length > 0) return;
-                string example = Path.Combine(root, @"examples\Стендер\Стендер.xlsx");
-                string source = File.Exists(example) ? example : Path.Combine(root, @"generator\data\GNRC.xlsx");
-                if (!File.Exists(source)) return;
-                string name = File.Exists(example) ? "Стендер.xlsx" : "GNRC.xlsx";
-                File.Copy(source, Path.Combine(projectsDir, name));
+                string exampleDir = Path.Combine(root, @"examples\Стендер");
+                string example = Path.Combine(exampleDir, "Стендер.xlsx");
+                string exampleMap = Path.Combine(exampleDir, "Стендер.technology.txt");
+                string stender = Path.Combine(projectsDir, "Стендер.xlsx");
+                string stenderMap = Path.Combine(projectsDir, "Стендер.technology.txt");
+
+                if (Directory.GetFiles(projectsDir, "*.xlsx").Length == 0)
+                {
+                    string source = File.Exists(example) ? example : Path.Combine(root, @"generator\data\GNRC.xlsx");
+                    if (!File.Exists(source)) return;
+                    string name = File.Exists(example) ? "Стендер.xlsx" : "GNRC.xlsx";
+                    File.Copy(source, Path.Combine(projectsDir, name));
+                }
+                if (File.Exists(exampleMap) && File.Exists(stender) && !File.Exists(stenderMap))
+                    File.Copy(exampleMap, stenderMap);
             }
             catch
             {
