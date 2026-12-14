@@ -198,7 +198,7 @@ namespace GnrcStudio
             MenuItem view = new MenuItem();
             view.Header = "_Вид";
             AddItem(view, "Вся схема", "", delegate { diagram.Fit(); });
-            AddItem(view, "Разложить по связям", "", delegate { ArrangeByConnections(); });
+            AddItem(view, "Разложить блоки по связям", "", delegate { ArrangeByConnections(); });
             AddItem(view, "Схема…", "", delegate { ShowScheme(); });
             AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
             AddItem(view, "Отдалить", "", delegate { diagram.ZoomOut(); });
@@ -853,7 +853,7 @@ namespace GnrcStudio
             diagram.SetDocument(doc, false);
             UpdateTitle();
             UpdateStats();
-            SetStatus("Разложено по связям: последовательные цепочки слева направо, параллельные ветви друг под другом. Изменено позиций: " + moved + ".");
+            SetStatus("Блоки разложены по связям: последовательные цепочки слева направо, параллельные ветви друг под другом. Изменено позиций: " + moved + ".");
         }
 
         void MoveBlockByDrag(string coord, int x, int y)
@@ -913,7 +913,7 @@ namespace GnrcStudio
             fit.Click += delegate { diagram.Fit(); };
             menu.Items.Add(fit);
             MenuItem arrange = new MenuItem();
-            arrange.Header = "Разложить по связям";
+            arrange.Header = "Разложить блоки по связям";
             arrange.Click += delegate { ArrangeByConnections(); };
             menu.Items.Add(arrange);
             menu.Items.Add(new Separator());
