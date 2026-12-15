@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v28 | 2026-12-15 | `GlobalModelConfigurator-v28-2026-12-15.zip` | Изменений в приложении нет — повторная сборка после проверки v27 без ошибок; комплект `GlobalModelConfigurator-USER-KIT-v28-2026-12-15.zip`; 42 шаблона, тесты PASS=263 |
+| v29 | 2026-12-15 | `GlobalModelConfigurator-v29-2026-12-15.zip` | `generator\studio` → `generator\configurator`, `GnrcStudioLib.dll` → `ConfiguratorLib.dll`, `build-studio.cmd`/`run-studio.cmd` → `build-configurator.cmd`/`run-configurator.cmd`; в сборку включена автоматическая проверка C# в АСУСИМ (`tools\check-asusim.ps1`, «Успешно»); 42 шаблона, тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v28 | 2026-12-15 | `GlobalModelConfigurator-USER-KIT-v28-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, пример `example_Stender`, `Руководство_пользователя.pdf`, `Руководство_по_шаблонам.pdf`, обзор |
+| v29 | 2026-12-15 | `GlobalModelConfigurator-USER-KIT-v29-2026-12-15.zip` | GlobalModelConfigurator (папка `generator\configurator`), 42 шаблона, пример `example_Stender`, оба PDF-руководства, обзор |
