@@ -1,0 +1,4 @@
+if (#LOAD#>0) {#CV#=#PV#;}
+else if (#CD#>0 && #CDOLD#==0 && #CV#>0) {#CV#=#CV#-1;}
+#Q#=(#CV#<=0 ? 1:0);
+#CDOLD#=#CD#;

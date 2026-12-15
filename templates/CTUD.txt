@@ -1,0 +1,10 @@
+if (#RESET#>0) {#CV#=0;}
+else if (#LOAD#>0) {#CV#=#PV#;}
+else {
+if (#CU#>0 && #CUOLD#==0 && #CV#<32767) {#CV#=#CV#+1;}
+if (#CD#>0 && #CDOLD#==0 && #CV#>0) {#CV#=#CV#-1;}
+}
+#QU#=(#CV#>=#PV# ? 1:0);
+#QD#=(#CV#<=0 ? 1:0);
+#CUOLD#=#CU#;
+#CDOLD#=#CD#;

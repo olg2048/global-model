@@ -1,0 +1,1 @@
+#OUT#=Math.Pow(#IN1#,#IN2#);

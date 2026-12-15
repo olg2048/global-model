@@ -1,0 +1,2 @@
+if (#CLAIM#>0) {#BUSY#=1;}
+else if (#RELEASE#>0) {#BUSY#=0;}

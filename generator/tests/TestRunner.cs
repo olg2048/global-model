@@ -18,6 +18,7 @@ public static class TestRunner
             UnitPositions.Run();
             UnitParams.Run();
             UnitBuiltins.Run();
+            UnitNewTemplates.Run();
             UnitInputs.Run();
             UnitStudio.Run();
         }

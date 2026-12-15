@@ -18,7 +18,7 @@
 |---|---|
 | `README.md` | краткое описание проекта для быстрого входа |
 | `generator/data/` | `GNRC.xlsx` — стартовая книга (учебный «Стендер») |
-| `templates/` | 29 txt-шаблонов; исполняемые файлы генератора, не описания |
+| `templates/` | 41 txt-шаблон; исполняемые файлы генератора, не описания |
 | `generator/runner/` | C#-раннер `model-gen.exe`, `build.cmd`, `run.cmd` |
 | `generator/studio/` | нативное WPF-приложение `GlobalModelConfigurator.exe`: список проектов при запуске, новый проект, блоки, FB-диаграмма, полная правка строки, сохранение через Excel COM, экспорт C# |
 | `progects/` | проекты конфигурации `.xlsx`; создаётся приложением, не версионируется |
@@ -126,11 +126,11 @@
 |---|---|
 | Конфигурация | `generator/data/GNRC.xlsx` — стартовая книга «Стендер»; лист `GNRC`; A–I — данные блока, J/K — X/Y для Studio |
 | Эталон | `generator/tests/golden.txt`, 116 строк, MD5 `7da05de5…` (стартовый Стендер) |
-| Шаблоны | `templates/`, 29 txt |
+| Шаблоны | `templates/`, 41 txt |
 | Раннер | `generator/runner/model-gen.exe` (C#) |
 | Приложение | `generator/studio/GlobalModelConfigurator.exe` (WPF, .NET Framework 4.x) |
 | Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `Стендер.xlsx` (из `examples/Стендер`), иначе `GNRC.xlsx` |
-| Автотесты | 242: 215 unit, 12 integration, 15 E2E |
+| Автотесты | 261: 234 unit, 12 integration, 15 E2E |
 | Контекст проекта | `<имя>.context.md` рядом с книгой, создаётся при сохранении |
 | Общий контекст | `conf_GM.context.md` в корне `conf_GM`, собирается из всех проектов, состава `conf_GM` и `docs/` |
 | Активных шаблонов 2024 | 23 |
