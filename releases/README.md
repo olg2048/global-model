@@ -9,7 +9,7 @@
 - Хранится только актуальный выпуск; предыдущие архивы после сборки нового удаляются.
 - Каждый выпуск — только архив `<имя>.zip` с готовой к запуску поставкой. Папка выпуска не создаётся: сборка идёт во временном каталоге и удаляется после упаковки.
 - Сборка одной командой: `build-release.cmd` в корне проекта; при необходимости номер задаётся явно: `build-release.cmd -Version <N>`.
-- Готовые выпуски в git не входят: папки `GlobalModelConfigurator-v*/`, `GlobalModelConfigurator-kit-*/` и архивы `*.zip` перечислены в `.gitignore`. Версионируются только этот файл, `template/`, `template-kit/`, навык и скрипты сборки.
+- Готовые выпуски в git не входят: папки `GlobalModelConfigurator-v*/`, `GlobalModelConfigurator-USER-KIT-*/` и архивы `*.zip` перечислены в `.gitignore`. Версионируются только этот файл, `template/`, `template-kit/`, навык и скрипты сборки.
 - Порядок выпуска — навык `.claude/skills/release/SKILL.md`.
 - Внутри поставки: приложение (`GlobalModelConfigurator.exe`, `GeneratorLib.dll`, `GnrcStudioLib.dll`), `generator\data`, `templates`, пустые `progects` и `out`, `README.txt`, `start.cmd`, `Запуск.cmd`.
 - В поставку входит **только эксплуатационная документация** — `docs\Руководство_пользователя.pdf` и `docs\Руководство_по_шаблонам.pdf`. Исходный код, внутренние документы (`docs\00–15`, `17–19`) и корневой `README.md` проекта в релиз не попадают.
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v26 | 2026-12-15 | `GlobalModelConfigurator-kit-v26-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, пример `example_Stender`, `Руководство_пользователя.pdf`, `Руководство_по_шаблонам.pdf`, обзор |
+| v26 | 2026-12-15 | `GlobalModelConfigurator-USER-KIT-v26-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, пример `example_Stender`, `Руководство_пользователя.pdf`, `Руководство_по_шаблонам.pdf`, обзор |

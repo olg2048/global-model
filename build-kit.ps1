@@ -1,7 +1,7 @@
 ﻿param([int]$Version = 0)
 
 # Builds a user kit next to the release archive:
-#   releases\GlobalModelConfigurator-kit-v<N>-<YYYY-MM-DD>.zip
+#   releases\GlobalModelConfigurator-USER-KIT-v<N>-<YYYY-MM-DD>.zip
 # Contents: application, data, templates, empty projects/out, user guide PDF
 # and a short user overview. No sources, tests or internal docs.
 # The kit version follows the current release; build the release first.
@@ -48,7 +48,7 @@ $release = Get-ChildItem $releases -Filter "GlobalModelConfigurator-v$Version-*.
 if (-not $release) { Fail "Release v$Version not found. Build it first with build-release.cmd -Version $Version." }
 
 $date = Get-Date -Format "yyyy-MM-dd"
-$name = "GlobalModelConfigurator-kit-v$Version-$date"
+$name = "GlobalModelConfigurator-USER-KIT-v$Version-$date"
 $zip = Join-Path $releases "$name.zip"
 if (Test-Path $zip) { Fail "Kit $name.zip already exists." }
 
@@ -111,7 +111,7 @@ Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Compression
 if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
 Write-Host "[8/8] Remove previous kits"
-Get-ChildItem $releases -Filter "GlobalModelConfigurator-kit-*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
+Get-ChildItem $releases -Filter "GlobalModelConfigurator-USER-KIT-*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
 Remove-Item $tmp -Recurse -Force
 
 Write-Host ""
