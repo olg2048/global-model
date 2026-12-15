@@ -1,4 +1,4 @@
-param([int]$Version = 0)
+﻿param([int]$Version = 0)
 
 # Builds a release of GlobalModelConfigurator:
 #   releases\GlobalModelConfigurator-v<N>-<YYYY-MM-DD>.zip   ready-to-run distribution
