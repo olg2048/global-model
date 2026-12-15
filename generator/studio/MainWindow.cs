@@ -110,7 +110,7 @@ namespace GnrcStudio
             BuildUi();
             Loaded += delegate
             {
-                string initial = Path.Combine(projectsDir, "Стендер.xlsx");
+                string initial = Path.Combine(projectsDir, "example_Stender.xlsx");
                 if (!File.Exists(initial)) initial = Path.Combine(projectsDir, "GNRC.xlsx");
                 if (!File.Exists(initial)) initial = Path.Combine(root, @"generator\data\GNRC.xlsx");
                 string select = "";
@@ -136,17 +136,17 @@ namespace GnrcStudio
         {
             try
             {
-                string exampleDir = Path.Combine(root, @"examples\Стендер");
-                string example = Path.Combine(exampleDir, "Стендер.xlsx");
-                string exampleMap = Path.Combine(exampleDir, "Стендер.technology.txt");
-                string stender = Path.Combine(projectsDir, "Стендер.xlsx");
-                string stenderMap = Path.Combine(projectsDir, "Стендер.technology.txt");
+                string exampleDir = Path.Combine(root, @"examples\example_Stender");
+                string example = Path.Combine(exampleDir, "example_Stender.xlsx");
+                string exampleMap = Path.Combine(exampleDir, "example_Stender.technology.txt");
+                string stender = Path.Combine(projectsDir, "example_Stender.xlsx");
+                string stenderMap = Path.Combine(projectsDir, "example_Stender.technology.txt");
 
                 if (Directory.GetFiles(projectsDir, "*.xlsx").Length == 0)
                 {
                     string source = File.Exists(example) ? example : Path.Combine(root, @"generator\data\GNRC.xlsx");
                     if (!File.Exists(source)) return;
-                    string name = File.Exists(example) ? "Стендер.xlsx" : "GNRC.xlsx";
+                    string name = File.Exists(example) ? "example_Stender.xlsx" : "GNRC.xlsx";
                     File.Copy(source, Path.Combine(projectsDir, name));
                 }
                 if (File.Exists(exampleMap) && File.Exists(stender) && !File.Exists(stenderMap))

@@ -39,7 +39,7 @@ model-gen.exe --gnrc <книга.xlsx> [--templates <папка>] [--out <фай
 generator\runner\model-gen.exe --gnrc generator\data\GNRC.xlsx --templates templates --out out\Программа С для АСУСИМ.txt
 
 :: проект Стендер или любой другой из progects
-generator\runner\model-gen.exe --gnrc "progects\Стендер.xlsx" --templates templates --out "out\Стендер.txt"
+generator\runner\model-gen.exe --gnrc "progects\example_Stender.xlsx" --templates templates --out "out\Стендер.txt"
 ```
 
 | Параметр | По умолчанию | Что задаёт |
