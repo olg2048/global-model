@@ -52,7 +52,7 @@ generator\runner\model-gen.exe --gnrc "progects\example_Stender.xlsx" --template
 
 Коды возврата: `0` — успех (генератор ничего не печатает), `1` — ошибка генерации (текст в stderr), `2` — не найдена книга или папка шаблонов.
 
-Studio при экспорте вызывает тот же код (`Program.Cmain`), поэтому результат совпадает с консольным запуском.
+GlobalModelConfigurator при экспорте вызывает тот же код (`Program.Cmain`), поэтому результат совпадает с консольным запуском.
 
 ## Результат
 
@@ -68,7 +68,7 @@ generator\tests\run-tests.cmd
 
 Уровни: `--unit` (215), `--integration` (12), `--e2e` (6 сценариев, 15 проверок). Подробно — `docs/14_ТЕСТЫ.md`.
 
-## Gnrc Studio
+## GlobalModelConfigurator
 
 ```bat
 generator\studio\run-studio.cmd
