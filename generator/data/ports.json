@@ -48,6 +48,7 @@
     "EXPT":     { "kind": "template", "inputs": ["IN1","IN2"], "outputs": ["OUT"], "params": [], "state": [], "passport": "EXPT.md" },
     "GT":       { "kind": "template", "inputs": ["A","B"], "outputs": ["Q"], "params": [], "state": [], "passport": "GT.md" },
     "HYSTERESIS": { "kind": "template", "inputs": ["X"], "outputs": ["Q"], "params": ["H","EPS"], "state": ["QOLD"], "passport": "HYSTERESIS.md" },
+    "TIME_TO_SECS_REAL": { "kind": "template", "inputs": ["IN"], "outputs": ["OUT"], "params": [], "state": [], "passport": "TIME_TO_SECS_REAL.md" },
 
     "PRESS_DYN":{ "kind": "template", "inputs": ["RUN","Q"], "outputs": ["P"], "params": ["P0","KQ","RATE","PMIN","PMAX","MODE","ALPHA"], "state": ["T","P","PTGT"], "passport": "PRESS_DYN.md" },
     "LOCKED":   { "kind": "template", "inputs": ["RUN","CLOSED","PIN"], "outputs": ["POUT","LOCKED"], "params": ["PEMERG"], "state": [], "passport": "LOCKED.md" },

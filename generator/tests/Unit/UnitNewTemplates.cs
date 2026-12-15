@@ -61,6 +61,10 @@ public static class UnitNewTemplates
             TestRunner.Contains("tpl.hyst.hi", s, "__private[\"C1_X\"]>__private[\"C1_H\"]+__private[\"C1_EPS\"]");
             TestRunner.Contains("tpl.hyst.lo", s, "__private[\"C1_X\"]<__private[\"C1_H\"]-__private[\"C1_EPS\"]");
             TestRunner.Contains("tpl.hyst.state", s, "__private[\"C1_QOLD\"]=__private[\"C1_Q\"];");
+
+            s = Gen("TIME_TO_SECS_REAL", "IN=A", "C2=OUT");
+            TestRunner.Contains("tpl.t2s.copy", s, "__private[\"C1_OUT\"]=__private[\"C1_IN\"];");
+            TestRunner.Contains("tpl.t2s.out", s, "__private[\"C2\"]=__private[\"C1_OUT\"];");
         }
         finally
         {
