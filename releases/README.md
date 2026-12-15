@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v20 | 2026-12-15 | `GlobalModelConfigurator-v20-2026-12-15.zip` | Подтверждена загрузка программы в АСУСИМ без ошибок (по сообщению пользователя). Изменения v19: 12 базовых шаблонов (`CTD`, `CTUD`, `SEMA`, `ABS`, `SQRT`, `EXP`, `LN`, `LOG`, `MOD`, `EXPT`, `GT`, `HYSTERESIS`), паспорта, `ports.json`, тесты (PASS=261) |
+| v21 | 2026-12-15 | `GlobalModelConfigurator-v21-2026-12-15.zip` | Добавлен шаблон `TIME_TO_SECS_REAL` (42 шаблона), паспорт и `ports.json`; в рабочей книге `progects/GNRC.xlsx` восстановлены цепочки листа 05 (`SUB`, `TIME_TO_SECS_REAL`, `DIV` для `Timer_30_prod` и `Timer_5_prod`); тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v20 | 2026-12-15 | `GlobalModelConfigurator-kit-v20-2026-12-15.zip` | GlobalModelConfigurator + 12 базовых шаблонов (`CTD`, `CTUD`, `SEMA`, `ABS`, `SQRT`, `EXP`, `LN`, `LOG`, `MOD`, `EXPT`, `GT`, `HYSTERESIS`), 41 шаблон, PDF, обзор, пример «Стендер»; загрузка в АСУСИМ подтверждена пользователем |
+| v21 | 2026-12-15 | `GlobalModelConfigurator-kit-v21-2026-12-15.zip` | GlobalModelConfigurator + шаблон `TIME_TO_SECS_REAL`, 42 шаблона, PDF, обзор, пример «Стендер» |
