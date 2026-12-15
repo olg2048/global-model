@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v24 | 2026-12-15 | `GlobalModelConfigurator-v24-2026-12-15.zip` | Пример проекта переименован явно в `example_Stender` (`examples\example_Stender`, `example_Stender.xlsx`, `example_Stender.technology.txt`); приложение, шаблоны и документация обновлены; 42 шаблона, тесты PASS=263; проверка пользователем — без ошибок |
+| v25 | 2026-12-15 | `GlobalModelConfigurator-v25-2026-12-15.zip` | Изменений в приложении нет — повторная сборка после проверки v24 без ошибок; пример `example_Stender`, 42 шаблона, тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v24 | 2026-12-15 | `GlobalModelConfigurator-kit-v24-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, пример `example_Stender`, PDF, обзор |
+| v25 | 2026-12-15 | `GlobalModelConfigurator-kit-v25-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, пример `example_Stender`, PDF, обзор |
