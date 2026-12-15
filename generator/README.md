@@ -12,7 +12,7 @@
 | `runner/build.cmd` | сборка `model-gen.exe` |
 | `runner/run.cmd` | запуск с путями по умолчанию |
 | `tests/golden.txt` | эталон: 116 строк, MD5 `7da05de5…` |
-| `studio/` | нативное приложение: FB-диаграмма, правка, сохранение, экспорт |
+| `configurator/` | нативное приложение: FB-диаграмма, правка, сохранение, экспорт |
 
 ## Сборка
 
@@ -71,14 +71,14 @@ generator\tests\run-tests.cmd
 ## GlobalModelConfigurator
 
 ```bat
-generator\studio\run-studio.cmd
+generator\configurator\run-configurator.cmd
 ```
 
-Одно окно: открыть `GNRC.xlsx`, посмотреть FB-диаграмму, поправить входы, сохранить книгу, экспортировать C#. Подробно — `generator/studio/README.md`.
+Одно окно: открыть `GNRC.xlsx`, посмотреть FB-диаграмму, поправить входы, сохранить книгу, экспортировать C#. Подробно — `generator/configurator/README.md`.
 
 ## Как обновлять конфигурацию
 
-1. Открыть `data/GNRC.xlsx` в Excel или запустить `studio\run-studio.cmd` и править входы в приложении.
+1. Открыть `data/GNRC.xlsx` в Excel или запустить `configurator\run-configurator.cmd` и править входы в приложении.
 2. Изменить лист `GNRC` (колонка D — связи, колонка I — значения; заполненная I приоритетнее связи).
 3. Сохранить и запустить `run.cmd`.
 

@@ -25,9 +25,9 @@ generator/runner/*.dll
 generator/tests/*.exe
 generator/tests/*.dll
 generator/tests/*.pdb
-generator/studio/*.exe
-generator/studio/*.dll
-generator/studio/*.pdb
+generator/configurator/*.exe
+generator/configurator/*.dll
+generator/configurator/*.pdb
 generator/data/backups/
 /out/
 

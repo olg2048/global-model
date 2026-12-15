@@ -22,15 +22,15 @@
 | `CommandHelp.cs` | справка: команды интерфейса и состав их функций |
 | `HelpWindow.cs` | окно справки по `F1` |
 | `MainWindow.cs` | меню, панель, инспектор, поиск, undo/redo |
-| `StudioApp.cs` | точка входа |
-| `build-studio.cmd` | сборка |
-| `run-studio.cmd` | сборка при необходимости и запуск |
+| `ConfiguratorApp.cs` | точка входа |
+| `build-configurator.cmd` | сборка |
+| `run-configurator.cmd` | сборка при необходимости и запуск |
 
 ## Сборка и запуск
 
 ```bat
-build-studio.cmd
-run-studio.cmd
+build-configurator.cmd
+run-configurator.cmd
 ```
 
 Нужен только .NET Framework 4.x. XAML, Visual Studio и NuGet не используются.

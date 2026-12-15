@@ -10,7 +10,7 @@ GlobalModelConfigurator — настольное приложение для р�
 
 СОСТАВ
 - Запуск.cmd, start.cmd — запуск приложения.
-- generator\studio — приложение: GlobalModelConfigurator.exe и две библиотеки.
+- generator\configurator — приложение: GlobalModelConfigurator.exe и две библиотеки.
 - generator\data   — ports.json и начальная книга GNRC.xlsx (Стендер).
 - templates         — 42 исполняемых txt-шаблона для экспорта.
 - progects          — ваши проекты (папка создаётся автоматически).
@@ -22,7 +22,7 @@ GlobalModelConfigurator — настольное приложение для р�
 
 УСТАНОВКА
 1. Распакуйте архив в папку, доступную для записи (не в Program Files).
-2. Запустите Запуск.cmd (или start.cmd), либо generator\studio\GlobalModelConfigurator.exe.
+2. Запустите Запуск.cmd (или start.cmd), либо generator\configurator\GlobalModelConfigurator.exe.
 3. При первом запуске в папке progects создаётся начальный проект example_Stender.xlsx
    (из examples\example_Stender); если примера нет — GNRC.xlsx.
 

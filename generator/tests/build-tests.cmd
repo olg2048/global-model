@@ -15,12 +15,12 @@ if errorlevel 1 exit /b 1
   "%~dp0Unit\UnitParams.cs" ^
   "%~dp0Unit\UnitBuiltins.cs" ^
   "%~dp0Unit\UnitNewTemplates.cs" ^
-  "%~dp0..\studio\GnrcInputs.cs" ^
-  "%~dp0..\studio\GnrcCore.cs" ^
-  "%~dp0..\studio\ProjectContext.cs" ^
-  "%~dp0..\studio\GlobalContext.cs" ^
-  "%~dp0..\studio\ProjectFiles.cs" ^
-  "%~dp0..\studio\CommandHelp.cs" ^
+  "%~dp0..\configurator\GnrcInputs.cs" ^
+  "%~dp0..\configurator\GnrcCore.cs" ^
+  "%~dp0..\configurator\ProjectContext.cs" ^
+  "%~dp0..\configurator\GlobalContext.cs" ^
+  "%~dp0..\configurator\ProjectFiles.cs" ^
+  "%~dp0..\configurator\CommandHelp.cs" ^
   "%~dp0Unit\UnitInputs.cs" ^
   "%~dp0Unit\UnitStudio.cs" ^
   "%~dp0Integration\IntegrationCmain.cs" ^

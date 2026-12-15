@@ -112,12 +112,12 @@ namespace GnrcStudio
             AppendItem(b, root, "out", "результат экспорта C#");
             AppendItem(b, root, "docs", "описания и решения");
             AppendItem(b, root, @"generator\runner", "исходники генератора C#");
-            AppendItem(b, root, @"generator\studio", "исходники приложения");
+            AppendItem(b, root, @"generator\configurator", "исходники приложения");
             AppendItem(b, root, @"generator\tests", "тесты и эталон");
             AppendItem(b, root, "AGENTS.md", "правила работы");
             AppendItem(b, root, "README.md", "краткое описание проекта");
             b.AppendLine();
-            b.AppendLine("Сборка приложения: `generator\\studio\\build-studio.cmd`. Тесты: `generator\\tests\\run-tests.cmd`.");
+            b.AppendLine("Сборка приложения: `generator\\configurator\\build-configurator.cmd`. Тесты: `generator\\tests\\run-tests.cmd`.");
             b.AppendLine();
         }
 

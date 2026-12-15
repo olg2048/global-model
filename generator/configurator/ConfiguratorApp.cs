@@ -3,7 +3,7 @@ using System.Windows;
 
 namespace GnrcStudio
 {
-    public static class StudioApp
+    public static class ConfiguratorApp
     {
         [STAThread]
         public static void Main(string[] args)

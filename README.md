@@ -94,7 +94,7 @@ generator\runner\model-gen.exe --gnrc "progects\example_Stender.xlsx" --template
 Одно нативное приложение: открывает стартовый `example_Stender.xlsx` или `GNRC.xlsx`, показывает FB-диаграмму, правит входы, сохраняет книгу и экспортирует C#.
 
 ```bat
-generator\studio\run-studio.cmd
+generator\configurator\run-configurator.cmd
 ```
 
 Руководство — `docs/16_РУКОВОДСТВО_ПРОСМОТРЩИКА.md`, устройство — `docs/15_ПРОСМОТР_ГРАФА.md`.

@@ -24,12 +24,12 @@ Write-Host "[2/7] Run tests"
 if ($LASTEXITCODE -ne 0) { Fail "Tests failed. Release is not built." }
 
 Write-Host "[3/7] Build application"
-& (Join-Path $root "generator\studio\build-studio.cmd")
+& (Join-Path $root "generator\configurator\build-configurator.cmd")
 if ($LASTEXITCODE -ne 0) { Fail "Build failed. Release is not built." }
 
-$studio = Join-Path $root "generator\studio"
-foreach ($file in @("GlobalModelConfigurator.exe", "GeneratorLib.dll", "GnrcStudioLib.dll")) {
-    if (-not (Test-Path (Join-Path $studio $file))) { Fail "Missing $file after build." }
+$configurator = Join-Path $root "generator\configurator"
+foreach ($file in @("GlobalModelConfigurator.exe", "GeneratorLib.dll", "ConfiguratorLib.dll")) {
+    if (-not (Test-Path (Join-Path $configurator $file))) { Fail "Missing $file after build." }
 }
 
 Write-Host "[4/7] Check generated C# in ASUSIM"
@@ -77,7 +77,7 @@ Write-Host "[6/7] Stage $name (temporary)"
 $stageRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("gnrc-release-" + [guid]::NewGuid().ToString("N"))
 $stage = Join-Path $stageRoot $name
 $dirs = @(
-    "generator\studio",
+    "generator\configurator",
     "generator\data",
     "templates",
     "progects",
@@ -86,9 +86,9 @@ $dirs = @(
 )
 foreach ($dir in $dirs) { New-Item -ItemType Directory -Path (Join-Path $stage $dir) -Force | Out-Null }
 
-Copy-Item (Join-Path $studio "GlobalModelConfigurator.exe") (Join-Path $stage "generator\studio")
-Copy-Item (Join-Path $studio "GeneratorLib.dll") (Join-Path $stage "generator\studio")
-Copy-Item (Join-Path $studio "GnrcStudioLib.dll") (Join-Path $stage "generator\studio")
+Copy-Item (Join-Path $configurator "GlobalModelConfigurator.exe") (Join-Path $stage "generator\configurator")
+Copy-Item (Join-Path $configurator "GeneratorLib.dll") (Join-Path $stage "generator\configurator")
+Copy-Item (Join-Path $configurator "ConfiguratorLib.dll") (Join-Path $stage "generator\configurator")
 Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")
