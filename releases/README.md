@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v27 | 2026-12-15 | `GlobalModelConfigurator-v27-2026-12-15.zip` | Комплект пользователя переименован в `GlobalModelConfigurator-USER-KIT-v27-2026-12-15.zip`; изменений в приложении нет, 42 шаблона, тесты PASS=263 |
+| v28 | 2026-12-15 | `GlobalModelConfigurator-v28-2026-12-15.zip` | Изменений в приложении нет — повторная сборка после проверки v27 без ошибок; комплект `GlobalModelConfigurator-USER-KIT-v28-2026-12-15.zip`; 42 шаблона, тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v27 | 2026-12-15 | `GlobalModelConfigurator-USER-KIT-v27-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, пример `example_Stender`, `Руководство_пользователя.pdf`, `Руководство_по_шаблонам.pdf`, обзор |
+| v28 | 2026-12-15 | `GlobalModelConfigurator-USER-KIT-v28-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, пример `example_Stender`, `Руководство_пользователя.pdf`, `Руководство_по_шаблонам.pdf`, обзор |
