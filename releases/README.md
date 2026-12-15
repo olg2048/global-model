@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v23 | 2026-12-15 | `GlobalModelConfigurator-v23-2026-12-15.zip` | Изменений в приложении нет — повторная сборка после подтверждения загрузки эталона ЦК201 в АСУСИМ без ошибок; 42 шаблона, исправленный `BLINK`; тесты PASS=263 |
+| v24 | 2026-12-15 | `GlobalModelConfigurator-v24-2026-12-15.zip` | Пример проекта переименован явно в `example_Stender` (`examples\example_Stender`, `example_Stender.xlsx`, `example_Stender.technology.txt`); приложение, шаблоны и документация обновлены; 42 шаблона, тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v23 | 2026-12-15 | `GlobalModelConfigurator-kit-v23-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, исправленный `BLINK`, PDF, обзор, пример «Стендер»; эталон проверен в АСУСИМ |
+| v24 | 2026-12-15 | `GlobalModelConfigurator-kit-v24-2026-12-15.zip` | GlobalModelConfigurator, 42 шаблона, пример `example_Stender`, PDF, обзор |
