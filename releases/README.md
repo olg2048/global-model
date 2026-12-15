@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v21 | 2026-12-15 | `GlobalModelConfigurator-v21-2026-12-15.zip` | Добавлен шаблон `TIME_TO_SECS_REAL` (42 шаблона), паспорт и `ports.json`; в рабочей книге `progects/GNRC.xlsx` восстановлены цепочки листа 05 (`SUB`, `TIME_TO_SECS_REAL`, `DIV` для `Timer_30_prod` и `Timer_5_prod`); тесты PASS=263 |
+| v22 | 2026-12-15 | `GlobalModelConfigurator-v22-2026-12-15.zip` | Исправлен `BLINK` (`IN`/`RESET`, `T_OFF`), 42 шаблона; эталон ЦК201 проверен: 1393 строки, ошибок генерации нет, C#-синтаксис компилируется; тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v21 | 2026-12-15 | `GlobalModelConfigurator-kit-v21-2026-12-15.zip` | GlobalModelConfigurator + шаблон `TIME_TO_SECS_REAL`, 42 шаблона, PDF, обзор, пример «Стендер» |
+| v22 | 2026-12-15 | `GlobalModelConfigurator-kit-v22-2026-12-15.zip` | GlobalModelConfigurator + исправленный `BLINK`, 42 шаблона, PDF, обзор, пример «Стендер» |
