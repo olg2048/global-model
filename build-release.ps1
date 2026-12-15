@@ -14,16 +14,16 @@ $template = Join-Path $releases "template"
 
 function Fail($message) { Write-Host "ERROR: $message"; exit 1 }
 
-Write-Host "[1/6] Check running application"
+Write-Host "[1/7] Check running application"
 if (Get-Process GlobalModelConfigurator -ErrorAction SilentlyContinue) {
     Fail "GlobalModelConfigurator.exe is running. Close it and retry."
 }
 
-Write-Host "[2/6] Run tests"
+Write-Host "[2/7] Run tests"
 & (Join-Path $root "generator\tests\run-tests.cmd")
 if ($LASTEXITCODE -ne 0) { Fail "Tests failed. Release is not built." }
 
-Write-Host "[3/6] Build application"
+Write-Host "[3/7] Build application"
 & (Join-Path $root "generator\studio\build-studio.cmd")
 if ($LASTEXITCODE -ne 0) { Fail "Build failed. Release is not built." }
 
@@ -32,7 +32,31 @@ foreach ($file in @("GlobalModelConfigurator.exe", "GeneratorLib.dll", "GnrcStud
     if (-not (Test-Path (Join-Path $studio $file))) { Fail "Missing $file after build." }
 }
 
-Write-Host "[4/6] Detect version"
+Write-Host "[4/7] Check generated C# in ASUSIM"
+$checkBook = Join-Path $root "progects/GNRC.xlsx"
+$checkSource = "ЦК201"
+if (-not (Test-Path -LiteralPath $checkBook)) {
+    $checkBook = Join-Path $root "reference/ЦК201/GNRC.xlsx"
+    $checkSource = "ЦК201 (reference)"
+}
+if (-not (Test-Path -LiteralPath $checkBook)) {
+    $checkBook = Join-Path $root "examples/example_Stender/example_Stender.xlsx"
+    $checkSource = "example_Stender"
+}
+if (-not (Test-Path -LiteralPath $checkBook)) { Fail "Workbook for ASUSIM check not found." }
+Write-Host ("  source: " + $checkSource)
+$checkOut = Join-Path ([System.IO.Path]::GetTempPath()) ("gm-asusim-" + [guid]::NewGuid().ToString("N") + ".txt")
+$genExe = Join-Path $root "generator/runner/model-gen.exe"
+if (-not (Test-Path -LiteralPath $genExe)) { Fail "model-gen.exe not found." }
+$genLog = & $genExe --gnrc $checkBook --templates (Join-Path $root "templates") --out $checkOut 2>&1
+if ($LASTEXITCODE -ne 0) { Fail ("C# generation for ASUSIM check failed: " + ($genLog -join " ")) }
+if (($genLog -join " ") -match "ОШИБКА|ERROR") { Fail ("C# generation reported errors: " + ($genLog -join " ")) }
+if (-not (Test-Path -LiteralPath $checkOut)) { Fail "Generated file for ASUSIM check not found." }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools/check-asusim.ps1") -InputFile $checkOut
+if ($LASTEXITCODE -ne 0) { Fail "ASUSIM check failed. Release is not built." }
+Remove-Item -LiteralPath $checkOut -Force -ErrorAction SilentlyContinue
+
+Write-Host "[5/7] Detect version"
 if (-not (Test-Path $releases)) { New-Item -ItemType Directory -Path $releases | Out-Null }
 if ($Version -le 0) {
     $max = 0
@@ -49,7 +73,7 @@ $name = "GlobalModelConfigurator-v$Version-$date"
 $zip = Join-Path $releases "$name.zip"
 if (Test-Path $zip) { Fail "Release $name.zip already exists." }
 
-Write-Host "[5/6] Stage $name (temporary)"
+Write-Host "[6/7] Stage $name (temporary)"
 $stageRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("gnrc-release-" + [guid]::NewGuid().ToString("N"))
 $stage = Join-Path $stageRoot $name
 $dirs = @(
@@ -102,7 +126,7 @@ if (Test-Path $template) {
     }
 }
 
-Write-Host "[6/6] Pack archive"
+Write-Host "[7/7] Pack archive"
 # Compress-Archive marks Cyrillic names with the UTF-8 flag, so Windows Explorer shows them correctly.
 # Pack the folder contents, not the folder itself: Explorer already creates a
 # folder named after the archive, so this avoids double nesting.
