@@ -26,7 +26,7 @@
     "R_TRIG":   { "kind": "template", "inputs": ["CLK"], "outputs": ["Q"], "params": [], "state": ["CLKOLD"], "passport": "R_TRIG.md" },
     "F_TRIG":   { "kind": "template", "inputs": ["CLK"], "outputs": ["Q"], "params": [], "state": ["CLKOLD"], "passport": "F_TRIG.md" },
     "CONTROLP": { "kind": "template", "inputs": ["CLK"], "outputs": ["Q"], "params": [], "state": ["CLKOLD"], "passport": "CONTROLP.md" },
-    "BLINK":    { "kind": "template", "inputs": ["in","reset"], "outputs": ["Q"], "params": ["T_ON","T_OFF"], "state": ["T0","T1"], "passport": "BLINK.md" },
+    "BLINK":    { "kind": "template", "inputs": ["IN","RESET"], "outputs": ["Q"], "params": ["T_ON","T_OFF"], "state": ["T0","T1"], "passport": "BLINK.md" },
     "CH_2":     { "kind": "template", "inputs": ["HOUR_1","HOUR_2","PW_1","PW_2","STAT_1","STAT_2","LATESTOP1","LATESTOP2"], "outputs": ["MIN_HOUR","D_HOUR"], "params": ["DELTA"], "state": [], "passport": "CH_2.md" },
     "PUMP1":    { "kind": "template", "inputs": ["MV","ES_PUMP","PUMP_PUSK"], "outputs": ["PUSK_DO"], "params": [], "state": ["ES_PUMPLAST","PUMP_PUSKLAST"], "passport": "PUMP1.md" },
     "MOVEN":    { "kind": "template", "inputs": ["IN","IN1","IN2","IN3","IN4","IN5","IN6","IN7","IN8","IN9","IN10"], "outputs": ["OUT1","OUT2","OUT3","OUT4","OUT5","OUT6","OUT7","OUT8","OUT9","OUT10"], "params": [], "state": ["INOLD"], "passport": "MOVEN.md" },
