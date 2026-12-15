@@ -49,3 +49,6 @@ generator/data/backups/
 # Новое имя релиза (старое GNRC-Studio оставлено для очистки)
 /releases/GlobalModelConfigurator-v*/
 /releases/GlobalModelConfigurator-v*.zip
+
+# Эталонные материалы ЦК201 (только локальная рабочая копия, не поставка)
+/reference/
