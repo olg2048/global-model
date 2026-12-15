@@ -66,6 +66,10 @@ $manualDir = Join-Path $tmp "manual"
 if ($LASTEXITCODE -ne 0) { Fail "Manual PDF build failed." }
 $manualPdf = Join-Path $manualDir "Руководство_пользователя.pdf"
 if (-not (Test-Path $manualPdf)) { Fail "Manual PDF not found." }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\build-manual.ps1") -OutDir $manualDir -SourceFilter "24_*.md" -PdfName "Руководство_по_шаблонам.pdf"
+if ($LASTEXITCODE -ne 0) { Fail "Template guide PDF build failed." }
+$templateManualPdf = Join-Path $manualDir "Руководство_по_шаблонам.pdf"
+if (-not (Test-Path $templateManualPdf)) { Fail "Template guide PDF not found." }
 
 Write-Host "[6/8] Stage $name"
 $stage = Join-Path $tmp $name
@@ -90,6 +94,7 @@ Get-ChildItem $examples -Directory | ForEach-Object {
 Set-Content -Path (Join-Path $stage "progects\.keep") -Value "" -Encoding ASCII
 Set-Content -Path (Join-Path $stage "out\.keep") -Value "" -Encoding ASCII
 Copy-Item $manualPdf (Join-Path $stage "docs")
+Copy-Item $templateManualPdf (Join-Path $stage "docs")
 Copy-Item $overview (Join-Path $stage "presentation\Обзор.html")
 Get-ChildItem (Join-Path $releases "template") -Filter *.cmd | Copy-Item -Destination $stage
 

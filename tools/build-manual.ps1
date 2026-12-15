@@ -1,5 +1,7 @@
 ﻿param(
-    [Parameter(Mandatory = $true)][string]$OutDir
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    [string]$SourceFilter = "16_*.md",
+    [string]$PdfName = "Руководство_пользователя.pdf"
 )
 
 # Builds the user guide PDF from docs\16_*.md:
@@ -11,8 +13,8 @@ $root = Split-Path -Parent $PSScriptRoot
 
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
 
-$source = Get-ChildItem (Join-Path $root "docs") -Filter "16_*.md" | Select-Object -First 1
-if (-not $source) { Write-Host "ERROR: user guide source (docs\16_*.md) not found."; exit 1 }
+$source = Get-ChildItem (Join-Path $root "docs") -Filter $SourceFilter | Select-Object -First 1
+if (-not $source) { Write-Host ("ERROR: manual source not found: docs\" + $SourceFilter); exit 1 }
 
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("gm-manual-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
@@ -37,7 +39,7 @@ if (-not (Test-Path $edge)) {
     exit 1
 }
 
-$pdf = Join-Path $OutDir "Руководство_пользователя.pdf"
+$pdf = Join-Path $OutDir $PdfName
 $profile = Join-Path $tmp "edge-profile"
 $uri = ([System.Uri]$html).AbsoluteUri
 
