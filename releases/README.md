@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v19 | 2026-12-15 | `GlobalModelConfigurator-v19-2026-12-15.zip` | Добавлены 12 базовых шаблонов: `CTD`, `CTUD`, `SEMA`, `ABS`, `SQRT`, `EXP`, `LN`, `LOG`, `MOD`, `EXPT`, `GT`, `HYSTERESIS`; паспорта, `ports.json`, тесты (PASS=261) |
+| v20 | 2026-12-15 | `GlobalModelConfigurator-v20-2026-12-15.zip` | Подтверждена загрузка программы в АСУСИМ без ошибок (по сообщению пользователя). Изменения v19: 12 базовых шаблонов (`CTD`, `CTUD`, `SEMA`, `ABS`, `SQRT`, `EXP`, `LN`, `LOG`, `MOD`, `EXPT`, `GT`, `HYSTERESIS`), паспорта, `ports.json`, тесты (PASS=261) |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v19 | 2026-12-15 | `GlobalModelConfigurator-kit-v19-2026-12-15.zip` | GlobalModelConfigurator + 12 новых базовых шаблонов (`CTD`, `CTUD`, `SEMA`, `ABS`, `SQRT`, `EXP`, `LN`, `LOG`, `MOD`, `EXPT`, `GT`, `HYSTERESIS`), 41 шаблон, PDF, обзор, пример «Стендер» |
+| v20 | 2026-12-15 | `GlobalModelConfigurator-kit-v20-2026-12-15.zip` | GlobalModelConfigurator + 12 базовых шаблонов (`CTD`, `CTUD`, `SEMA`, `ABS`, `SQRT`, `EXP`, `LN`, `LOG`, `MOD`, `EXPT`, `GT`, `HYSTERESIS`), 41 шаблон, PDF, обзор, пример «Стендер»; загрузка в АСУСИМ подтверждена пользователем |
