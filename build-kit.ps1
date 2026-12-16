@@ -73,12 +73,14 @@ if (-not (Test-Path $templateManualPdf)) { Fail "Template guide PDF not found." 
 
 Write-Host "[6/8] Stage $name"
 $stage = Join-Path $tmp $name
-$dirs = @("generator\configurator", "generator\data", "templates", "progects", "out", "docs", "presentation")
+$dirs = @("generator\data", "templates", "progects", "out", "docs", "presentation")
 foreach ($dir in $dirs) { New-Item -ItemType Directory -Path (Join-Path $stage $dir) -Force | Out-Null }
 
-Copy-Item (Join-Path $configurator "GlobalModelConfigurator.exe") (Join-Path $stage "generator\configurator")
-Copy-Item (Join-Path $configurator "GeneratorLib.dll") (Join-Path $stage "generator\configurator")
-Copy-Item (Join-Path $configurator "ConfiguratorLib.dll") (Join-Path $stage "generator\configurator")
+# Application and libraries live in the distribution root; the app finds the
+# package root by generator\data\ports.json.
+Copy-Item (Join-Path $configurator "GlobalModelConfigurator.exe") $stage
+Copy-Item (Join-Path $configurator "GeneratorLib.dll") $stage
+Copy-Item (Join-Path $configurator "ConfiguratorLib.dll") $stage
 Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")
@@ -96,7 +98,6 @@ Set-Content -Path (Join-Path $stage "out\.keep") -Value "" -Encoding ASCII
 Copy-Item $manualPdf (Join-Path $stage "docs")
 Copy-Item $templateManualPdf (Join-Path $stage "docs")
 Copy-Item $overview (Join-Path $stage "presentation\Обзор.html")
-Get-ChildItem (Join-Path $releases "template") -Filter *.cmd | Copy-Item -Destination $stage
 
 $readme = Join-Path $templateKit "README.txt"
 if (-not (Test-Path $readme)) { Fail "Kit README template not found: $readme" }

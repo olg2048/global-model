@@ -42,7 +42,7 @@ kicker: Первые шаги
 # От запуска до результата
 
 ::: steps
-:: step 1 | Запуск | Запуск.cmd или generator\configurator\GlobalModelConfigurator.exe
+:: step 1 | Запуск | GlobalModelConfigurator.exe в корне папки
 :: step 2 | Проект | Выберите книгу из списка или создайте новую (Ctrl+N)
 :: step 3 | Правка | Откройте FB-диаграмму и измените входы, значения или связи
 :: step 4 | Проверка | Ctrl+Shift+V — связи и дубли

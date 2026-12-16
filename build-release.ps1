@@ -77,7 +77,6 @@ Write-Host "[6/7] Stage $name (temporary)"
 $stageRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("gnrc-release-" + [guid]::NewGuid().ToString("N"))
 $stage = Join-Path $stageRoot $name
 $dirs = @(
-    "generator\configurator",
     "generator\data",
     "templates",
     "progects",
@@ -86,9 +85,11 @@ $dirs = @(
 )
 foreach ($dir in $dirs) { New-Item -ItemType Directory -Path (Join-Path $stage $dir) -Force | Out-Null }
 
-Copy-Item (Join-Path $configurator "GlobalModelConfigurator.exe") (Join-Path $stage "generator\configurator")
-Copy-Item (Join-Path $configurator "GeneratorLib.dll") (Join-Path $stage "generator\configurator")
-Copy-Item (Join-Path $configurator "ConfiguratorLib.dll") (Join-Path $stage "generator\configurator")
+# Application and libraries live in the distribution root; the app finds the
+# package root by generator\data\ports.json.
+Copy-Item (Join-Path $configurator "GlobalModelConfigurator.exe") $stage
+Copy-Item (Join-Path $configurator "GeneratorLib.dll") $stage
+Copy-Item (Join-Path $configurator "ConfiguratorLib.dll") $stage
 Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")
@@ -112,7 +113,7 @@ if ($LASTEXITCODE -ne 0) { Fail "Template guide PDF build failed." }
 Set-Content -Path (Join-Path $stage "progects\.keep") -Value "" -Encoding ASCII
 Set-Content -Path (Join-Path $stage "out\.keep") -Value "" -Encoding ASCII
 
-# Root files of the distribution (README.txt, start.cmd, ...).
+# Root files of the distribution (README.txt).
 if (Test-Path $template) {
     foreach ($item in Get-ChildItem $template -File) {
         $target = Join-Path $stage $item.Name

@@ -14,8 +14,7 @@ GlobalModelConfigurator — нативное приложение для раб�
   связей и экспорт C# работают без Excel.
 
 ЗАПУСК
-- Двойной щелчок по start.cmd (или Запуск.cmd), либо
-  generator\configurator\GlobalModelConfigurator.exe.
+- Запустите GlobalModelConfigurator.exe в корне папки (двойной щелчок).
 - При первом запуске в папке progects создаётся начальный проект example_Stender.xlsx
   (из examples\example_Stender); если примера нет — GNRC.xlsx.
 - Экспорт C#: кнопка «Экспорт»; по умолчанию файл пишется в
@@ -24,7 +23,7 @@ GlobalModelConfigurator — нативное приложение для раб�
 - Руководство по шаблонам: docs\Руководство_по_шаблонам.pdf.
 
 СОСТАВ
-- generator\configurator — приложение: GlobalModelConfigurator.exe и две библиотеки.
+- GlobalModelConfigurator.exe, GeneratorLib.dll, ConfiguratorLib.dll — приложение и библиотеки в корне папки.
 - generator\data   — ports.json и начальная книга GNRC.xlsx (Стендер).
 - templates         — 42 исполняемых txt-шаблона для экспорта.
 - progects          — ваши проекты (папка создаётся автоматически).

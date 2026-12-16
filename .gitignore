@@ -19,6 +19,11 @@ conf_GM*.zip
 /releases/GlobalModelConfigurator-USER-KIT-*/
 /releases/GlobalModelConfigurator-USER-KIT-*.zip
 
+# Собранное приложение в корне локальной рабочей копии
+/GlobalModelConfigurator.exe
+/GeneratorLib.dll
+/ConfiguratorLib.dll
+
 # Собранный раннер и тестовый вывод
 generator/runner/*.exe
 generator/runner/*.dll

@@ -11,7 +11,7 @@
 - Сборка одной командой: `build-release.cmd` в корне проекта; при необходимости номер задаётся явно: `build-release.cmd -Version <N>`.
 - Готовые выпуски в git не входят: папки `GlobalModelConfigurator-v*/`, `GlobalModelConfigurator-USER-KIT-*/` и архивы `*.zip` перечислены в `.gitignore`. Версионируются только этот файл, `template/`, `template-kit/`, навык и скрипты сборки.
 - Порядок выпуска — навык `.claude/skills/release/SKILL.md`. Обязательная проверка: `build-release.ps1` генерирует C# из эталонной книги и проверяет его в АСУСИМ через `tools\check-asusim.ps1` (ожидается «Успешно»); при ошибке архив не создаётся.
-- Внутри поставки: приложение (`GlobalModelConfigurator.exe`, `GeneratorLib.dll`, `GnrcStudioLib.dll`), `generator\data`, `templates`, пустые `progects` и `out`, `README.txt`, `start.cmd`, `Запуск.cmd`.
+- Внутри поставки: приложение в корне (`GlobalModelConfigurator.exe`, `GeneratorLib.dll`, `ConfiguratorLib.dll`), `generator\data`, `templates`, пустые `progects` и `out`, `README.txt`; запуск — двойной щелчок по `GlobalModelConfigurator.exe`.
 - В поставку входит **только эксплуатационная документация** — `docs\Руководство_пользователя.pdf` и `docs\Руководство_по_шаблонам.pdf`. Исходный код, внутренние документы (`docs\00–15`, `17–19`) и корневой `README.md` проекта в релиз не попадают.
 - Структура папок фиксирована: приложение ищет корень по `generator\data\ports.json` вверх до 6 уровней.
 
@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v33 | 2026-12-16 | `GlobalModelConfigurator-v33-2026-12-16.zip` | Исправлено отображение вкладки «Испытания» в окне «Схема» (таблица КТ и кнопки теперь видны); автоматическая проверка в АСУСИМ сделана устойчивой к восстановлению окна; обновлены руководство и docs; 42 шаблона, тесты PASS=263 |
+| v34 | 2026-12-16 | `GlobalModelConfigurator-v34-2026-12-16.zip` | Приложение и библиотеки теперь в корне архива: запуск — двойной щелчок по `GlobalModelConfigurator.exe`, оболочки `.cmd` убраны; исправлено отображение вкладки «Испытания» и устойчивость проверки АСУСИМ; 42 шаблона, тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v33 | 2026-12-16 | `GlobalModelConfigurator-USER-KIT-v33-2026-12-16.zip` | GlobalModelConfigurator (папка `generator\configurator`) + рабочая вкладка «Испытания» (таблица КТ1–КТ3), 42 шаблона, пример `example_Stender`, оба PDF-руководства, обзор |
+| v34 | 2026-12-16 | `GlobalModelConfigurator-USER-KIT-v34-2026-12-16.zip` | GlobalModelConfigurator (`GlobalModelConfigurator.exe` и dll в корне архива) + вкладка «Испытания» (КТ1–КТ3), 42 шаблона, пример `example_Stender`, оба PDF-руководства, обзор |
