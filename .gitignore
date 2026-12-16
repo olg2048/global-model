@@ -24,6 +24,13 @@ conf_GM*.zip
 /GeneratorLib.dll
 /ConfiguratorLib.dll
 
+# KTsRunner: сборка и результаты прогонов
+/kts-runner/*.exe
+/kts-runner/*.dll
+/kts-runner/*.pdb
+/kts-runner/*.journal.txt
+/kts-runner/*.trace.tsv
+
 # Собранный раннер и тестовый вывод
 generator/runner/*.exe
 generator/runner/*.dll

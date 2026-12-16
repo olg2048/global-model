@@ -99,6 +99,16 @@ generator\configurator\run-configurator.cmd
 
 Руководство — `docs/16_РУКОВОДСТВО_ПРОСМОТРЩИКА.md`, устройство — `docs/15_ПРОСМОТР_ГРАФА.md`.
 
+## KTsRunner — автономная проверка FB-проекта
+
+Отдельный проект в `kts-runner/`: берёт сгенерированный GlobalModelConfigurator C# и документ KTs, автономно выполняет модель по циклам, проверяет контрольные точки, пишет журнал и итог.
+
+```bat
+kts-runner\run-kts-runner.cmd
+```
+
+Описание — `docs/25_KT_RUNNER.md`, формат KTs и правила — `kts-runner/README.md`.
+
 ## Где детали
 
 | Документ | О чём |
