@@ -76,9 +76,11 @@ namespace GnrcStudio
             bar.BorderThickness = new Thickness(0, 0, 0, 1);
             bar.Child = tools;
             Grid.SetRow(bar, 0);
+            Children.Add(bar);
 
             Border header = BuildHeader();
             Grid.SetRow(header, 1);
+            Children.Add(header);
 
             ScrollViewer scroll = new ScrollViewer();
             scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
@@ -86,6 +88,7 @@ namespace GnrcStudio
             scroll.Content = rowsPanel;
             rowsPanel.Margin = new Thickness(0);
             Grid.SetRow(scroll, 2);
+            Children.Add(scroll);
         }
 
         static Button MakeButton(string text, RoutedEventHandler click, string tip)
