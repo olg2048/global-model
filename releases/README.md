@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v29 | 2026-12-15 | `GlobalModelConfigurator-v29-2026-12-15.zip` | `generator\studio` → `generator\configurator`, `GnrcStudioLib.dll` → `ConfiguratorLib.dll`, `build-studio.cmd`/`run-studio.cmd` → `build-configurator.cmd`/`run-configurator.cmd`; в сборку включена автоматическая проверка C# в АСУСИМ (`tools\check-asusim.ps1`, «Успешно»); 42 шаблона, тесты PASS=263 |
+| v30 | 2026-12-16 | `GlobalModelConfigurator-v30-2026-12-16.zip` | `TOF`, `CTU`, `TON`, `TP` приведены к `TREI_UNIMOD_PROG`; обновлены паспорта, руководство по шаблонам и эталонная книга (`CTU` → `RESET`); автоматическая проверка в АСУСИМ пройдена; 42 шаблона, тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v29 | 2026-12-15 | `GlobalModelConfigurator-USER-KIT-v29-2026-12-15.zip` | GlobalModelConfigurator (папка `generator\configurator`), 42 шаблона, пример `example_Stender`, оба PDF-руководства, обзор |
+| v30 | 2026-12-16 | `GlobalModelConfigurator-USER-KIT-v30-2026-12-16.zip` | GlobalModelConfigurator (папка `generator\configurator`), 42 шаблона, пример `example_Stender`, оба PDF-руководства, обзор |

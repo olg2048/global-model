@@ -32,6 +32,9 @@ public class AsusimCheckWin {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr hWnd, bool altTab);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int n);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
@@ -68,9 +71,16 @@ function Get-ProcessMainWindow($proc) {
 }
 
 function Click-At([IntPtr]$hWnd, [int]$x, [int]$y) {
+    $fg = [AsusimCheckWin]::GetForegroundWindow()
+    $fgPid = [uint32]0
+    $fgThread = [AsusimCheckWin]::GetWindowThreadProcessId($fg, [ref]$fgPid)
+    $curThread = [AsusimCheckWin]::GetCurrentThreadId()
+    if ($fgThread -ne 0 -and $fgThread -ne $curThread) { [AsusimCheckWin]::AttachThreadInput($curThread, $fgThread, $true) | Out-Null }
     [AsusimCheckWin]::ShowWindow($hWnd, 9) | Out-Null
+    [AsusimCheckWin]::BringWindowToTop($hWnd) | Out-Null
     [AsusimCheckWin]::SwitchToThisWindow($hWnd, $true)
     [AsusimCheckWin]::SetForegroundWindow($hWnd) | Out-Null
+    if ($fgThread -ne 0 -and $fgThread -ne $curThread) { [AsusimCheckWin]::AttachThreadInput($curThread, $fgThread, $false) | Out-Null }
     Start-Sleep -Milliseconds 350
     [AsusimCheckWin]::SetCursorPos($x, $y) | Out-Null
     Start-Sleep -Milliseconds 100
