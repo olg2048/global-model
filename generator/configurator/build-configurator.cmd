@@ -28,7 +28,7 @@ if errorlevel 1 exit /b 1
 echo [3/3] GlobalModelConfigurator.exe
 "%CSC%" -nologo -target:winexe -out:"%~dp0GlobalModelConfigurator.exe" %BASE% %WPF% ^
   -r:"%~dp0GeneratorLib.dll" -r:"%~dp0ConfiguratorLib.dll" ^
-  "%~dp0DiagramView.cs" "%~dp0WindowSizing.cs" "%~dp0AddBlockWindow.cs" "%~dp0ProjectListWindow.cs" "%~dp0RenameWindow.cs" "%~dp0InputStateWindow.cs" "%~dp0HelpWindow.cs" "%~dp0SheetWindow.cs" "%~dp0ValidationWindow.cs" "%~dp0ConnectionSchemeWindow.cs" "%~dp0BlockCodeWindow.cs" "%~dp0MainWindow.cs" "%~dp0ConfiguratorApp.cs"
+  "%~dp0DiagramView.cs" "%~dp0WindowSizing.cs" "%~dp0AddBlockWindow.cs" "%~dp0ProjectListWindow.cs" "%~dp0RenameWindow.cs" "%~dp0InputStateWindow.cs" "%~dp0HelpWindow.cs" "%~dp0SheetWindow.cs" "%~dp0ValidationWindow.cs" "%~dp0ConnectionSchemeWindow.cs" "%~dp0TestsTableView.cs" "%~dp0BlockCodeWindow.cs" "%~dp0MainWindow.cs" "%~dp0ConfiguratorApp.cs"
 if errorlevel 1 exit /b 1
 
 echo Build OK: %~dp0GlobalModelConfigurator.exe

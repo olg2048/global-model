@@ -14,6 +14,7 @@
 - Лист_испытаний.pdf — таблица проверки: три контрольные точки PN1, P2, L3.
 - example_Stender.xlsx — проект для GlobalModelConfigurator: лист 70, 10 блоков.
 - example_Stender.technology.txt — привязка технологической схемы к листу 70.
+- example_Stender.tests.tsv — таблица трёх контрольных точек КТ1–КТ3 для вкладки «Испытания» (редактируется в GlobalModelConfigurator).
 
 Логика блоков — шаблоны в templates\*.txt (42 внешних шаблона) и 12 встроенных типов.
 

@@ -29,6 +29,7 @@ namespace GnrcStudio
 
         readonly ConnectionSchemeView view;
         readonly TechnologySchemeView technology;
+        readonly TestsTableView tests;
         readonly ScaleTransform scale = new ScaleTransform(1, 1);
         readonly ScaleTransform techScale = new ScaleTransform(1, 1);
         ScrollViewer scroll;
@@ -125,6 +126,8 @@ namespace GnrcStudio
             techScroll.HorizontalContentAlignment = HorizontalAlignment.Left;
             techScroll.VerticalContentAlignment = VerticalAlignment.Top;
 
+            tests = new TestsTableView();
+
             tabs = new TabControl();
             TabItem connectionsTab = new TabItem();
             connectionsTab.Header = "Связи";
@@ -132,8 +135,12 @@ namespace GnrcStudio
             TabItem technologyTab = new TabItem();
             technologyTab.Header = "Технология";
             technologyTab.Content = techScroll;
+            TabItem testsTab = new TabItem();
+            testsTab.Header = "Испытания";
+            testsTab.Content = tests;
             tabs.Items.Add(connectionsTab);
             tabs.Items.Add(technologyTab);
+            tabs.Items.Add(testsTab);
             tabs.SelectionChanged += delegate
             {
                 Dispatcher.BeginInvoke(new Action(delegate
@@ -144,6 +151,7 @@ namespace GnrcStudio
             };
             root.Children.Add(tabs);
 
+            tests.SetProject(document, projectName);
             FillSheets(initialSheet);
             Loaded += delegate { Fit(); };
             PreviewKeyDown += delegate(object sender, KeyEventArgs e)
@@ -253,7 +261,11 @@ namespace GnrcStudio
         {
             if (status == null) return;
             string sheetText = currentSheet.Length == 0 ? "все" : currentSheet;
-            if (tabs != null && tabs.SelectedIndex == 1)
+            if (tabs != null && tabs.SelectedIndex == 2)
+            {
+                status.Text = "Лист " + sheetText + " · " + tests.StatusText;
+            }
+            else if (tabs != null && tabs.SelectedIndex == 1)
             {
                 status.Text = "Лист " + sheetText + " · " + technology.StatusText;
             }
@@ -267,6 +279,7 @@ namespace GnrcStudio
         {
             if (tabs == null) return;
             if (tabs.SelectedIndex == 1) { FitTechnology(); return; }
+            if (tabs.SelectedIndex >= 2) return;
             if (view == null || scroll == null) return;
             double vw = scroll.ViewportWidth;
             double vh = scroll.ViewportHeight;
@@ -300,6 +313,7 @@ namespace GnrcStudio
 
         void Zoom(double factor)
         {
+            if (tabs != null && tabs.SelectedIndex == 2) return;
             if (tabs != null && tabs.SelectedIndex == 1)
             {
                 double ts = techScale.ScaleX * factor;

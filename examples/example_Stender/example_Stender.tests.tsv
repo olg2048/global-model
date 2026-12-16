@@ -1,0 +1,4 @@
+﻿КТ	Назначение	Воздействия	Ожидание	Факт	Итог	Примечание
+КТ1	загрузка	N2_PRESS=5; PUMP_CMD=1; VALVE_CMD=1	PN1_PV=5; PUMP_SPEED=1.0; VALVE_POS=1.0; P2_PV=20.0; LP_PV=20			
+КТ2	гидроудар	N2_PRESS=5; PUMP_CMD=1; VALVE_CMD=0	PN1_PV=5; PUMP_SPEED=1.0; VALVE_POS=0; P2_PV=25.0 (аварийный максимум); LP_PV=20 (рост остановлен)			
+КТ3	сброс	N2_PRESS=5; PUMP_CMD=1; VALVE_CMD=1	PN1_PV=5; PUMP_SPEED=1.0; VALVE_POS=1.0; P2_PV=20.0; LP_PV=20			

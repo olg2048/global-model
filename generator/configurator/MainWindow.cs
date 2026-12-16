@@ -141,6 +141,8 @@ namespace GnrcStudio
                 string exampleMap = Path.Combine(exampleDir, "example_Stender.technology.txt");
                 string stender = Path.Combine(projectsDir, "example_Stender.xlsx");
                 string stenderMap = Path.Combine(projectsDir, "example_Stender.technology.txt");
+                string exampleTests = Path.Combine(exampleDir, "example_Stender.tests.tsv");
+                string stenderTests = Path.Combine(projectsDir, "example_Stender.tests.tsv");
 
                 if (Directory.GetFiles(projectsDir, "*.xlsx").Length == 0)
                 {
@@ -151,6 +153,8 @@ namespace GnrcStudio
                 }
                 if (File.Exists(exampleMap) && File.Exists(stender) && !File.Exists(stenderMap))
                     File.Copy(exampleMap, stenderMap);
+                if (File.Exists(exampleTests) && File.Exists(stender) && !File.Exists(stenderTests))
+                    File.Copy(exampleTests, stenderTests);
             }
             catch
             {
