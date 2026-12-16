@@ -17,7 +17,7 @@
     "TOF":      { "kind": "template", "inputs": ["IN"], "outputs": ["Q","ET"], "params": ["PT"], "state": ["INOLD"], "passport": "TOF.md" },
     "TP":       { "kind": "template", "inputs": ["IN"], "outputs": ["Q","ET"], "params": ["PT"], "state": ["INOLD"], "passport": "TP.md" },
     "TP_RESET": { "kind": "template", "inputs": ["IN"], "outputs": ["Q","ET"], "params": ["PT"], "state": ["M","T0"], "passport": "TP_RESET.md" },
-    "CTU":      { "kind": "template", "inputs": ["CU","R"], "outputs": ["CV","Q"], "params": ["PV"], "state": ["CV"], "passport": "CTU.md" },
+    "CTU":      { "kind": "template", "inputs": ["CU","RESET"], "outputs": ["CV","Q"], "params": ["PV"], "state": ["CV","CUOLD"], "passport": "CTU.md" },
     "CTD":      { "kind": "template", "inputs": ["CD","LOAD"], "outputs": ["CV","Q"], "params": ["PV"], "state": ["CV","CDOLD"], "passport": "CTD.md" },
     "CTUD":     { "kind": "template", "inputs": ["CU","CD","RESET","LOAD"], "outputs": ["CV","QU","QD"], "params": ["PV"], "state": ["CV","CUOLD","CDOLD"], "passport": "CTUD.md" },
     "SEMA":     { "kind": "template", "inputs": ["CLAIM","RELEASE"], "outputs": ["BUSY"], "params": [], "state": ["BUSY"], "passport": "SEMA.md" },

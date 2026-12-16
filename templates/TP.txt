@@ -1,3 +1,8 @@
 if (#IN#<=#INOLD#) {#Q#=0; #ET#=0; #INOLD#=#IN#;}
-if (#IN#>#INOLD#) {#Q#=1; #ET#=#ET#+1;
-if (#ET#>#PT#) {#Q#=0; #ET#=0; #INOLD#=#IN#;}}
+if (#IN#>#INOLD#) {
+if (#Q#==0) {#Q#=1; #ET#=0;}
+if (#Q#==1) {
+if (#ET#>=#PT#) {#Q#=0; #ET#=0; #INOLD#=#IN#;}
+else {#ET#=#ET#+1;}
+}
+}

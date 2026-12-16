@@ -1,3 +1,4 @@
-if (#R#>0) {#CV#=0;}
-else if (#CU#>0&&#CV#<32767) {#CV#=#CV#+1;}
+if (#RESET#>0) {#CV#=0;}
+else if (#CU#>0 && #CUOLD#==0 && #CV#<32767) {#CV#=#CV#+1;}
 #Q#=(#CV#>=#PV# ? 1:0);
+#CUOLD#=#CU#;

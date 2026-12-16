@@ -1,5 +1,9 @@
-if (#IN#!=#INOLD#)
+if (#IN#<#INOLD#)
 {
-if (#IN#>#INOLD#) {#Q#=0; #INOLD#=#IN#; #ET#=0;}
-if (#IN#<#INOLD#)  {#ET#=#ET#+1; if (#ET#>#PT#) {#Q#=1; #INOLD#=#IN#; #ET#=0;}}
+if (#ET#<#PT#) {#ET#=#ET#+1;}
+if (#ET#>=#PT#) {#Q#=0; #INOLD#=#IN#;}
+}
+else if (#IN#>#INOLD# || #IN#==1)
+{
+#ET#=0; #Q#=1; #INOLD#=#IN#;
 }
