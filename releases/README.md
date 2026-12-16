@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v30 | 2026-12-16 | `GlobalModelConfigurator-v30-2026-12-16.zip` | `TOF`, `CTU`, `TON`, `TP` приведены к `TREI_UNIMOD_PROG`; обновлены паспорта, руководство по шаблонам и эталонная книга (`CTU` → `RESET`); автоматическая проверка в АСУСИМ пройдена; 42 шаблона, тесты PASS=263 |
+| v31 | 2026-12-16 | `GlobalModelConfigurator-v31-2026-12-16.zip` | Изменений в приложении нет — повторная сборка после уточнения происхождения шаблонов и P64; обновлены docs (CONTROL — предположительно Allen-Bradley, Q30; происхождение 25 шаблонов); автоматическая проверка в АСУСИМ пройдена; 42 шаблона, тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v30 | 2026-12-16 | `GlobalModelConfigurator-USER-KIT-v30-2026-12-16.zip` | GlobalModelConfigurator (папка `generator\configurator`), 42 шаблона, пример `example_Stender`, оба PDF-руководства, обзор |
+| v31 | 2026-12-16 | `GlobalModelConfigurator-USER-KIT-v31-2026-12-16.zip` | GlobalModelConfigurator (папка `generator\configurator`), 42 шаблона, пример `example_Stender`, оба PDF-руководства, обзор |
