@@ -74,7 +74,7 @@ namespace GnrcStudio
             sheetBox.SelectionChanged += delegate { SelectSheet(); };
             tools.Children.Add(sheetBox);
 
-            tools.Children.Add(MakeButton("Вся схема", delegate { Fit(); }, "Показать схему целиком"));
+            tools.Children.Add(MakeButton("Вписать в окно", delegate { Fit(); }, "Показать схему целиком"));
             tools.Children.Add(MakeButton("−", delegate { Zoom(0.8); }, "Отдалить"));
             tools.Children.Add(MakeButton("+", delegate { Zoom(1.25); }, "Приблизить"));
             tools.Children.Add(MakeButton("PNG связей", delegate { ExportPng(); }, "Сохранить схему связей в PNG"));

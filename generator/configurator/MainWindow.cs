@@ -210,7 +210,7 @@ namespace GnrcStudio
 
             MenuItem view = new MenuItem();
             view.Header = "_Вид";
-            AddItem(view, "Вся схема", "", delegate { diagram.Fit(); });
+            AddItem(view, "Вписать в окно", "", delegate { diagram.Fit(); });
             AddItem(view, "Разложить блоки по связям", "", delegate { ArrangeByConnections(); });
             AddItem(view, "Схема…", "", delegate { ShowScheme(); });
             AddItem(view, "Приблизить", "", delegate { diagram.ZoomIn(); });
@@ -249,7 +249,7 @@ namespace GnrcStudio
             tools.Children.Add(saveButton);
             tools.Children.Add(MakeButton("Экспорт", delegate { ExportAs(); }, "Собрать программу C# для АСУСИМ"));
             tools.Children.Add(Separator());
-            tools.Children.Add(MakeButton("Вся схема", delegate { diagram.Fit(); }, "Показать всю схему"));
+            tools.Children.Add(MakeButton("Вписать в окно", delegate { diagram.Fit(); }, "Показать всю схему"));
             tools.Children.Add(MakeButton("−", delegate { diagram.ZoomOut(); }, "Отдалить"));
             tools.Children.Add(MakeButton("+", delegate { diagram.ZoomIn(); }, "Приблизить"));
             tools.Children.Add(Separator());
@@ -922,7 +922,7 @@ namespace GnrcStudio
             menu.Items.Add(schemes);
             menu.Items.Add(new Separator());
             MenuItem fit = new MenuItem();
-            fit.Header = "Вся схема";
+            fit.Header = "Вписать в окно";
             fit.Click += delegate { diagram.Fit(); };
             menu.Items.Add(fit);
             MenuItem arrange = new MenuItem();
