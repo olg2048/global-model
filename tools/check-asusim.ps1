@@ -35,7 +35,9 @@ public class AsusimCheckWin {
     [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
     [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int n);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
     [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
@@ -76,7 +78,8 @@ function Click-At([IntPtr]$hWnd, [int]$x, [int]$y) {
     $fgThread = [AsusimCheckWin]::GetWindowThreadProcessId($fg, [ref]$fgPid)
     $curThread = [AsusimCheckWin]::GetCurrentThreadId()
     if ($fgThread -ne 0 -and $fgThread -ne $curThread) { [AsusimCheckWin]::AttachThreadInput($curThread, $fgThread, $true) | Out-Null }
-    [AsusimCheckWin]::ShowWindow($hWnd, 9) | Out-Null
+    if ([AsusimCheckWin]::IsIconic($hWnd)) { [AsusimCheckWin]::ShowWindow($hWnd, 9) | Out-Null; Start-Sleep -Milliseconds 400 }
+    [AsusimCheckWin]::SetWindowPos($hWnd, [IntPtr](-1), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
     [AsusimCheckWin]::BringWindowToTop($hWnd) | Out-Null
     [AsusimCheckWin]::SwitchToThisWindow($hWnd, $true)
     [AsusimCheckWin]::SetForegroundWindow($hWnd) | Out-Null
@@ -149,7 +152,7 @@ $proc = Start-Process -FilePath $exe -WorkingDirectory $SimulatorDir -PassThru
 try {
     $mainHwnd = Get-ProcessMainWindow $proc
     if ($mainHwnd -eq [IntPtr]::Zero) { Fail-Check "SimEditor window did not appear." }
-    Start-Sleep -Milliseconds 1200
+    Start-Sleep -Milliseconds 2000
     $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
 
     # Open the math model editor (if not already there).
@@ -211,7 +214,7 @@ try {
     for ($i = 0; $i -lt 20 -and -not $selectButton.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 150 }
     if (-not $selectButton.Current.IsEnabled) { Fail-Check "select model type button is disabled." }
     Invoke-Element $selectButton
-    Start-Sleep -Milliseconds 1000
+    Start-Sleep -Milliseconds 1500
 
     # Wait for the code editor and paste the generated code.
     $hostEl = $null
@@ -222,14 +225,17 @@ try {
         if ($null -ne $hostEl) { break }
     }
     if ($null -eq $hostEl) { Fail-Check "code editor not found." }
-    $hr = $hostEl.Current.BoundingRectangle
     $checkButton = $null
-    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+    for ($attempt = 0; $attempt -lt 8; $attempt++) {
+        $main = [System.Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle)
+        $hostEl = Find-ByAid $main 'CodeWindowsFormsHost'
+        if ($null -eq $hostEl) { Start-Sleep -Milliseconds 300; continue }
+        $hr = $hostEl.Current.BoundingRectangle
         Click-At $proc.MainWindowHandle ([int]($hr.X + $hr.Width / 2)) ([int]($hr.Y + $hr.Height / 2))
         Send-Ctrl 0x41
         Start-Sleep -Milliseconds 200
         Send-Ctrl 0x56
-        Start-Sleep -Milliseconds 1400
+        Start-Sleep -Milliseconds 1200
         $main = [System.Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle)
         $checkButton = Find-ByName $main 'Проверить'
         if ($null -ne $checkButton -and $checkButton.Current.IsEnabled) { break }
@@ -237,6 +243,7 @@ try {
     if ($null -eq $checkButton) { Fail-Check "check button not found." }
     for ($i = 0; $i -lt 20 -and -not $checkButton.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 150 }
     if (-not $checkButton.Current.IsEnabled) { Fail-Check "check button is disabled (code was not pasted?)." }
+
     Invoke-Element $checkButton
 
     # Wait for the result dialog.
