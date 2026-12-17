@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v34 | 2026-12-16 | `GlobalModelConfigurator-v34-2026-12-16.zip` | Приложение и библиотеки теперь в корне архива: запуск — двойной щелчок по `GlobalModelConfigurator.exe`, оболочки `.cmd` убраны; исправлено отображение вкладки «Испытания» и устойчивость проверки АСУСИМ; 42 шаблона, тесты PASS=263 |
+| v35 | 2026-12-17 | `GlobalModelConfigurator-v35-2026-12-17.zip` | Устройства `AI`, `Pump`, `Valve` перенесены в АСУСим; из модельной библиотеки удалены (39 шаблонов); новая книга `example_Stender.xlsx` со связями через `__in`/`__out`; обновлены `golden.txt` (65 строк), руководства и docs; тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v34 | 2026-12-16 | `GlobalModelConfigurator-USER-KIT-v34-2026-12-16.zip` | GlobalModelConfigurator (`GlobalModelConfigurator.exe` и dll в корне архива) + вкладка «Испытания» (КТ1–КТ3), 42 шаблона, пример `example_Stender`, оба PDF-руководства, обзор |
+| v35 | 2026-12-17 | `GlobalModelConfigurator-USER-KIT-v35-2026-12-17.zip` | GlobalModelConfigurator (`GlobalModelConfigurator.exe` и dll в корне архива), новая книга `example_Stender` с устройствами в АСУСим и связями `__in`/`__out`, 39 шаблонов, оба PDF-руководства, обзор |
