@@ -1,0 +1,6 @@
+Name	Type	Input	Output	Params
+PN1	AI	PN1_MPV	PN1_PV	SL=0;SH=100
+Pump1	Pump	Pump1_CMV	Pump1_PV	VL=0.1
+Valve2	Valve	Valve2_CMV	Valve2_PV	VL=0.05
+P2	AI	P2_MPV	P2_PV	SL=0;SH=25
+LP	AI	LP_MPV	LP_PV	SL=0;SH=100

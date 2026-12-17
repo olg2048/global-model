@@ -15,6 +15,11 @@ namespace KtsRunner
         readonly MethodInfo setMethod;
         readonly MethodInfo getMethod;
         readonly MethodInfo dumpMethod;
+        readonly MethodInfo setInMethod;
+        readonly MethodInfo getInMethod;
+        readonly MethodInfo getOutMethod;
+        readonly MethodInfo dumpInMethod;
+        readonly MethodInfo dumpOutMethod;
 
         public KtsCompiledModel(Assembly assembly)
         {
@@ -24,7 +29,14 @@ namespace KtsRunner
             setMethod = modelType.GetMethod("Set");
             getMethod = modelType.GetMethod("Get");
             dumpMethod = modelType.GetMethod("Dump");
-            if (stepMethod == null || setMethod == null || getMethod == null || dumpMethod == null)
+            setInMethod = modelType.GetMethod("SetIn");
+            getInMethod = modelType.GetMethod("GetIn");
+            getOutMethod = modelType.GetMethod("GetOut");
+            dumpInMethod = modelType.GetMethod("DumpIn");
+            dumpOutMethod = modelType.GetMethod("DumpOut");
+            if (stepMethod == null || setMethod == null || getMethod == null || dumpMethod == null ||
+                setInMethod == null || getInMethod == null || getOutMethod == null ||
+                dumpInMethod == null || dumpOutMethod == null)
                 throw new InvalidOperationException("Скомпилированная модель не содержит ожидаемых методов.");
         }
 
@@ -51,6 +63,31 @@ namespace KtsRunner
         public Dictionary<string, double> Dump(object instance)
         {
             return (Dictionary<string, double>)dumpMethod.Invoke(instance, null);
+        }
+
+        public void SetIn(object instance, string variable, double value)
+        {
+            setInMethod.Invoke(instance, new object[] { variable, value });
+        }
+
+        public double GetIn(object instance, string variable)
+        {
+            return (double)getInMethod.Invoke(instance, new object[] { variable });
+        }
+
+        public double GetOut(object instance, string variable)
+        {
+            return (double)getOutMethod.Invoke(instance, new object[] { variable });
+        }
+
+        public Dictionary<string, double> DumpIn(object instance)
+        {
+            return (Dictionary<string, double>)dumpInMethod.Invoke(instance, null);
+        }
+
+        public Dictionary<string, double> DumpOut(object instance)
+        {
+            return (Dictionary<string, double>)dumpOutMethod.Invoke(instance, null);
         }
     }
 
@@ -145,6 +182,11 @@ namespace KtsRunner
             sb.AppendLine("    public void Set(string key, double value) { __private[key] = value; }");
             sb.AppendLine("    public double Get(string key) { return __private[key]; }");
             sb.AppendLine("    public Dictionary<string, double> Dump() { return __private.Snapshot(); }");
+            sb.AppendLine("    public void SetIn(string key, double value) { __in[key] = value; }");
+            sb.AppendLine("    public double GetIn(string key) { return __in[key]; }");
+            sb.AppendLine("    public double GetOut(string key) { return __out[key]; }");
+            sb.AppendLine("    public Dictionary<string, double> DumpIn() { return __in.Snapshot(); }");
+            sb.AppendLine("    public Dictionary<string, double> DumpOut() { return __out.Snapshot(); }");
             sb.AppendLine("    public void Step()");
             sb.AppendLine("    {");
             sb.AppendLine(generated);

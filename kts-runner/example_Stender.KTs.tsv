@@ -1,5 +1,4 @@
-N	Длительность, с	Старт	Условия
-1	30	N2_PRESS=5; PUMP_CMD=1; VALVE_CMD=1	PN1_PV=5; PUMP_SPEED=1; VALVE_POS=1
-2	30	N2_PRESS=5; PUMP_CMD=1; VALVE_CMD=0	PN1_PV=5; PUMP_SPEED=1; VALVE_POS=0; P2_PV=25; LOCKED_FLAG=1
-3	30	PUMP_CMD=0; VALVE_CMD=1	PN1_PV=5; PUMP_SPEED=0; VALVE_POS=1
-0
+N	Команда персонала	Фактическое состояние	Длительность проверки, с	Условия проверки
+1	N2_PRESS=5; Pump1_CMV=1; Valve2_CMV=1	Pump1_PV=1; Valve2_PV=1	150	PN1_PV=5; Pump1_PV=1; Valve2_PV=1; P2_PV=19..25; LP_PV=19..100
+2	Valve2_CMV=0	Valve2_PV=0	30	PN1_PV=5; Pump1_PV=1; Valve2_PV=0; P2_PV=25
+0	строка пропускается

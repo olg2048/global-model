@@ -20,9 +20,11 @@ namespace KtsRunner
         TextBox journalBox;
         TextBlock statusText;
         TextBlock resultText;
+        TextBlock reminderText;
         ListView ktsList;
         Button startButton;
         Button stopButton;
+        Button commandButton;
         Button traceButton;
         Button journalButton;
 
@@ -36,6 +38,9 @@ namespace KtsRunner
         List<KtsTraceEntry> lastTrace;
         string lastKtsPath = "";
         string lastJournalPath = "";
+        KtsExternalState externalState;
+        KtsRow waitingForCommands;
+        KtsDeviceSet currentDevices;
 
         public MainWindow(string[] args)
         {
@@ -121,6 +126,9 @@ namespace KtsRunner
             stopButton = MakeButton("Остановить", delegate { RequestStop(); }, "Остановить текущий прогон");
             stopButton.IsEnabled = false;
             actions.Children.Add(stopButton);
+            commandButton = MakeButton("Подать команды персонала", delegate { SubmitPersonnelCommands(); }, "Подать команды персонала для текущего ожидаемого КТ");
+            commandButton.IsEnabled = false;
+            actions.Children.Add(commandButton);
             traceButton = MakeButton("Сохранить трассу…", delegate { SaveTrace(); }, "Сохранить полную историю значений по циклам");
             traceButton.IsEnabled = false;
             actions.Children.Add(traceButton);
@@ -142,15 +150,21 @@ namespace KtsRunner
             statusText.Margin = new Thickness(0, 2, 0, 0);
             statusText.Foreground = new SolidColorBrush(Color.FromRgb(0x45, 0x5A, 0x64));
             resultPanel.Children.Add(statusText);
+            reminderText = new TextBlock();
+            reminderText.Margin = new Thickness(0, 4, 0, 0);
+            reminderText.FontWeight = FontWeights.SemiBold;
+            reminderText.Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0x5A, 0x00));
+            resultPanel.Children.Add(reminderText);
 
             // Таблица KTs.
             ktsList = new ListView();
             ktsList.Margin = new Thickness(0, 0, 0, 6);
             GridView view = new GridView();
             view.Columns.Add(MakeColumn("N", 45, "NumberText"));
-            view.Columns.Add(MakeColumn("Длительность, с", 105, "DurationText"));
-            view.Columns.Add(MakeColumn("Старт", 300, "StartDisplay"));
-            view.Columns.Add(MakeColumn("Условия", 430, "ConditionsDisplay"));
+            view.Columns.Add(MakeColumn("Команда персонала", 220, "CommandsDisplay"));
+            view.Columns.Add(MakeColumn("Фактическое состояние", 220, "StatesDisplay"));
+            view.Columns.Add(MakeColumn("Длительность, с", 95, "DurationText"));
+            view.Columns.Add(MakeColumn("Условия проверки", 400, "ConditionsDisplay"));
             ktsList.View = view;
             Grid.SetRow(ktsList, 3);
             root.Children.Add(ktsList);
@@ -299,9 +313,15 @@ namespace KtsRunner
             lastKtsPath = ktsPath;
             lastJournalPath = JournalPath(ktsPath);
             journalBox.Text = "";
+            reminderText.Text = "";
+            waitingForCommands = null;
+            externalState = new KtsExternalState();
+            currentDevices = KtsDeviceSet.LoadNear(ktsPath);
             resultText.Text = "Выполняется…";
             resultText.Foreground = new SolidColorBrush(Color.FromRgb(0x2D, 0x3B, 0x45));
-            statusText.Text = "Подготовка модели…";
+            statusText.Text = currentDevices.Devices.Count > 0
+                ? "Подготовка модели… устройств: " + currentDevices.Devices.Count
+                : "Подготовка модели…";
 
             Thread worker = new Thread(new ThreadStart(delegate
             {
@@ -309,9 +329,13 @@ namespace KtsRunner
                 {
                     SetStatus("Компиляция модели C#…");
                     KtsCompiledModel model = GetCompiled(modelPath);
-                    KtsRunEngine engine = new KtsRunEngine(doc, model);
+                    KtsRunEngine engine = new KtsRunEngine(doc, model, currentDevices, externalState);
                     engine.modelDescription = modelPath;
-                    KtsRunResult result = engine.Run(delegate { return stopRequested; }, delegate(string text) { SetStatus(text); });
+                    KtsRunResult result = engine.Run(
+                        delegate { return stopRequested; },
+                        delegate(string text) { SetStatus(text); },
+                        delegate(KtsRow row) { OnWaitCommandsChanged(row); },
+                        delegate(string text) { SetReminder(text); });
                     Dispatcher.BeginInvoke(new Action(delegate { FinishRun(result); }));
                 }
                 catch (Exception ex)
@@ -345,11 +369,50 @@ namespace KtsRunner
             SetStatus("Остановка…");
         }
 
+        void OnWaitCommandsChanged(KtsRow row)
+        {
+            Dispatcher.BeginInvoke(new Action(delegate
+            {
+                waitingForCommands = row;
+                if (row == null || row.WaitCommands.Count == 0)
+                {
+                    commandButton.IsEnabled = false;
+                    commandButton.Content = "Подать команды персонала";
+                }
+                else
+                {
+                    commandButton.Content = "Подать команды КТ " + row.Number;
+                    commandButton.IsEnabled = running;
+                }
+            }));
+        }
+
+        void SubmitPersonnelCommands()
+        {
+            if (waitingForCommands == null || externalState == null) return;
+            KtsRow row = waitingForCommands;
+            externalState.SetAll(row.WaitCommands);
+            commandButton.IsEnabled = false;
+            reminderText.Text = "Команды переданы: " + row.CommandsText;
+        }
+
+        void SetReminder(string text)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action<string>(SetReminder), text);
+                return;
+            }
+            reminderText.Text = text;
+        }
+
         void FinishRun(KtsRunResult result)
         {
             running = false;
             startButton.IsEnabled = true;
             stopButton.IsEnabled = false;
+            if (commandButton != null) { commandButton.IsEnabled = false; commandButton.Content = "Подать команды персонала"; }
+            waitingForCommands = null;
             lastTrace = result.Trace;
             traceButton.IsEnabled = lastTrace != null && lastTrace.Count > 0;
             journalBox.Text = result.JournalText;
@@ -382,6 +445,8 @@ namespace KtsRunner
             running = false;
             startButton.IsEnabled = true;
             stopButton.IsEnabled = false;
+            if (commandButton != null) { commandButton.IsEnabled = false; commandButton.Content = "Подать команды персонала"; }
+            waitingForCommands = null;
             Exception inner = ex is System.Reflection.TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
             resultText.Text = "ИТОГ: ОШИБКА";
             resultText.Foreground = Brushes.Firebrick;

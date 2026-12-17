@@ -21,11 +21,6 @@ namespace KtsRunner
         public double Value2;
         public string Text = "";
 
-        public bool IsRange
-        {
-            get { return Operator == ".."; }
-        }
-
         public bool Check(double actual)
         {
             switch (Operator)
@@ -58,9 +53,11 @@ namespace KtsRunner
     {
         public int Number;
         public int DurationSeconds;
-        public List<KtsStartValue> Start = new List<KtsStartValue>();
+        public List<KtsStartValue> WaitCommands = new List<KtsStartValue>();
+        public List<KtsStartValue> WaitStates = new List<KtsStartValue>();
         public List<KtsCondition> Conditions = new List<KtsCondition>();
-        public string StartText = "";
+        public string CommandsText = "";
+        public string StatesText = "";
         public string ConditionsText = "";
         public int LineNumber;
 
@@ -79,9 +76,14 @@ namespace KtsRunner
             get { return IsDisabled ? "" : DurationSeconds.ToString(CultureInfo.InvariantCulture); }
         }
 
-        public string StartDisplay
+        public string CommandsDisplay
         {
-            get { return IsDisabled ? "строка пропускается" : StartText; }
+            get { return IsDisabled ? "строка пропускается" : CommandsText; }
+        }
+
+        public string StatesDisplay
+        {
+            get { return IsDisabled ? "" : StatesText; }
         }
 
         public string ConditionsDisplay
@@ -144,30 +146,20 @@ namespace KtsRunner
                     throw new FormatException("Строка " + lineNo + ": номер КТ не может быть отрицательным.");
                 if (!usedNumbers.Add(number))
                     throw new FormatException("Строка " + lineNo + ": номер КТ " + number + " повторяется.");
-                if (cells.Length < 4)
-                    throw new FormatException("Строка " + lineNo + ": ожидаются 4 колонки (N, Длительность, Старт, Условия).");
+                if (cells.Length < 5)
+                    throw new FormatException("Строка " + lineNo + ": ожидаются 5 колонок (N, Команда персонала, Фактическое состояние, Длительность проверки, Условия проверки).");
 
                 int duration;
-                if (!int.TryParse(cells[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out duration) || duration <= 0)
-                    throw new FormatException("Строка " + lineNo + ": длительность должна быть целым числом секунд больше нуля.");
+                if (!int.TryParse(cells[3].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out duration) || duration <= 0)
+                    throw new FormatException("Строка " + lineNo + ": длительность проверки должна быть целым числом секунд больше нуля.");
 
                 row.DurationSeconds = duration;
-                row.StartText = cells[2].Trim();
-                row.ConditionsText = cells[3].Trim();
+                row.CommandsText = cells[1].Trim();
+                row.StatesText = cells[2].Trim();
+                row.ConditionsText = cells[4].Trim();
 
-                foreach (string pair in SplitPairs(row.StartText))
-                {
-                    int eq = pair.IndexOf('=');
-                    if (eq <= 0)
-                        throw new FormatException("Строка " + lineNo + ": значение начала должно иметь вид ПОЗ=число: «" + pair + "».");
-                    KtsStartValue sv = new KtsStartValue();
-                    sv.Variable = pair.Substring(0, eq).Trim();
-                    if (sv.Variable.Length == 0)
-                        throw new FormatException("Строка " + lineNo + ": пустое имя переменной в значениях начала.");
-                    sv.Value = ParseNumber(pair.Substring(eq + 1).Trim(), lineNo, "значение начала");
-                    row.Start.Add(sv);
-                }
-
+                ParseAssignments(row.CommandsText, row.WaitCommands, lineNo, "команда персонала");
+                ParseAssignments(row.StatesText, row.WaitStates, lineNo, "фактическое состояние");
                 foreach (string pair in SplitPairs(row.ConditionsText))
                     row.Conditions.Add(ParseCondition(pair, lineNo));
 
@@ -179,6 +171,22 @@ namespace KtsRunner
 
             doc.ChecksDisabled = doc.ActiveRows.Count == 0;
             return doc;
+        }
+
+        static void ParseAssignments(string cell, List<KtsStartValue> target, int lineNo, string what)
+        {
+            foreach (string pair in SplitPairs(cell))
+            {
+                int eq = pair.IndexOf('=');
+                if (eq <= 0)
+                    throw new FormatException("Строка " + lineNo + ": " + what + " должно иметь вид ПОЗ=число: «" + pair + "».");
+                KtsStartValue sv = new KtsStartValue();
+                sv.Variable = pair.Substring(0, eq).Trim();
+                if (sv.Variable.Length == 0)
+                    throw new FormatException("Строка " + lineNo + ": пустое имя переменной в поле «" + what + "».");
+                sv.Value = ParseNumber(pair.Substring(eq + 1).Trim(), lineNo, what);
+                target.Add(sv);
+            }
         }
 
         static string[] SplitPairs(string cell)
