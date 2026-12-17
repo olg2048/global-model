@@ -10,7 +10,7 @@
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $releases = Join-Path $root "releases"
-$template = Join-Path $releases "template"
+$template = Join-Path $releases "layout"
 
 function Fail($message) { Write-Host "ERROR: $message"; exit 1 }
 
