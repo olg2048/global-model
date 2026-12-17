@@ -140,6 +140,8 @@ namespace KtsRunner
             sb.AppendLine("{");
             sb.AppendLine("    public readonly KtsVars __private = new KtsVars();");
             sb.AppendLine("    public readonly KtsVars __in = new KtsVars();");
+            sb.AppendLine("    public readonly KtsVars __out = new KtsVars();");
+            sb.AppendLine("    public readonly KtsVars __ext = new KtsVars();");
             sb.AppendLine("    public void Set(string key, double value) { __private[key] = value; }");
             sb.AppendLine("    public double Get(string key) { return __private[key]; }");
             sb.AppendLine("    public Dictionary<string, double> Dump() { return __private.Snapshot(); }");

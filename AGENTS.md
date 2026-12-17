@@ -18,12 +18,12 @@
 |---|---|
 | `README.md` | краткое описание проекта для быстрого входа |
 | `generator/data/` | `GNRC.xlsx` — стартовая книга (учебный «Стендер») |
-| `templates/` | 42 txt-шаблона; исполняемые файлы генератора, не описания |
+| `templates/` | 39 txt-шаблонов; исполняемые файлы генератора, не описания |
 | `generator/runner/` | C#-раннер `model-gen.exe`, `build.cmd`, `run.cmd` |
 | `generator/configurator/` | нативное WPF-приложение `GlobalModelConfigurator.exe`: список проектов при запуске, новый проект, блоки, FB-диаграмма, полная правка строки, сохранение через Excel COM, экспорт C# |
 | `kts-runner/` | KTsRunner — автономная проверка FB-проекта по документу KTs: компиляция сгенерированного C#, цикличный прогон, проверка КТ, журнал и трасса; описание — `docs/25_KT_RUNNER.md` |
 | `progects/` | проекты конфигурации `.xlsx`; создаётся приложением, не версионируется |
-| `generator/tests/` | `golden.txt` — эталонный вывод 116 строк |
+| `generator/tests/` | `golden.txt` — эталонный вывод 65 строк |
 | `examples/example_Stender/` | учебный пример: технологическая схема, реализация на ФБ, испытания, проект |
 | `build-kit.cmd`, `build-kit.ps1` | комплект пользователя в `releases/`: приложение, обзор, руководство PDF |
 | `tools/` | `md2html.ps1` — Markdown → HTML для PDF руководства |
@@ -126,8 +126,8 @@
 | Факт | Значение |
 |---|---|
 | Конфигурация | `generator/data/GNRC.xlsx` — стартовая книга «Стендер»; лист `GNRC`; A–I — данные блока, J/K — X/Y для GlobalModelConfigurator |
-| Эталон | `generator/tests/golden.txt`, 116 строк, MD5 `7da05de5…` (стартовый Стендер) |
-| Шаблоны | `templates/`, 42 txt |
+| Эталон | `generator/tests/golden.txt`, 65 строк, MD5 `74c52220…` (стартовый Стендер) |
+| Шаблоны | `templates/`, 39 txt |
 | Раннер | `generator/runner/model-gen.exe` (C#) |
 | Приложение | `generator/configurator/GlobalModelConfigurator.exe` (WPF, .NET Framework 4.x) |
 | Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `example_Stender.xlsx` (из `examples/example_Stender`), иначе `GNRC.xlsx` |

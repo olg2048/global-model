@@ -1,33 +1,6 @@
-__private["C70001_MPV"]=__private["N2_PRESS"]; //AI
-__private["C70001_SL"]=0; //AI
-__private["C70001_SH"]=100; //AI
-__private["C70001_PV"]=(__private["C70001_MPV"]<__private["C70001_SL"] ? __private["C70001_SL"] : (__private["C70001_MPV"]>__private["C70001_SH"] ? __private["C70001_SH"] : __private["C70001_MPV"]));  // AI
-__private["PN1_PV"]=__private["C70001_PV"]; //AI
-__private["C70002_MV"]=__private["PUMP_CMD"]; //PUMP
-__private["C70002_ACC"]=10; //PUMP
-if (__private["C70002_ACC"]>0.0)  // PUMP
-{  // PUMP
-if (__private["C70002_MV"]>__private["C70002_MPV"])  // PUMP
-{  // PUMP
-__private["C70002_MPV"]=__private["C70002_MPV"]+1.0/__private["C70002_ACC"];  // PUMP
-if (__private["C70002_MPV"]>__private["C70002_MV"]) {__private["C70002_MPV"]=__private["C70002_MV"];}  // PUMP
-}  // PUMP
-if (__private["C70002_MV"]<__private["C70002_MPV"])  // PUMP
-{  // PUMP
-__private["C70002_MPV"]=__private["C70002_MPV"]-1.0/__private["C70002_ACC"];  // PUMP
-if (__private["C70002_MPV"]<__private["C70002_MV"]) {__private["C70002_MPV"]=__private["C70002_MV"];}  // PUMP
-}  // PUMP
-}  // PUMP
-else  // PUMP
-{  // PUMP
-__private["C70002_MPV"]=__private["C70002_MV"];  // PUMP
-}  // PUMP
-if (__private["C70002_MPV"]<0.0) {__private["C70002_MPV"]=0.0;}  // PUMP
-if (__private["C70002_MPV"]>1.0) {__private["C70002_MPV"]=1.0;}  // PUMP
-__private["C70002_PV"]=__private["C70002_MPV"];  // PUMP
-__private["PUMP_SPEED"]=__private["C70002_PV"]; //PUMP
-__private["C70003_RUN"]=__private["PUMP_CMD"]; //PRESS_DYN
-__private["C70003_Q"]=__private["PUMP_SPEED"]; //PRESS_DYN
+__out["PN1_MPV"]=__in["N2_PRESS"];  // MOVE
+__private["C70003_RUN"]=__in["Pump1_CMV"]; //PRESS_DYN
+__private["C70003_Q"]=__in["Pump1_PV"]; //PRESS_DYN
 __private["C70003_P0"]=5; //PRESS_DYN
 __private["C70003_KQ"]=5; //PRESS_DYN
 __private["C70003_RATE"]=0.2; //PRESS_DYN
@@ -52,7 +25,7 @@ __private["C70003_P"]=__private["C70003_PMIN"];  // PRESS_DYN
 if (__private["C70003_P"]<__private["C70003_PMIN"]) {__private["C70003_P"]=__private["C70003_PMIN"];}  // PRESS_DYN
 if (__private["C70003_P"]>__private["C70003_PMAX"]) {__private["C70003_P"]=__private["C70003_PMAX"];}  // PRESS_DYN
 __private["P_CALC"]=__private["C70003_P"]; //PRESS_DYN
-__private["C70004_RUN"]=__private["PUMP_CMD"]; //LOCKED
+__private["C70004_RUN"]=__in["Pump1_CMV"]; //LOCKED
 __private["C70004_CLOSED"]=__private["VALVE_CLOSED"]; //LOCKED
 __private["C70004_PIN"]=__private["P_CALC"]; //LOCKED
 __private["C70004_PEMERG"]=25; //LOCKED
@@ -68,36 +41,16 @@ __private["C70004_LOCKED"]=0;  // LOCKED
 }  // LOCKED
 __private["P_LOCKED"]=__private["C70004_POUT"]; //LOCKED
 __private["LOCKED_FLAG"]=__private["C70004_LOCKED"]; //LOCKED
-__private["C70005_MPV"]=__private["P_LOCKED"]; //AI
-__private["C70005_SL"]=0; //AI
-__private["C70005_SH"]=25; //AI
-__private["C70005_PV"]=(__private["C70005_MPV"]<__private["C70005_SL"] ? __private["C70005_SL"] : (__private["C70005_MPV"]>__private["C70005_SH"] ? __private["C70005_SH"] : __private["C70005_MPV"]));  // AI
-__private["P2_PV"]=__private["C70005_PV"]; //AI
-__private["C70006_MV"]=__private["VALVE_CMD"]; //VALVE
-__private["C70006_VR"]=0.05; //VALVE
-if (__private["C70006_MV"]>__private["C70006_MPV"])  // VALVE
-{  // VALVE
-__private["C70006_MPV"]=__private["C70006_MPV"]+__private["C70006_VR"];  // VALVE
-if (__private["C70006_MPV"]>__private["C70006_MV"]) {__private["C70006_MPV"]=__private["C70006_MV"];}  // VALVE
-}  // VALVE
-if (__private["C70006_MV"]<__private["C70006_MPV"])  // VALVE
-{  // VALVE
-__private["C70006_MPV"]=__private["C70006_MPV"]-__private["C70006_VR"];  // VALVE
-if (__private["C70006_MPV"]<__private["C70006_MV"]) {__private["C70006_MPV"]=__private["C70006_MV"];}  // VALVE
-}  // VALVE
-if (__private["C70006_MPV"]<0.0) {__private["C70006_MPV"]=0.0;}  // VALVE
-if (__private["C70006_MPV"]>1.0) {__private["C70006_MPV"]=1.0;}  // VALVE
-__private["C70006_PV"]=__private["C70006_MPV"];  // VALVE
-__private["VALVE_POS"]=__private["C70006_PV"]; //VALVE
-__private["C70007_IN"]=__private["VALVE_POS"]; //GT4
+__out["P2_MPV"]=__private["P_LOCKED"];  // MOVE
+__private["C70007_IN"]=__in["Valve2_PV"]; //GT4
 __private["C70007_OUT1"]=(__private["C70007_IN"]>0 ? 1: 0);  // GT4
 __private["C70007_OUT2"]=(__private["C70007_IN"]>0 ? 1: 0);  // GT4
 __private["C70007_OUT3"]=(__private["C70007_IN"]>0 ? 1: 0);  // GT4
 __private["C70007_OUT4"]=(__private["C70007_IN"]>0 ? 1: 0);  // GT4
 __private["VALVE_OPEN"]=__private["C70007_OUT1"]; //GT4
 __private["C70008_OPEN"]=__private["VALVE_OPEN"]; //FOLLOW
-__private["C70008_PN2"]=__private["PN1_PV"]; //FOLLOW
-__private["C70008_RESET"]=__private["SCEN_RESET"]; //FOLLOW
+__private["C70008_PN2"]=__in["PN1_PV"]; //FOLLOW
+__private["C70008_RESET"]=__in["SCEN_RESET"]; //FOLLOW
 __private["C70008_L0"]=0; //FOLLOW
 __private["C70008_K"]=0.1; //FOLLOW
 __private["C70008_LMIN"]=0; //FOLLOW
@@ -108,9 +61,5 @@ if (__private["C70008_L"]<__private["C70008_LMIN"]) {__private["C70008_L"]=__pri
 if (__private["C70008_L"]>__private["C70008_LMAX"]) {__private["C70008_L"]=__private["C70008_LMAX"];}  // FOLLOW
 __private["LEVEL"]=__private["C70008_L"]; //FOLLOW
 __private["TOPEN_OUT"]=__private["C70008_TOPEN"]; //FOLLOW
-__private["C70009_MPV"]=__private["LEVEL"]; //AI
-__private["C70009_SL"]=0; //AI
-__private["C70009_SH"]=100; //AI
-__private["C70009_PV"]=(__private["C70009_MPV"]<__private["C70009_SL"] ? __private["C70009_SL"] : (__private["C70009_MPV"]>__private["C70009_SH"] ? __private["C70009_SH"] : __private["C70009_MPV"]));  // AI
-__private["LP_PV"]=__private["C70009_PV"]; //AI
-__private["VALVE_CLOSED"]=(__private["VALVE_POS"]<=0.0 ? 1:0);  // LE
+__out["LP_MPV"]=__private["LEVEL"];  // MOVE
+__private["VALVE_CLOSED"]=(__in["Valve2_PV"]<=0.0 ? 1:0);  // LE

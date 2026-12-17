@@ -1,1 +1,0 @@
-#PV#=(#MPV#<#SL# ? #SL# : (#MPV#>#SH# ? #SH# : #MPV#));
