@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v40 | 2026-12-18 | `GlobalModelConfigurator-v40-2026-12-18.zip` | Обязательная проверка архива перед выпуском (`toolserify-release.ps1`): 39 шаблонов, 4 КТ, golden 65 строк, KTsRunner 4/4; у KTsRunner добавлен headless-режим `--verify`; в книге Stender 6 блоков; README с «ФУНКЦИОНАЛ»; тесты PASS=263 |
+| v40 | 2026-12-18 | `GlobalModelConfigurator-v40-2026-12-18.zip` | Обязательная проверка архива перед выпуском (`tools\verify-release.ps1`): 39 шаблонов, 4 КТ, golden 65 строк, KTsRunner 4/4; у KTsRunner добавлен headless-режим `--verify`; в книге Stender 6 блоков; README с «ФУНКЦИОНАЛ»; тесты PASS=263 |
 
 ## Комплект пользователя
 
