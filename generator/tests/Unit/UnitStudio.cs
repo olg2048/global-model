@@ -12,8 +12,8 @@ public static class UnitStudio
         string ports = Path.Combine(TestRunner.Root, @"generator\data\ports.json");
         GnrcDocument doc = GnrcDocument.Load(gnrc, ports);
 
-        TestRunner.Ok("studio nodes", doc.Nodes.Count == 8);
-        TestRunner.Ok("studio edges", doc.Edges.Count == 5);
+        TestRunner.Ok("studio nodes", doc.Nodes.Count == 6);
+        TestRunner.Ok("studio edges", doc.Edges.Count == 3);
         TestRunner.Ok("studio externals", doc.Externals.Count == 6);
 
         GnrcNode node = doc.FindCoord("C70001");

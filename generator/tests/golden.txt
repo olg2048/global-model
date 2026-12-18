@@ -41,7 +41,7 @@ __private["C70004_LOCKED"]=0;  // LOCKED
 }  // LOCKED
 __private["P_LOCKED"]=__private["C70004_POUT"]; //LOCKED
 __private["LOCKED_FLAG"]=__private["C70004_LOCKED"]; //LOCKED
-__out["P2_MPV"]=__private["P_LOCKED"];  // MOVE
+__out["P2_MPV"]=__private["C70004_POUT"]; //LOCKED
 __private["C70007_IN"]=__in["Valve2_PV"]; //GT4
 __private["C70007_OUT1"]=(__private["C70007_IN"]>0 ? 1: 0);  // GT4
 __private["C70007_OUT2"]=(__private["C70007_IN"]>0 ? 1: 0);  // GT4
@@ -61,5 +61,5 @@ if (__private["C70008_L"]<__private["C70008_LMIN"]) {__private["C70008_L"]=__pri
 if (__private["C70008_L"]>__private["C70008_LMAX"]) {__private["C70008_L"]=__private["C70008_LMAX"];}  // FOLLOW
 __private["LEVEL"]=__private["C70008_L"]; //FOLLOW
 __private["TOPEN_OUT"]=__private["C70008_TOPEN"]; //FOLLOW
-__out["LP_MPV"]=__private["LEVEL"];  // MOVE
+__out["LP_MPV"]=__private["C70008_L"]; //FOLLOW
 __private["VALVE_CLOSED"]=(__in["Valve2_PV"]<=0.0 ? 1:0);  // LE

@@ -126,7 +126,7 @@
 | Факт | Значение |
 |---|---|
 | Конфигурация | `generator/data/GNRC.xlsx` — стартовая книга «Стендер»; лист `GNRC`; A–I — данные блока, J/K — X/Y для GlobalModelConfigurator |
-| Эталон | `generator/tests/golden.txt`, 65 строк, MD5 `74c52220…` (стартовый Стендер) |
+| Эталон | `generator/tests/golden.txt`, 65 строк, MD5 `e53bc175…` (стартовый Стендер) |
 | Шаблоны | `templates/`, 39 txt |
 | Раннер | `generator/runner/model-gen.exe` (C#) |
 | Приложение | `generator/configurator/GlobalModelConfigurator.exe` (WPF, .NET Framework 4.x) |
