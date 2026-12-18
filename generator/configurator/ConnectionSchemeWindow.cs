@@ -37,6 +37,7 @@ namespace GnrcStudio
         TextBlock status;
         ComboBox sheetBox;
         TabControl tabs;
+        TabItem testsTab;
         string projectName;
         string currentSheet = "";
         GnrcDocument document;
@@ -79,7 +80,7 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("+", delegate { Zoom(1.25); }, "Приблизить"));
             tools.Children.Add(MakeButton("PNG связей", delegate { ExportPng(); }, "Сохранить схему связей в PNG"));
             tools.Children.Add(MakeButton("Открыть схему…", delegate { OpenTechnology(); }, "Привязать технологическую схему к листу"));
-            tools.Children.Add(MakeButton("?", delegate { ShowHelp(); }, "Справка по схеме"));
+            tools.Children.Add(MakeButton("?", delegate { ShowHelp(); }, "Справка по текущей вкладке"));
 
             Border bar = new Border();
             bar.Background = Brushes.White;
@@ -135,7 +136,7 @@ namespace GnrcStudio
             TabItem technologyTab = new TabItem();
             technologyTab.Header = "Технология";
             technologyTab.Content = techScroll;
-            TabItem testsTab = new TabItem();
+            testsTab = new TabItem();
             testsTab.Header = "Испытания";
             testsTab.Content = tests;
             tabs.Items.Add(connectionsTab);
@@ -166,7 +167,10 @@ namespace GnrcStudio
 
         void ShowHelp()
         {
-            HelpWindow window = new HelpWindow(HelpContext.Schemes);
+            HelpContext context = (testsTab != null && tabs != null && tabs.SelectedItem == testsTab)
+                ? HelpContext.Tests
+                : HelpContext.Schemes;
+            HelpWindow window = new HelpWindow(context);
             window.Owner = this;
             window.ShowDialog();
         }

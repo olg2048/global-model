@@ -7,6 +7,7 @@ namespace GnrcStudio
         General,
         Block,
         Schemes,
+        Tests,
         BlockCode,
         Validation,
         InputStates,
@@ -393,6 +394,7 @@ C# БЛОКА — кнопка «C#» в инспекторе
             {
                 case HelpContext.Block: return "Справка: блок";
                 case HelpContext.Schemes: return "Справка: схема проекта";
+                case HelpContext.Tests: return "Справка: испытания";
                 case HelpContext.BlockCode: return "Справка: C# блока";
                 case HelpContext.Validation: return "Справка: проверка связей";
                 case HelpContext.InputStates: return "Справка: состояние входов";
@@ -407,6 +409,7 @@ C# БЛОКА — кнопка «C#» в инспекторе
             {
                 case HelpContext.Block: return BlockText();
                 case HelpContext.Schemes: return SchemesText();
+                case HelpContext.Tests: return TestsText();
                 case HelpContext.BlockCode: return BlockCodeText();
                 case HelpContext.Validation: return ValidationText();
                 case HelpContext.InputStates: return InputStateText();
@@ -448,7 +451,33 @@ C# БЛОКА — кнопка «C#» в инспекторе
 • «Испытания»: редактируемая таблица КТ (КТ, Назначение, Воздействия,
   Ожидание, Факт, Итог, Примечание); «Добавить КТ», «×» — удалить строку,
   «Сохранить» — записать <проект>.tests.tsv.
+  Это только редактор таблицы: запуск испытаний — в KTsRunner (см. F1 на вкладке «Испытания»).
 • «Вписать в окно», «−», «+» — масштаб.
+• F1 — эта справка.";
+        }
+
+        static string TestsText()
+        {
+            return @"ИСПЫТАНИЯ (ВКЛАДКА ОКНА «СХЕМА»)
+
+Вкладка «Испытания» — только редактируемая таблица КТ (<проект>.tests.tsv);
+испытания с этой вкладки не запускаются.
+• Поля: КТ, Назначение, Воздействия, Ожидание, Факт, Итог, Примечание.
+• «Добавить КТ» — добавить строку КТ.
+• «×» — удалить строку.
+• «Сохранить» — записать <проект>.tests.tsv.
+
+КАК ЗАПУСТИТЬ ИСПЫТАНИЯ
+1. В GlobalModelConfigurator нажмите «Экспорт» — получите C#-файл модели
+   (например, out\Программа С для АСУСИМ СТЕНДЕР.txt).
+2. Запустите kts-runner\KtsRunner.exe.
+3. Выберите модель C# и документ KTs (например, kts-runner\example_Stender.KTs.tsv);
+   таблица .tests.tsv в KTsRunner не используется.
+4. Нажмите «Запустить проверку», затем «Подать команды КТ N».
+5. Итог, журнал и трасса появятся в окне KTsRunner.
+
+KTsRunner — автономная проверка модели с эмуляцией устройств;
+штатное исполнение модели с устройствами выполняется в АСУСИМ.
 • F1 — эта справка.";
         }
 
