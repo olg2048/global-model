@@ -1,4 +1,5 @@
 ﻿КТ	Назначение	Воздействия	Ожидание	Факт	Итог	Примечание
-КТ1	загрузка	N2_PRESS=5; PUMP_CMD=1; VALVE_CMD=1	PN1_PV=5; PUMP_SPEED=1.0; VALVE_POS=1.0; P2_PV=20.0; LP_PV=20			
-КТ2	гидроудар	N2_PRESS=5; PUMP_CMD=1; VALVE_CMD=0	PN1_PV=5; PUMP_SPEED=1.0; VALVE_POS=0; P2_PV=25.0 (аварийный максимум); LP_PV=20 (рост остановлен)			
-КТ3	сброс	N2_PRESS=5; PUMP_CMD=1; VALVE_CMD=1	PN1_PV=5; PUMP_SPEED=1.0; VALVE_POS=1.0; P2_PV=20.0; LP_PV=20			
+КТ1	исходное: клапан закрыт, насос выключен	N2_PRESS=5; Valve2_CMV=0; Pump1_CMV=0	PN1_PV=5; Valve2_PV=0; Pump1_PV=0; P2_PV=0; LP_PV=0			
+КТ2	клапан открыт, насос включён	N2_PRESS=5; Valve2_CMV=1; Pump1_CMV=1	PN1_PV=5; Valve2_PV=1; Pump1_PV=1; P2_PV=19..25; LP_PV=19..100			
+КТ3	клапан закрыт, насос включён (блокировка)	Valve2_CMV=0; Pump1_CMV=1	PN1_PV=5; Valve2_PV=0; Pump1_PV=1; P2_PV=25; LP_PV=19..100			
+КТ4	клапан открыт, насос выключен	Valve2_CMV=1; Pump1_CMV=0	PN1_PV=5; Valve2_PV=1; Pump1_PV=0; P2_PV=0; LP_PV=19..100			
