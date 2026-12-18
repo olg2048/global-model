@@ -27,8 +27,7 @@ GlobalModelConfigurator — настольное приложение для р�
 - kts-runner\KtsRunner.exe — автономная проверка модели по документу KTs (пример example_Stender.KTs.tsv, README.txt).
 
 УСТАНОВКА
-Архив комплекта защищён: 7z/AES-256, пароль передаётся отдельно от архива.
-1. Распакуйте архив 7-Zip в папку, доступную для записи (не в Program Files).
+1. Распакуйте архив в папку, доступную для записи (не в Program Files).
 2. Запустите GlobalModelConfigurator.exe в корне папки (двойной щелчок).
 3. При первом запуске в папке progects создаётся начальный проект example_Stender.xlsx
    (из examples\example_Stender); если примера нет — GNRC.xlsx.

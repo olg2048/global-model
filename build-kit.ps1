@@ -1,14 +1,7 @@
-﻿param(
-    [int]$Version = 0,
-    [string]$Password = "",
-    [string]$SevenZip = ""
-)
+﻿param([int]$Version = 0)
 
-# Builds a protected user kit next to the release archive:
-#   releases\GlobalModelConfigurator-USER-KIT-v<N>-<YYYY-MM-DD>.7z
-# The archive is encrypted with 7z/AES-256 (encrypted headers). The password is
-# set at build time via prompt, -Password or GM_KIT_PASSWORD; it is never stored
-# in the repository, README or release notes.
+# Builds a user kit next to the release archive:
+#   releases\GlobalModelConfigurator-USER-KIT-v<N>-<YYYY-MM-DD>.zip
 # Contents: application, data, templates, empty projects/out, user guide PDF
 # and a short user overview. No sources, tests or internal docs.
 # The kit version follows the current release; build the release first.
@@ -17,7 +10,6 @@ $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $releases = Join-Path $root "releases"
 $templateKit = Join-Path $releases "layout-kit"
-. (Join-Path $root "tools\sevenzip.ps1")
 
 function Fail($message) { Write-Host "ERROR: $message"; exit 1 }
 
@@ -28,18 +20,6 @@ if (Get-Process GlobalModelConfigurator -ErrorAction SilentlyContinue) {
 if (Get-Process KtsRunner -ErrorAction SilentlyContinue) {
     Fail "KtsRunner.exe is running. Close it and retry."
 }
-
-if (-not $Password -and $env:GM_KIT_PASSWORD) { $Password = $env:GM_KIT_PASSWORD }
-if (-not $Password) {
-    $secure = Read-Host "Password for encrypted USER-KIT (AES-256)" -AsSecureString
-    $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-    try { $Password = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr) }
-    finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
-}
-if ([string]::IsNullOrEmpty($Password)) { Fail "Kit password is required. Set -Password or GM_KIT_PASSWORD." }
-if ($Password.Length -lt 8) { Fail "Kit password must be at least 8 characters." }
-$sevenZipExe = Find-SevenZip -Root $root -Explicit $SevenZip
-if (-not $sevenZipExe) { Fail "7-Zip not found. Install 7-Zip or set GM_7Z." }
 
 Write-Host "[2/8] Run tests"
 & (Join-Path $root "generator\tests\run-tests.cmd")
@@ -74,13 +54,13 @@ if ($Version -le 0) {
     if ($max -le 0) { Fail "No release found. Run build-release.cmd first or pass -Version." }
     $Version = $max
 }
-$release = Get-ChildItem $releases -Filter "GlobalModelConfigurator-v$Version-*.zip" | Where-Object { $_.Name -notmatch 'USER-KIT' } | Select-Object -First 1
+$release = Get-ChildItem $releases -Filter "GlobalModelConfigurator-v$Version-*.zip" | Select-Object -First 1
 if (-not $release) { Fail "Release v$Version not found. Build it first with build-release.cmd -Version $Version." }
 
 $date = Get-Date -Format "yyyy-MM-dd"
 $name = "GlobalModelConfigurator-USER-KIT-v$Version-$date"
-$archive = Join-Path $releases "$name.7z"
-if (Test-Path $archive) { Fail "Kit $name.7z already exists." }
+$zip = Join-Path $releases "$name.zip"
+if (Test-Path $zip) { Fail "Kit $name.zip already exists." }
 
 Write-Host "[5/8] Build overview and manual"
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "presentation\build.ps1") -Source (Join-Path $root "presentation\overview.md") -OutName overview.html
@@ -141,46 +121,27 @@ $text = [System.IO.File]::ReadAllText($readme, [System.Text.Encoding]::UTF8)
 $text = $text.Replace("{{VERSION}}", "$Version").Replace("{{DATE}}", $date).Replace("{{NAME}}", $name)
 [System.IO.File]::WriteAllText((Join-Path $stage "README.txt"), $text, (New-Object System.Text.UTF8Encoding($true)))
 
-Write-Host "[7/8] Pack encrypted archive (7z, AES-256, encrypted headers)"
+Write-Host "[7/8] Pack archive"
 # Pack the folder contents, not the folder itself: Explorer already creates
 # a folder named after the archive, so this avoids double nesting.
-Push-Location $stage
-try {
-    $packLog = & $sevenZipExe a -t7z -m0=lzma2 -mx=9 -mhe=on "-p$Password" $archive "*" 2>&1
-    $packExit = $LASTEXITCODE
-} finally {
-    Pop-Location
-}
-if ($packExit -ne 0 -or -not (Test-Path -LiteralPath $archive)) {
-    Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue
-    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
-    Fail ("Archive failed: " + ($packLog -join " "))
-}
+Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
+if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
-Write-Host "[7/8] Verify encrypted kit archive on example_Stender"
-$oldKitPassword = $env:GM_KIT_PASSWORD
-$env:GM_KIT_PASSWORD = $Password
-try {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\verify-release.ps1") -Zip $archive
-    $verifyExit = $LASTEXITCODE
-} finally {
-    if ($null -eq $oldKitPassword) { Remove-Item Env:GM_KIT_PASSWORD -ErrorAction SilentlyContinue }
-    else { $env:GM_KIT_PASSWORD = $oldKitPassword }
-}
-if ($verifyExit -ne 0) {
-    Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue
+Write-Host "[7/8] Verify kit archive on example_Stender"
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\verify-release.ps1") -Zip $zip
+if ($LASTEXITCODE -ne 0) {
+    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
     Fail "Kit archive verification failed. Kit is not built."
 }
 
 Write-Host "[8/8] Remove previous kits"
-Get-ChildItem $releases -Filter "GlobalModelConfigurator-USER-KIT-*.7z" | Where-Object { $_.FullName -ne $archive } | Remove-Item -Force
-Get-ChildItem $releases -Filter "GlobalModelConfigurator-USER-KIT-*.zip" | Remove-Item -Force
+Get-ChildItem $releases -Filter "GlobalModelConfigurator-USER-KIT-*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
 Remove-Item $tmp -Recurse -Force
 
 Write-Host ""
-Write-Host "Kit built (encrypted 7z/AES-256, password not saved):"
-Write-Host "  archive: $archive"
+Write-Host "Kit built:"
+Write-Host "  zip: $zip"
 Write-Host ""
 Write-Host "Add this row to releases\README.md:"
-Write-Host "| v$Version | $date | ``$name.7z`` | (write what is new) |"
+Write-Host "| v$Version | $date | ``$name.zip`` | (write what is new) |"

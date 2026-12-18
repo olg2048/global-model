@@ -18,7 +18,6 @@ conf_GM*.zip
 /releases/GNRC-Studio-*.zip
 /releases/GlobalModelConfigurator-USER-KIT-*/
 /releases/GlobalModelConfigurator-USER-KIT-*.zip
-/releases/GlobalModelConfigurator-USER-KIT-*.7z
 
 # Собранное приложение в корне локальной рабочей копии
 /GlobalModelConfigurator.exe

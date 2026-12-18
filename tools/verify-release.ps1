@@ -1,13 +1,11 @@
 ﻿param(
-    [Parameter(Mandatory = $true)][string]$Zip,
-    [string]$Password = ""
+    [Parameter(Mandatory = $true)][string]$Zip
 )
 
 # Проверка готового архива релиза/комплекта на примере example_Stender.
 # Вызывается из build-release.ps1 и build-kit.ps1 перед сохранением выпуска.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-. (Join-Path $root "tools\sevenzip.ps1")
 
 function Fail([string]$message) {
     Write-Host ("VERIFY FAILED: " + $message)
@@ -15,21 +13,11 @@ function Fail([string]$message) {
 }
 
 if (-not (Test-Path -LiteralPath $Zip)) { Fail ("archive not found: " + $Zip) }
-$resolvedZip = (Resolve-Path -LiteralPath $Zip).Path
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("verify-release-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 try {
-    if ([System.IO.Path]::GetExtension($resolvedZip).ToLowerInvariant() -eq ".7z") {
-        if (-not $Password -and $env:GM_KIT_PASSWORD) { $Password = $env:GM_KIT_PASSWORD }
-        if (-not $Password) { Fail "password is required to verify .7z archive (pass -Password or set GM_KIT_PASSWORD)" }
-        $sevenZipExe = Find-SevenZip -Root $root
-        if (-not $sevenZipExe) { Fail "7-Zip not found (tools\7zr.exe is missing)" }
-        $extractLog = & $sevenZipExe x -y "-p$Password" "-o$tmp" $resolvedZip 2>&1
-        if ($LASTEXITCODE -ne 0) { Fail ("7z extract failed: " + ($extractLog -join " ")) }
-    } else {
-        Add-Type -AssemblyName System.IO.Compression.FileSystem
-        [System.IO.Compression.ZipFile]::ExtractToDirectory($resolvedZip, $tmp)
-    }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $Zip).Path, $tmp)
 
     $required = @(
         "GlobalModelConfigurator.exe",
