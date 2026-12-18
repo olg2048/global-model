@@ -11,7 +11,7 @@
 - Сборка одной командой: `build-release.cmd` в корне проекта; при необходимости номер задаётся явно: `build-release.cmd -Version <N>`.
 - Готовые выпуски в git не входят: папки `GlobalModelConfigurator-v*/`, `GlobalModelConfigurator-USER-KIT-*/` и архивы `*.zip` перечислены в `.gitignore`. Версионируются только этот файл, `layout/`, `layout-kit/` (заготовки README для упаковки), навык и скрипты сборки.
 - Порядок выпуска — навык `.claude/skills/release/SKILL.md`. Обязательная проверка: `build-release.ps1` генерирует C# из эталонной книги и проверяет его в АСУСИМ через `tools\check-asusim.ps1` (ожидается «Успешно»); при ошибке архив не создаётся.
-- Внутри поставки: приложение в корне (`GlobalModelConfigurator.exe`, `GeneratorLib.dll`, `ConfiguratorLib.dll`), `generator\data`, `templates`, пустые `progects` и `out`, `README.txt`; запуск — двойной щелчок по `GlobalModelConfigurator.exe`.
+- Внутри поставки: приложение в корне (`GlobalModelConfigurator.exe`, `GeneratorLib.dll`, `ConfiguratorLib.dll`), `generator\data`, `templates`, пустые `progects` и `out`, `README.txt`, `kts-runner` (`KtsRunner.exe`, пример KTs и эмуляции устройств, `README.txt`); запуск — двойной щелчок по `GlobalModelConfigurator.exe`.
 - В поставку входит **только эксплуатационная документация** — `docs\Руководство_пользователя.pdf` и `docs\Руководство_по_шаблонам.pdf`. Исходный код, внутренние документы (`docs\00–15`, `17–19`) и корневой `README.md` проекта в релиз не попадают.
 - Структура папок фиксирована: приложение ищет корень по `generator\data\ports.json` вверх до 6 уровней.
 
@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v35 | 2026-12-17 | `GlobalModelConfigurator-v35-2026-12-17.zip` | Устройства `AI`, `Pump`, `Valve` перенесены в АСУСим; из модельной библиотеки удалены (39 шаблонов); новая книга `example_Stender.xlsx` со связями через `__in`/`__out`; обновлены `golden.txt` (65 строк), руководства и docs; тесты PASS=263 |
+| v36 | 2026-12-18 | `GlobalModelConfigurator-v36-2026-12-18.zip` | В поставку включён KTsRunner (`kts-runner\KtsRunner.exe`, пример KTs на 4 состояния, эмуляция устройств, README); устройства `AI`, `Pump`, `Valve` перенесены в АСУСИМ (39 шаблонов); новая книга Stender со связями `__in`/`__out`; руководства обновлены; тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v35 | 2026-12-17 | `GlobalModelConfigurator-USER-KIT-v35-2026-12-17.zip` | GlobalModelConfigurator (`GlobalModelConfigurator.exe` и dll в корне архива), новая книга `example_Stender` с устройствами в АСУСим и связями `__in`/`__out`, 39 шаблонов, оба PDF-руководства, обзор |
+| v36 | 2026-12-18 | `GlobalModelConfigurator-USER-KIT-v36-2026-12-18.zip` | GlobalModelConfigurator (exe и dll в корне), KTsRunner (`kts-runner\KtsRunner.exe`, пример KTs на 4 состояния, эмуляция устройств), новая книга `example_Stender`, 39 шаблонов, оба PDF-руководства, обзор |

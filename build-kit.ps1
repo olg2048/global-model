@@ -17,6 +17,9 @@ Write-Host "[1/8] Check running application"
 if (Get-Process GlobalModelConfigurator -ErrorAction SilentlyContinue) {
     Fail "GlobalModelConfigurator.exe is running. Close it and retry."
 }
+if (Get-Process KtsRunner -ErrorAction SilentlyContinue) {
+    Fail "KtsRunner.exe is running. Close it and retry."
+}
 
 Write-Host "[2/8] Run tests"
 & (Join-Path $root "generator\tests\run-tests.cmd")
@@ -29,6 +32,13 @@ if ($LASTEXITCODE -ne 0) { Fail "Build failed. Kit is not built." }
 $configurator = Join-Path $root "generator\configurator"
 foreach ($file in @("GlobalModelConfigurator.exe", "GeneratorLib.dll", "ConfiguratorLib.dll")) {
     if (-not (Test-Path (Join-Path $configurator $file))) { Fail "Missing $file after build." }
+}
+
+& (Join-Path $root "kts-runner\build-kts-runner.cmd")
+if ($LASTEXITCODE -ne 0) { Fail "KTsRunner build failed. Kit is not built." }
+$ktsRunner = Join-Path $root "kts-runner"
+foreach ($file in @("KtsRunner.exe", "example_Stender.KTs.tsv", "example_Stender.devices.tsv", "README.md")) {
+    if (-not (Test-Path (Join-Path $ktsRunner $file))) { Fail "Missing kts-runner\$file after build." }
 }
 
 Write-Host "[4/8] Detect version"
@@ -73,7 +83,7 @@ if (-not (Test-Path $templateManualPdf)) { Fail "Template guide PDF not found." 
 
 Write-Host "[6/8] Stage $name"
 $stage = Join-Path $tmp $name
-$dirs = @("generator\data", "templates", "progects", "out", "docs", "presentation")
+$dirs = @("generator\data", "templates", "progects", "out", "docs", "presentation", "kts-runner")
 foreach ($dir in $dirs) { New-Item -ItemType Directory -Path (Join-Path $stage $dir) -Force | Out-Null }
 
 # Application and libraries live in the distribution root; the app finds the
@@ -84,6 +94,12 @@ Copy-Item (Join-Path $configurator "ConfiguratorLib.dll") $stage
 Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")
+
+# KTsRunner: autonomous model check by KTs document, with device emulation.
+Copy-Item (Join-Path $ktsRunner "KtsRunner.exe") (Join-Path $stage "kts-runner")
+Copy-Item (Join-Path $ktsRunner "example_Stender.KTs.tsv") (Join-Path $stage "kts-runner")
+Copy-Item (Join-Path $ktsRunner "example_Stender.devices.tsv") (Join-Path $stage "kts-runner")
+Copy-Item (Join-Path $ktsRunner "README.md") (Join-Path $stage "kts-runner\README.txt")
 
 # User example: technology scheme, FB implementation, test sheet and project.
 $examples = Join-Path $root "examples"

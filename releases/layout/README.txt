@@ -21,15 +21,18 @@ GlobalModelConfigurator — нативное приложение для раб�
   out\Программа С для АСУСИМ.txt (имя можно изменить).
 - Руководство пользователя: docs\Руководство_пользователя.pdf.
 - Руководство по шаблонам: docs\Руководство_по_шаблонам.pdf.
+- Автономная проверка модели по документу KTs: kts-runner\KtsRunner.exe
+  (пример — kts-runner\example_Stender.KTs.tsv, инструкция — kts-runner\README.txt).
 
 СОСТАВ
 - GlobalModelConfigurator.exe, GeneratorLib.dll, ConfiguratorLib.dll — приложение и библиотеки в корне папки.
 - generator\data   — ports.json и начальная книга GNRC.xlsx (Стендер).
-- templates         — 42 исполняемых txt-шаблона для экспорта.
+- templates         — 39 исполняемых txt-шаблонов для экспорта.
 - progects          — ваши проекты (папка создаётся автоматически).
 - out               — результат экспорта.
 - docs              — руководство пользователя (PDF).
 - examples\example_Stender — пример: схема, реализация на ФБ, испытания, проект.
+- kts-runner        — KtsRunner.exe, пример KTs и эмуляции устройств, README.txt.
 
 ПРИМЕР
 В папке examples\example_Stender — учебный пример example_Stender («Стендер»):

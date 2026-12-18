@@ -11,19 +11,21 @@ GlobalModelConfigurator — настольное приложение для р�
 СОСТАВ
 - GlobalModelConfigurator.exe, GeneratorLib.dll, ConfiguratorLib.dll — приложение и библиотеки в корне папки.
 - generator\data   — ports.json и начальная книга GNRC.xlsx (Стендер).
-- templates         — 42 исполняемых txt-шаблона для экспорта.
+- templates         — 39 исполняемых txt-шаблонов для экспорта.
 - progects          — ваши проекты (папка создаётся автоматически).
 - out               — результат экспорта C# (имя файла можно изменить).
 - docs\Руководство_пользователя.pdf — полное руководство пользователя.
 - docs\Руководство_по_шаблонам.pdf — руководство по шаблонам и типам блоков.
 - presentation\Обзор.html — краткий обзор для пользователя.
 - examples\example_Stender — учебный пример: схема, реализация на ФБ, испытания, проект.
+- kts-runner\KtsRunner.exe — автономная проверка модели по документу KTs (пример example_Stender.KTs.tsv, README.txt).
 
 УСТАНОВКА
 1. Распакуйте архив в папку, доступную для записи (не в Program Files).
 2. Запустите GlobalModelConfigurator.exe в корне папки (двойной щелчок).
 3. При первом запуске в папке progects создаётся начальный проект example_Stender.xlsx
    (из examples\example_Stender); если примера нет — GNRC.xlsx.
+4. Автономная проверка модели: kts-runner\KtsRunner.exe (см. kts-runner\README.txt).
 
 ТРЕБОВАНИЯ
 - Windows 7/10/11.
