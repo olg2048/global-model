@@ -231,11 +231,13 @@ try {
         $hostEl = Find-ByAid $main 'CodeWindowsFormsHost'
         if ($null -eq $hostEl) { Start-Sleep -Milliseconds 300; continue }
         $hr = $hostEl.Current.BoundingRectangle
+        [System.Windows.Forms.Clipboard]::SetText($code)
+        Start-Sleep -Milliseconds 150
         Click-At $proc.MainWindowHandle ([int]($hr.X + $hr.Width / 2)) ([int]($hr.Y + $hr.Height / 2))
         Send-Ctrl 0x41
-        Start-Sleep -Milliseconds 200
+        Start-Sleep -Milliseconds 250
         Send-Ctrl 0x56
-        Start-Sleep -Milliseconds 1200
+        Start-Sleep -Milliseconds 3000
         $main = [System.Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle)
         $checkButton = Find-ByName $main 'Проверить'
         if ($null -ne $checkButton -and $checkButton.Current.IsEnabled) { break }
