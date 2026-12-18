@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v40 | 2026-12-18 | `GlobalModelConfigurator-v40-2026-12-18.zip` | Обязательная проверка архива перед выпуском (`tools\verify-release.ps1`): 39 шаблонов, 4 КТ, golden 65 строк, KTsRunner 4/4; у KTsRunner добавлен headless-режим `--verify`; в книге Stender 6 блоков; README с «ФУНКЦИОНАЛ»; тесты PASS=263 |
+| v41 | 2026-12-18 | `GlobalModelConfigurator-v41-2026-12-18.zip` | В README релиза и комплекта назначение и функционал объединены в раздел «НАЗНАЧЕНИЕ» (отдельный «ФУНКЦИОНАЛ» убран); проверка архива `tools\verify-release.ps1` обновлена; 39 шаблонов, 4 КТ, golden 65 строк, KTsRunner 4/4; тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v40 | 2026-12-18 | `GlobalModelConfigurator-USER-KIT-v40-2026-12-18.zip` | GlobalModelConfigurator (exe и dll в корне), KTsRunner с примером 4 КТ (`--verify` и эмуляция устройств), книга `example_Stender` (6 блоков, 4 КТ), 39 шаблонов, PDF-руководства, обзор; проверка архива перед выпуском |
+| v41 | 2026-12-18 | `GlobalModelConfigurator-USER-KIT-v41-2026-12-18.zip` | GlobalModelConfigurator (exe и dll в корне), KTsRunner с примером 4 КТ и эмуляцией устройств, книга `example_Stender` (6 блоков, 4 КТ), 39 шаблонов, PDF-руководства, обзор; README с объединённым разделом «НАЗНАЧЕНИЕ» |
