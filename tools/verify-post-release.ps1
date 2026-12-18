@@ -1,6 +1,7 @@
 ﻿param(
     [int]$Version = 0,
-    [string]$DDrive = "D:\D\GlobalModelConfigurator"
+    [string]$DDrive = "D:\D\GlobalModelConfigurator",
+    [string]$Password = ""
 )
 
 # Обязательная проверка после релиза, комплекта и синхронизации D:\D.
@@ -27,14 +28,24 @@ if ($Version -le 0) {
 if ($Version -le 0) { Fail "no release found" }
 
 $rel = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-v$Version-*.zip" | Where-Object { $_.Name -notmatch 'USER-KIT' } | Select-Object -First 1
-$kit = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-USER-KIT-v$Version-*.zip" | Select-Object -First 1
+$kit = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-USER-KIT-v$Version-*" | Where-Object { $_.Extension -in @(".7z", ".zip") } | Select-Object -First 1
 if ($null -eq $rel) { Fail ("release archive v$Version not found in releases") }
 if ($null -eq $kit) { Fail ("kit archive v$Version not found in releases") }
+if (-not $Password -and $env:GM_KIT_PASSWORD) { $Password = $env:GM_KIT_PASSWORD }
+if ($kit.Extension -eq ".7z" -and -not $Password) { Fail "kit archive is encrypted .7z; pass -Password or set GM_KIT_PASSWORD" }
 
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\verify-release.ps1") -Zip $rel.FullName
 if ($LASTEXITCODE -ne 0) { Fail "release archive verification failed" }
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\verify-release.ps1") -Zip $kit.FullName
-if ($LASTEXITCODE -ne 0) { Fail "kit archive verification failed" }
+$oldKitPassword = $env:GM_KIT_PASSWORD
+if ($Password) { $env:GM_KIT_PASSWORD = $Password }
+try {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\verify-release.ps1") -Zip $kit.FullName
+    $kitVerifyExit = $LASTEXITCODE
+} finally {
+    if ($null -eq $oldKitPassword) { Remove-Item Env:GM_KIT_PASSWORD -ErrorAction SilentlyContinue }
+    else { $env:GM_KIT_PASSWORD = $oldKitPassword }
+}
+if ($kitVerifyExit -ne 0) { Fail "kit archive verification failed" }
 
 foreach ($item in @($rel, $kit)) {
     $copy = Join-Path (Join-Path $DDrive "releases") $item.Name
@@ -68,5 +79,5 @@ try {
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host ("POST-RELEASE VERIFY OK: v$Version (Stender example, D:\D copies match)")
+Write-Host ("POST-RELEASE VERIFY OK: v$Version (Stender example, encrypted kit, D:\D copies match)")
 exit 0
