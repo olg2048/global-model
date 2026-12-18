@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v36 | 2026-12-18 | `GlobalModelConfigurator-v36-2026-12-18.zip` | В поставку включён KTsRunner (`kts-runner\KtsRunner.exe`, пример KTs на 4 состояния, эмуляция устройств, README); устройства `AI`, `Pump`, `Valve` перенесены в АСУСИМ (39 шаблонов); новая книга Stender со связями `__in`/`__out`; руководства обновлены; тесты PASS=263 |
+| v37 | 2026-12-18 | `GlobalModelConfigurator-v37-2026-12-18.zip` | В README релиза и комплекта добавлен раздел «ФУНКЦИОНАЛ» (кратко о GlobalModelConfigurator и KTsRunner); KTsRunner с примером 4 КТ; новая книга Stender с устройствами в АСУСИМ; 39 шаблонов; тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v36 | 2026-12-18 | `GlobalModelConfigurator-USER-KIT-v36-2026-12-18.zip` | GlobalModelConfigurator (exe и dll в корне), KTsRunner (`kts-runner\KtsRunner.exe`, пример KTs на 4 состояния, эмуляция устройств), новая книга `example_Stender`, 39 шаблонов, оба PDF-руководства, обзор |
+| v37 | 2026-12-18 | `GlobalModelConfigurator-USER-KIT-v37-2026-12-18.zip` | GlobalModelConfigurator (exe и dll в корне), KTsRunner с примером 4 КТ и эмуляцией устройств, новая книга `example_Stender`, 39 шаблонов, PDF-руководства, обзор; README с разделом «ФУНКЦИОНАЛ» |
