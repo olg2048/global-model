@@ -49,6 +49,7 @@ try {
     $readme = [System.IO.File]::ReadAllText((Join-Path $tmp "README.txt"), [System.Text.Encoding]::UTF8)
     if ($readme -notmatch "НАЗНАЧЕНИЕ") { Fail "README.txt has no НАЗНАЧЕНИЕ section" }
     if ($readme -notmatch "KTsRunner") { Fail "README.txt has no KTsRunner mention" }
+    if ($readme -notmatch "шаблоны и экземпляры") { Fail "README.txt has no ASUSIM devices (templates and instances) requirement" }
 
     $ktRows = @(Get-Content -LiteralPath (Join-Path $tmp "examples\example_Stender\example_Stender.tests.tsv") -Encoding UTF8 | Where-Object { $_ -match "^КТ\d" })
     if ($ktRows.Count -ne 4) { Fail ("example_Stender.tests.tsv KTs count " + $ktRows.Count + ", expected 4") }
