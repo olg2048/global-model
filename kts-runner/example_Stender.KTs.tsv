@@ -1,4 +1,6 @@
 N	Команда персонала	Фактическое состояние	Длительность проверки, с	Условия проверки
-1	N2_PRESS=5; Pump1_CMV=1; Valve2_CMV=1	Pump1_PV=1; Valve2_PV=1	150	PN1_PV=5; Pump1_PV=1; Valve2_PV=1; P2_PV=19..25; LP_PV=19..100
-2	Valve2_CMV=0	Valve2_PV=0	30	PN1_PV=5; Pump1_PV=1; Valve2_PV=0; P2_PV=25
+1	N2_PRESS=5; Valve2_CMV=0; Pump1_CMV=0	Valve2_PV=0; Pump1_PV=0	10	PN1_PV=5; Valve2_PV=0; Pump1_PV=0; P2_PV=0; LP_PV=0
+2	N2_PRESS=5; Valve2_CMV=1; Pump1_CMV=1	Valve2_PV=1; Pump1_PV=1	150	PN1_PV=5; Valve2_PV=1; Pump1_PV=1; P2_PV=19..25; LP_PV=19..100
+3	Valve2_CMV=0; Pump1_CMV=1	Valve2_PV=0; Pump1_PV=1	30	PN1_PV=5; Valve2_PV=0; Pump1_PV=1; P2_PV=25; LP_PV=19..100
+4	Valve2_CMV=1; Pump1_CMV=0	Valve2_PV=1; Pump1_PV=0	30	PN1_PV=5; Valve2_PV=1; Pump1_PV=0; P2_PV=0; LP_PV=19..100
 0	строка пропускается
