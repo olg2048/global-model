@@ -21,7 +21,7 @@
 
 | Версия | Дата | Файл | Что нового |
 |---|---|---|---|
-| v39 | 2026-12-18 | `GlobalModelConfigurator-v39-2026-12-18.zip` | В книге Stender убраны лишние `MOVE` (`C70005`, `C70009`): `LOCKED` и `FOLLOW` пишут `P2_MPV`/`LP_MPV` напрямую; осталось 6 блоков; обновлены `golden.txt`, UnitStudio, README и docs; KTsRunner с 4 КТ; 39 шаблонов; тесты PASS=263 |
+| v40 | 2026-12-18 | `GlobalModelConfigurator-v40-2026-12-18.zip` | Обязательная проверка архива перед выпуском (`toolserify-release.ps1`): 39 шаблонов, 4 КТ, golden 65 строк, KTsRunner 4/4; у KTsRunner добавлен headless-режим `--verify`; в книге Stender 6 блоков; README с «ФУНКЦИОНАЛ»; тесты PASS=263 |
 
 ## Комплект пользователя
 
@@ -29,4 +29,4 @@
 
 | Версия | Дата | Файл | Состав |
 |---|---|---|---|
-| v39 | 2026-12-18 | `GlobalModelConfigurator-USER-KIT-v39-2026-12-18.zip` | GlobalModelConfigurator (exe и dll в корне), KTsRunner с примером 4 КТ и эмуляцией устройств, книга `example_Stender` (6 блоков, 4 КТ), 39 шаблонов, PDF-руководства, обзор; README с «ФУНКЦИОНАЛ» |
+| v40 | 2026-12-18 | `GlobalModelConfigurator-USER-KIT-v40-2026-12-18.zip` | GlobalModelConfigurator (exe и dll в корне), KTsRunner с примером 4 КТ (`--verify` и эмуляция устройств), книга `example_Stender` (6 блоков, 4 КТ), 39 шаблонов, PDF-руководства, обзор; проверка архива перед выпуском |
