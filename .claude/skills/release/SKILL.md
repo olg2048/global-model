@@ -1,6 +1,6 @@
 ---
 name: release
-description: Выпуск новой версии GlobalModelConfigurator — сборка, тесты, упаковка в releases/, индекс версий. Use when the user says "выпусти релиз", "новая версия", "собери релиз".
+description: Выпуск новой версии GlobalModelConfigurator — сборка, тесты, упаковка в releases/, индекс версий. Применять по усмотрению агента после значимых изменений и зелёных проверок; отдельная команда пользователя не требуется.
 ---
 
 # Навык: выпуск релиза GlobalModelConfigurator
