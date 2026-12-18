@@ -152,6 +152,13 @@ Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Compression
 Remove-Item $stageRoot -Recurse -Force
 if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
+Write-Host "[6/7] Verify archive on example_Stender"
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\verify-release.ps1") -Zip $zip
+if ($LASTEXITCODE -ne 0) {
+    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+    Fail "Release archive verification failed. Release is not built."
+}
+
 # Keep only the current release: remove previous archives and legacy release folders.
 Get-ChildItem $releases -Filter "GlobalModelConfigurator-v*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
 Get-ChildItem $releases -Directory | Where-Object { $_.Name -match '^GlobalModelConfigurator-v\d+-' } | Remove-Item -Recurse -Force

@@ -18,7 +18,7 @@ set WPF=-r:"%REF%\PresentationFramework.dll" -r:"%REF%\PresentationCore.dll" -r:
 
 echo [1/1] KtsRunner.exe
 "%CSC%" -nologo -target:winexe -out:"%~dp0KtsRunner.exe" %BASE% %WPF% ^
-  "%~dp0KtsDocument.cs" "%~dp0KtsModelCompiler.cs" "%~dp0KtsDevices.cs" "%~dp0KtsRunEngine.cs" "%~dp0MainWindow.cs" "%~dp0KtsRunnerApp.cs"
+  "%~dp0KtsDocument.cs" "%~dp0KtsModelCompiler.cs" "%~dp0KtsDevices.cs" "%~dp0KtsRunEngine.cs" "%~dp0KtsVerify.cs" "%~dp0MainWindow.cs" "%~dp0KtsRunnerApp.cs"
 if errorlevel 1 exit /b 1
 
 echo Build OK: %~dp0KtsRunner.exe

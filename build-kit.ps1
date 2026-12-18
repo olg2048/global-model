@@ -127,6 +127,14 @@ Write-Host "[7/8] Pack archive"
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
 if (-not (Test-Path $zip)) { Fail "Archive failed." }
 
+Write-Host "[7/8] Verify kit archive on example_Stender"
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\verify-release.ps1") -Zip $zip
+if ($LASTEXITCODE -ne 0) {
+    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    Fail "Kit archive verification failed. Kit is not built."
+}
+
 Write-Host "[8/8] Remove previous kits"
 Get-ChildItem $releases -Filter "GlobalModelConfigurator-USER-KIT-*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
 Remove-Item $tmp -Recurse -Force

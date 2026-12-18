@@ -52,3 +52,4 @@ kts-runner\build-kts-runner.cmd
 ```
 
 Аргументы запуска: `KtsRunner.exe --model <C#-файл> --kts <KTs.tsv>`.
+Headless-проверка (для автоматических проверок релиза): `KtsRunner.exe --verify --model <C#-файл> --kts <KTs.tsv> --out <журнал>`.
