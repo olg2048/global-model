@@ -216,10 +216,31 @@ namespace GnrcStudio
 
         public string BuildReport(GnrcDocument doc)
         {
+            return BuildReport(doc, doc != null);
+        }
+
+        // onlyProject=true оставляет только связи и устройства, относящиеся
+        // к внешним сигналам проекта (то, что запрашивают FB-схемы).
+        public string BuildReport(GnrcDocument doc, bool onlyProject)
+        {
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("АСУСИМ: экспорт " + Path.GetFileName(FilePath));
-            int links = 0, constants = 0;
+            bool filtered = onlyProject && doc != null;
+            List<string> projectSignals = doc != null ? ProjectExternalSignals(doc) : new List<string>();
+            HashSet<string> projSet = new HashSet<string>(projectSignals, StringComparer.Ordinal);
+            List<AsusimConnection> shownConnections = new List<AsusimConnection>();
             foreach (AsusimConnection c in Connections)
+            {
+                if (!filtered || RelevantConnection(c, projSet)) shownConnections.Add(c);
+            }
+            int totalLinks = 0, totalConstants = 0;
+            foreach (AsusimConnection c in Connections)
+            {
+                if (c.IsConstant) totalConstants++;
+                else if (c.SourceSignal.Length > 0) totalLinks++;
+            }
+            int links = 0, constants = 0;
+            foreach (AsusimConnection c in shownConnections)
             {
                 if (c.IsConstant) constants++;
                 else if (c.SourceSignal.Length > 0) links++;
@@ -228,10 +249,13 @@ namespace GnrcStudio
                 " · экземпляров: " + Instances.Count.ToString(CultureInfo.InvariantCulture) +
                 " · связей: " + links.ToString(CultureInfo.InvariantCulture) +
                 " · констант: " + constants.ToString(CultureInfo.InvariantCulture));
+            if (filtered)
+                sb.AppendLine("Показаны только связи и устройства по сигналам проекта (в экспорте всего связей: " +
+                    totalLinks.ToString(CultureInfo.InvariantCulture) + ", констант: " + totalConstants.ToString(CultureInfo.InvariantCulture) + ").");
             sb.AppendLine();
             sb.AppendLine("СВЯЗИ");
-            if (Connections.Count == 0) sb.AppendLine("  (связей нет)");
-            foreach (AsusimConnection c in Connections)
+            if (shownConnections.Count == 0) sb.AppendLine("  (связей нет)");
+            foreach (AsusimConnection c in shownConnections)
             {
                 if (c.IsConstant)
                 {
@@ -250,16 +274,32 @@ namespace GnrcStudio
 
             sb.AppendLine("УСТРОЙСТВА И СИГНАЛЫ");
             HashSet<string> relevant = new HashSet<string>(StringComparer.Ordinal);
-            foreach (AsusimInstanceInfo inst in Instances)
+            if (!filtered)
             {
-                if (inst.HasTemplate && inst.Name.Length > 0) relevant.Add(inst.Name);
+                foreach (AsusimInstanceInfo inst in Instances)
+                    if (inst.HasTemplate && inst.Name.Length > 0) relevant.Add(inst.Name);
             }
-            foreach (AsusimConnection c in Connections)
+            foreach (AsusimConnection c in shownConnections)
             {
                 AddInstanceFromDisplay(relevant, c.Target);
                 AddInstanceFromDisplay(relevant, c.Source);
                 if (c.SourceSignal.Length > 0 && signalOwner.ContainsKey(c.SourceSignal))
                     AddInstanceFromDisplay(relevant, signalOwner[c.SourceSignal]);
+            }
+            if (filtered)
+            {
+                foreach (AsusimInstanceInfo inst in Instances)
+                {
+                    if (inst.Name.Length == 0) continue;
+                    bool hit = false;
+                    foreach (string port in inst.Outputs)
+                        if (projSet.Contains(inst.Name + "_" + port)) hit = true;
+                    foreach (string port in inst.Externals)
+                        if (projSet.Contains(inst.Name + "_" + port)) hit = true;
+                    foreach (string port in inst.Inputs)
+                        if (projSet.Contains(port)) hit = true;
+                    if (hit) relevant.Add(inst.Name);
+                }
             }
             List<AsusimInstanceInfo> sorted = new List<AsusimInstanceInfo>(Instances);
             sorted.Sort(delegate(AsusimInstanceInfo a, AsusimInstanceInfo b)
@@ -308,14 +348,14 @@ namespace GnrcStudio
             int others = 0;
             foreach (AsusimInstanceInfo inst in Instances)
                 if (inst.Name.Length > 0 && !relevant.Contains(inst.Name)) others++;
-            if (others > 0) sb.AppendLine("  Прочих экземпляров без связей и шаблона: " + others.ToString(CultureInfo.InvariantCulture));
+            if (others > 0)
+                sb.AppendLine((filtered ? "  Прочих экземпляров экспорта: " : "  Прочих экземпляров без связей и шаблона: ") + others.ToString(CultureInfo.InvariantCulture));
             if (shown == 0) sb.AppendLine("  (нет подходящих экземпляров)");
             sb.AppendLine();
 
             if (doc != null)
             {
                 sb.AppendLine("ПРОВЕРКА СИГНАЛОВ ПРОЕКТА");
-                List<string> projectSignals = ProjectExternalSignals(doc);
                 int found = 0;
                 foreach (string name in projectSignals)
                 {
@@ -375,6 +415,17 @@ namespace GnrcStudio
                     " · найдено в АСУСИМ: " + found.ToString(CultureInfo.InvariantCulture));
             }
             return sb.ToString();
+        }
+
+        static bool RelevantConnection(AsusimConnection c, HashSet<string> proj)
+        {
+            if (c.IsConstant) return proj.Contains(c.TargetPort);
+            if (c.SourceSignal.Length == 0) return false;
+            if (proj.Contains(c.SourceSignal)) return true;
+            if (proj.Contains(c.TargetPort)) return true;
+            int dot = c.Source.IndexOf('.');
+            if (dot > 0 && proj.Contains(c.Source.Substring(dot + 1))) return true;
+            return false;
         }
 
         static List<string> ProjectExternalSignals(GnrcDocument doc)

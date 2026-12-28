@@ -12,6 +12,7 @@ namespace GnrcStudio
     {
         readonly TextBox text = new TextBox();
         readonly TextBlock statusText = new TextBlock();
+        readonly CheckBox showAll = new CheckBox();
         GnrcDocument document;
         string projectName = "";
 
@@ -43,6 +44,14 @@ namespace GnrcStudio
             tools.Children.Add(load);
             Button refresh = MakeButton("Обновить", delegate { Render(); }, "Перестроить отчёт по текущему проекту");
             tools.Children.Add(refresh);
+
+            showAll.Content = "Все связи экспорта";
+            showAll.VerticalAlignment = VerticalAlignment.Center;
+            showAll.Margin = new Thickness(4, 0, 10, 0);
+            showAll.ToolTip = "Показать весь экспорт АСУСИМ, а не только связи и устройства по сигналам проекта";
+            showAll.Checked += delegate { Render(); };
+            showAll.Unchecked += delegate { Render(); };
+            tools.Children.Add(showAll);
 
             statusText.Margin = new Thickness(10, 0, 0, 0);
             statusText.VerticalAlignment = VerticalAlignment.Center;
@@ -138,7 +147,7 @@ namespace GnrcStudio
             }
             try
             {
-                text.Text = Export.BuildReport(document);
+                text.Text = Export.BuildReport(document, document != null && showAll.IsChecked != true);
                 int links = 0, constants = 0;
                 foreach (AsusimConnection c in Export.Connections)
                 {
