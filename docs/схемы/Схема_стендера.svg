@@ -23,11 +23,17 @@
   <rect x="0" y="0" width="1600" height="900" fill="#ffffff"/>
 
   <text x="60" y="58" class="title">Схема стендера: бутан + азот</text>
-  <text x="60" y="88" class="subtitle">Черновик для ПМИ и презентации · 3 контрольные точки · 2026-12-11</text>
+  <text x="60" y="88" class="subtitle">Черновик для ПМИ и презентации · 3 контрольные точки · 2026-12-28</text>
 
   <!-- Источник -->
   <rect x="60" y="414" width="22" height="32" rx="3" fill="#37474f"/>
   <text x="60" y="392" class="label">Бутан + азот</text>
+
+  <!-- N2_Press: датчик давления азота (AI, АСУСИМ) -->
+  <line class="leader" x1="155" y1="338" x2="155" y2="423"/>
+  <circle class="bubble" cx="155" cy="298" r="40"/>
+  <text x="155" y="303" text-anchor="middle" class="tag" style="font-size:16px">N2_Press</text>
+  <text x="155" y="356" text-anchor="middle" class="small">давление азота</text>
 
   <!-- Труба -->
   <path class="pipe" d="M82,430 H578 M662,430 H1036 M1124,430 H1190"/>
@@ -112,4 +118,5 @@
 
   <text x="1540" y="796" text-anchor="end" class="small">Схема-черновик. Доработать для ПМИ и презентации.</text>
   <text x="1540" y="818" text-anchor="end" class="small">Поток: бутан + азот → насос → клапан стендера → танкер.</text>
+  <text x="60" y="858" class="small">N2_Press — датчик давления азота (AI, АСУСИМ); PN1 — контрольная точка давления азота до насоса.</text>
 </svg>

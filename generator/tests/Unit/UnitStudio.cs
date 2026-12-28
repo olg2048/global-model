@@ -20,7 +20,7 @@ public static class UnitStudio
         TestRunner.Ok("studio find C70001", node != null && node.Type == "MOVE");
         TestRunner.Eq("studio node sheet", "70", node.Sheet);
         TestRunner.Eq("studio node block", "001", node.Block);
-        TestRunner.Eq("studio input IN", "N2-PRESS", doc.GetInputValue("C70001", "IN"));
+        TestRunner.Eq("studio input IN", "N2_Press-PV", doc.GetInputValue("C70001", "IN"));
         TestRunner.Eq("studio param P0", "5", doc.GetParamValue("C70003", "P0"));
 
         bool dirtyBefore = doc.HasChanges;

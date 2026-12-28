@@ -1,3 +1,4 @@
+# N2_Press: датчик давления азота (AI, АСУСИМ); в KTsRunner задаётся командой КТ N2_Press_PV
 Name	Type	Input	Output	Params
 PN1	AI	PN1_MPV	PN1_PV	SL=0;SH=100
 Pump1	Pump	Pump1_CMV	Pump1_PV	VL=0.1

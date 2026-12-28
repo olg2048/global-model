@@ -56,6 +56,12 @@ try {
     $ktsRows = @(Get-Content -LiteralPath (Join-Path $tmp "kts-runner\example_Stender.KTs.tsv") -Encoding UTF8 | Where-Object { $_ -match "^[1-9][0-9]*\t" })
     if ($ktsRows.Count -ne 4) { Fail ("example_Stender.KTs.tsv active KTs count " + $ktsRows.Count + ", expected 4") }
 
+    # N2_Press is a separate ASUSIM AI device; the example must use its PV signal, not a constant.
+    $exampleReadme = [System.IO.File]::ReadAllText((Join-Path $tmp "examples\example_Stender\README.txt"), [System.Text.Encoding]::UTF8)
+    if ($exampleReadme -notmatch "N2_Press") { Fail "example_Stender README has no N2_Press device" }
+    $ktsText = [System.IO.File]::ReadAllText((Join-Path $tmp "kts-runner\example_Stender.KTs.tsv"), [System.Text.Encoding]::UTF8)
+    if ($ktsText -notmatch "N2_Press_PV=5") { Fail "example KTs has no N2_Press_PV=5 command" }
+
     # Генерация C# из книги архива и сверка с эталоном.
     $gen = Join-Path $root "generator\runner\model-gen.exe"
     if (-not (Test-Path -LiteralPath $gen)) { Fail "generator\runner\model-gen.exe not found in repository" }
@@ -69,6 +75,8 @@ try {
     for ($i = 0; $i -lt $a.Length; $i++) {
         if ($a[$i] -ne $b[$i]) { Fail ("generated C# differs from golden.txt at byte " + $i) }
     }
+    $ascii = [System.Text.Encoding]::ASCII.GetString($a)
+    if ($ascii.IndexOf('__in["N2_Press_PV"]') -lt 0) { Fail "generated C# does not read N2_Press_PV" }
 
     # Headless-проверка KTsRunner на примере из архива.
     $ktsExe = Join-Path $tmp "kts-runner\KtsRunner.exe"
@@ -85,7 +93,7 @@ try {
         Fail ("KTsRunner verify result is not УСПЕШНО 4 из 4: " + $runnerText)
     }
 
-    Write-Host ("VERIFY OK: " + [System.IO.Path]::GetFileName($Zip) + " (39 templates, 4 KTs, golden 65 lines, KTsRunner 4/4)")
+    Write-Host ("VERIFY OK: " + [System.IO.Path]::GetFileName($Zip) + " (39 templates, N2_Press, 4 KTs, golden 65 lines, KTsRunner 4/4)")
 } finally {
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }

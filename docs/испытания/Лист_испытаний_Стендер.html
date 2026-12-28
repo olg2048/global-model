@@ -62,11 +62,17 @@
   <rect x="0" y="0" width="1600" height="900" fill="#ffffff"/>
 
   <text x="60" y="58" class="title">Схема стендера: бутан + азот</text>
-  <text x="60" y="88" class="subtitle">Черновик для ПМИ и презентации · 3 контрольные точки · 2026-12-11</text>
+  <text x="60" y="88" class="subtitle">Черновик для ПМИ и презентации · 3 контрольные точки · 2026-12-28</text>
 
   <!-- Источник -->
   <rect x="60" y="414" width="22" height="32" rx="3" fill="#37474f"/>
   <text x="60" y="392" class="label">Бутан + азот</text>
+
+  <!-- N2_Press: датчик давления азота (AI, АСУСИМ) -->
+  <line class="leader" x1="155" y1="338" x2="155" y2="423"/>
+  <circle class="bubble" cx="155" cy="298" r="40"/>
+  <text x="155" y="303" text-anchor="middle" class="tag" style="font-size:16px">N2_Press</text>
+  <text x="155" y="356" text-anchor="middle" class="small">давление азота</text>
 
   <!-- Труба -->
   <path class="pipe" d="M82,430 H578 M662,430 H1036 M1124,430 H1190"/>
@@ -154,7 +160,7 @@
 </svg>
 
 </div>
-<p class="note">Схема устройств: PN1, Pump1, Valve2, P2, L3, труба. Внутренние расчётные блоки (EQ, LE, GT4, AND/OR, PRESS_DYN, LOCKED, FOLLOW) через SCADA не наблюдаются и проверяются по сигналам устройств.</p>
+<p class="note">Схема устройств: N2_Press, PN1, Pump1, Valve2, P2, L3, труба. Внутренние расчётные блоки (EQ, LE, GT4, AND/OR, PRESS_DYN, LOCKED, FOLLOW) через SCADA не наблюдаются и проверяются по сигналам устройств.</p>
 
 <div class="legend">
   <div><b>КТ1 — загрузка.</b> Клапан открыт, насос включён, идёт набор уровня.</div>
@@ -166,7 +172,7 @@
 <table>
   <thead><tr><th>Воздействие</th><th class="kt">КТ1</th><th class="kt">КТ2</th><th class="kt">КТ3</th></tr></thead>
   <tbody>
-    <tr><td><code>N2_PRESS</code> — давление азота</td><td>5.0</td><td>5.0</td><td>5.0</td></tr>
+    <tr><td><code>N2_Press_PV</code> — давление азота (устройство N2_Press)</td><td>5.0</td><td>5.0</td><td>5.0</td></tr>
     <tr><td><code>PUMP_CMD</code> — задание насосу</td><td>1</td><td>1</td><td>1</td></tr>
     <tr><td><code>VALVE_CMD</code> — задание клапану</td><td>1</td><td>0</td><td>1</td></tr>
   </tbody>
@@ -176,7 +182,8 @@
 <table>
   <thead><tr><th style="width:22%">Устройство</th><th class="kt">КТ1 · загрузка</th><th class="kt">КТ2 · гидроудар</th><th class="kt">КТ3 · сброс</th></tr></thead>
   <tbody>
-    <tr><td><b>PN1</b> · датчик азота</td><td class="state">N2_PRESS=5 → PN1_PV=5</td><td class="state">N2_PRESS=5 → PN1_PV=5</td><td class="state">N2_PRESS=5 → PN1_PV=5</td></tr>
+    <tr><td><b>N2_Press</b> · датчик давления азота</td><td class="state">N2_Press_PV=5.0</td><td class="state">N2_Press_PV=5.0</td><td class="state">N2_Press_PV=5.0</td></tr>
+    <tr><td><b>PN1</b> · датчик азота</td><td class="state">N2_Press_PV=5 → PN1_PV=5</td><td class="state">N2_Press_PV=5 → PN1_PV=5</td><td class="state">N2_Press_PV=5 → PN1_PV=5</td></tr>
     <tr><td><b>Pump1</b> · насос</td><td class="state">PUMP_CMD=1 → PUMP_SPEED=1.0</td><td class="state">PUMP_CMD=1 → PUMP_SPEED=1.0</td><td class="state">PUMP_CMD=1 → PUMP_SPEED=1.0</td></tr>
     <tr><td><b>Valve2</b> · клапан стендера</td><td class="state">VALVE_CMD=1 → VALVE_POS=1.0</td><td class="state">VALVE_CMD=0 → VALVE_POS=0</td><td class="state">VALVE_CMD=1 → VALVE_POS=1.0</td></tr>
     <tr><td><b>P2</b> · датчик нагнетания</td><td class="state">P2_PV=20.0</td><td class="state">P2_PV=25.0 (аварийный максимум)</td><td class="state">P2_PV=20.0</td></tr>
@@ -221,8 +228,8 @@
   <path class="flow" d="M1120,108 V150" stroke="#8a98a5" marker-end="url(#arr)"/>
   <text x="250" y="100" class="port">RUN / MV</text>
 
-  <!-- N2_PRESS -->
-  <text x="40" y="186" class="tag">N2_PRESS</text>
+  <!-- N2_Press_PV -->
+  <text x="40" y="186" class="tag">N2_Press_PV</text>
   <path class="flow" d="M70,200 H120" stroke="#8a98a5" marker-end="url(#arr)"/>
 
   <!-- PN1 -->
@@ -344,7 +351,7 @@
 
   <!-- Сигналы -->
   <path class="flow" d="M320,230 H420" stroke="#0b6e99" marker-end="url(#arr)"/>
-  <text x="370" y="220" text-anchor="middle" class="sig">N2_PRESS</text>
+  <text x="370" y="220" text-anchor="middle" class="sig">N2_Press_PV</text>
 
   <path class="flow" d="M620,230 H720" stroke="#0b6e99" marker-end="url(#arr)"/>
   <text x="670" y="220" text-anchor="middle" class="sig">PUMP_SPEED</text>

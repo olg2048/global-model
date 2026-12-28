@@ -1,4 +1,4 @@
-__out["PN1_MPV"]=__in["N2_PRESS"];  // MOVE
+__out["PN1_MPV"]=__in["N2_Press_PV"];  // MOVE
 __private["C70003_RUN"]=__in["Pump1_CMV"]; //PRESS_DYN
 __private["C70003_Q"]=__in["Pump1_PV"]; //PRESS_DYN
 __private["C70003_P0"]=5; //PRESS_DYN

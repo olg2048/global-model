@@ -28,9 +28,9 @@
 4. Выберите example_Stender.xlsx — откроется FB-диаграмма проекта.
 
 СОСТАВ ПРОЕКТА
-Устройства ASUSIM: PN1 — датчик азота; Pump1 — насос; P2 — давление
-нагнетания; Valve2 — клапан; LP — уровень в ёмкости.
-FB-блоки проекта: C70001 MOVE (N2-PRESS → PN1-MPV), press_din1 — динамика
+Устройства ASUSIM: N2_Press — датчик давления азота; PN1 — датчик азота;
+Pump1 — насос; P2 — давление нагнетания; Valve2 — клапан; LP — уровень в ёмкости.
+FB-блоки проекта: C70001 MOVE (N2_Press-PV → PN1-MPV), press_din1 — динамика
 давления, locked1 — запертый контур (P2-MPV=POUT), ValveOpen,
 ValveClosed, Follow1 — баланс уровня (LP-MPV=L).
 
