@@ -1,0 +1,29 @@
+using System;
+using System.IO;
+using GnrcStudio;
+
+// Импорт экспорта АСУСИМ: шаблоны, экземпляры, связи и проверка сигналов проекта.
+public static class UnitAsusim
+{
+    public static void Run()
+    {
+        string path = Path.Combine(TestRunner.Root, @"generator\tests\fixtures\asusim_export_stender.json");
+        AsusimExport export = AsusimExport.Load(path);
+        TestRunner.Eq("asusim templates", "4", export.Templates.Count.ToString());
+        TestRunner.Eq("asusim instances", "7", export.Instances.Count.ToString());
+
+        string report = export.BuildReport(null);
+        TestRunner.Contains("asusim link n2", report, "N2_Press.PV  →  STENDER_MODEL.N2_Press_PV");
+        TestRunner.Contains("asusim link pn1", report, "STENDER_MODEL.PN1_MPV  →  PN1.MPV");
+        TestRunner.Contains("asusim const n2", report, "N2_Press.MPV  =  5  (константа)");
+        TestRunner.Contains("asusim signal pn1", report, "выход PV → PN1_PV");
+
+        string gnrc = Path.Combine(TestRunner.Root, @"examples\example_Stender\example_Stender.xlsx");
+        string ports = Path.Combine(TestRunner.Root, @"generator\data\ports.json");
+        GnrcDocument doc = GnrcDocument.Load(gnrc, ports);
+        string full = export.BuildReport(doc);
+        TestRunner.Contains("asusim project n2", full, "[есть] N2_Press_PV");
+        TestRunner.Contains("asusim project out", full, "выход STENDER_MODEL.PN1_MPV → STENDER_MODEL_PN1_MPV → PN1.MPV");
+        TestRunner.Contains("asusim project scen", full, "вход STENDER_MODEL.SCEN_RESET = константа 0");
+    }
+}

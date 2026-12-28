@@ -184,6 +184,7 @@ namespace GnrcStudio
             file.Header = "_Файл";
             AddItem(file, "Новый проект", "Ctrl+N", delegate { NewProject(); });
             AddItem(file, "Открыть…", "Ctrl+O", delegate { OpenFile(); });
+            AddItem(file, "Импорт АСУСИМ…", "", delegate { ImportAsusim(); });
             AddItem(file, "Проекты…", "Ctrl+Shift+O", delegate { ShowProjectList(false); });
             AddItem(file, "Переименовать проект…", "F2", delegate { RenameProject(); });
             saveMenu = AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
@@ -955,6 +956,31 @@ namespace GnrcStudio
             catch (Exception ex)
             {
                 MessageBox.Show(this, ex.Message, "Схема", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        void ImportAsusim()
+        {
+            if (doc == null)
+            {
+                SetStatus("Нет открытого проекта.");
+                return;
+            }
+            OpenFileDialog dlg = new OpenFileDialog();
+            dlg.Title = "Импорт экспорта АСУСИМ";
+            dlg.Filter = "Экспорт АСУСИМ (*.json)|*.json|Все файлы (*.*)|*.*";
+            if (dlg.ShowDialog(this) != true) return;
+            try
+            {
+                string path = dlg.FileName;
+                ConnectionSchemeWindow window = new ConnectionSchemeWindow(doc, projectName, currentSheet);
+                window.Owner = this;
+                window.Loaded += delegate { window.LoadAsusimExport(path); };
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Импорт АСУСИМ", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

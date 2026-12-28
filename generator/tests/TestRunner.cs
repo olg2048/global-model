@@ -21,6 +21,7 @@ public static class TestRunner
             UnitNewTemplates.Run();
             UnitInputs.Run();
             UnitStudio.Run();
+            UnitAsusim.Run();
         }
         if (mode == "--integration" || mode == "--all") IntegrationCmain.Run();
         if (mode == "--e2e" || mode == "--all") E2ECli.Run();

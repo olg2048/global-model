@@ -30,6 +30,7 @@ namespace GnrcStudio
         readonly ConnectionSchemeView view;
         readonly TechnologySchemeView technology;
         readonly TestsTableView tests;
+        readonly AsusimConnectionsView asusim;
         readonly ScaleTransform scale = new ScaleTransform(1, 1);
         readonly ScaleTransform techScale = new ScaleTransform(1, 1);
         ScrollViewer scroll;
@@ -38,6 +39,7 @@ namespace GnrcStudio
         ComboBox sheetBox;
         TabControl tabs;
         TabItem testsTab;
+        TabItem asusimTab;
         string projectName;
         string currentSheet = "";
         GnrcDocument document;
@@ -128,6 +130,7 @@ namespace GnrcStudio
             techScroll.VerticalContentAlignment = VerticalAlignment.Top;
 
             tests = new TestsTableView();
+            asusim = new AsusimConnectionsView();
 
             tabs = new TabControl();
             TabItem connectionsTab = new TabItem();
@@ -139,9 +142,13 @@ namespace GnrcStudio
             testsTab = new TabItem();
             testsTab.Header = "Испытания";
             testsTab.Content = tests;
+            asusimTab = new TabItem();
+            asusimTab.Header = "АСУСИМ";
+            asusimTab.Content = asusim;
             tabs.Items.Add(connectionsTab);
             tabs.Items.Add(technologyTab);
             tabs.Items.Add(testsTab);
+            tabs.Items.Add(asusimTab);
             tabs.SelectionChanged += delegate
             {
                 Dispatcher.BeginInvoke(new Action(delegate
@@ -153,6 +160,7 @@ namespace GnrcStudio
             root.Children.Add(tabs);
 
             tests.SetProject(document, projectName);
+            asusim.SetProject(document, projectName);
             FillSheets(initialSheet);
             Loaded += delegate { Fit(); };
             PreviewKeyDown += delegate(object sender, KeyEventArgs e)
@@ -167,12 +175,23 @@ namespace GnrcStudio
 
         void ShowHelp()
         {
-            HelpContext context = (testsTab != null && tabs != null && tabs.SelectedItem == testsTab)
-                ? HelpContext.Tests
-                : HelpContext.Schemes;
+            HelpContext context = HelpContext.Schemes;
+            if (testsTab != null && tabs != null && tabs.SelectedItem == testsTab)
+                context = HelpContext.Tests;
+            else if (asusimTab != null && tabs != null && tabs.SelectedItem == asusimTab)
+                context = HelpContext.Asusim;
             HelpWindow window = new HelpWindow(context);
             window.Owner = this;
             window.ShowDialog();
+        }
+
+        public void LoadAsusimExport(string path)
+        {
+            if (tabs != null) tabs.SelectedIndex = 3;
+            if (asusim != null) asusim.LoadFile(path);
+            OnTabChanged();
+            if (asusim != null && asusim.LastError.Length > 0)
+                MessageBox.Show(this, asusim.LastError, "Импорт АСУСИМ", MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
         static Button MakeButton(string text, RoutedEventHandler click, string tip)
@@ -265,7 +284,11 @@ namespace GnrcStudio
         {
             if (status == null) return;
             string sheetText = currentSheet.Length == 0 ? "все" : currentSheet;
-            if (tabs != null && tabs.SelectedIndex == 2)
+            if (tabs != null && tabs.SelectedIndex == 3)
+            {
+                status.Text = "Лист " + sheetText + " · " + asusim.StatusText;
+            }
+            else if (tabs != null && tabs.SelectedIndex == 2)
             {
                 status.Text = "Лист " + sheetText + " · " + tests.StatusText;
             }
@@ -317,7 +340,7 @@ namespace GnrcStudio
 
         void Zoom(double factor)
         {
-            if (tabs != null && tabs.SelectedIndex == 2) return;
+            if (tabs != null && tabs.SelectedIndex >= 2) return;
             if (tabs != null && tabs.SelectedIndex == 1)
             {
                 double ts = techScale.ScaleX * factor;
