@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using GnrcStudio;
 
-// Импорт экспорта АСУСИМ: шаблоны, экземпляры, связи и проверка сигналов проекта.
+// Импорт экспорта АСУСИМ: шаблоны, экземпляры, связи, проверка сигналов и автопривязки.
 public static class UnitAsusim
 {
     public static void Run()
@@ -25,5 +25,14 @@ public static class UnitAsusim
         TestRunner.Contains("asusim project n2", full, "[есть] N2_Press_PV");
         TestRunner.Contains("asusim project out", full, "выход STENDER_MODEL.PN1_MPV → STENDER_MODEL_PN1_MPV → PN1.MPV");
         TestRunner.Contains("asusim project scen", full, "вход STENDER_MODEL.SCEN_RESET = константа 0");
+
+        string unboundPath = Path.Combine(TestRunner.Root, @"generator\tests\fixtures\asusim_export_stender_unbound.json");
+        AsusimExport unbound = AsusimExport.Load(unboundPath);
+        AsusimAutoBindResult bind = unbound.AutoBind(doc);
+        TestRunner.Eq("asusim autobind model", "STENDER_MODEL", bind.ModelInstance);
+        TestRunner.Eq("asusim autobind changes", "8", bind.Changes.Count.ToString());
+        TestRunner.Eq("asusim autobind already", "0", bind.AlreadyBound.ToString());
+        TestRunner.Eq("asusim autobind unmatched", "1", bind.Unmatched.Count.ToString());
+        TestRunner.Contains("asusim autobind json", bind.Json, "STENDER_MODEL_PN1_MPV");
     }
 }

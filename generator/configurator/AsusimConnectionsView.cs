@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -44,6 +45,8 @@ namespace GnrcStudio
             tools.Children.Add(load);
             Button refresh = MakeButton("Обновить", delegate { Render(); }, "Перестроить отчёт по текущему проекту");
             tools.Children.Add(refresh);
+            Button bind = MakeButton("Создать привязки…", delegate { AutoBind(); }, "Автоматически создать input_map привязки модели и устройств по сигналам проекта");
+            tools.Children.Add(bind);
 
             showAll.Content = "Все связи экспорта";
             showAll.VerticalAlignment = VerticalAlignment.Center;
@@ -125,6 +128,54 @@ namespace GnrcStudio
             {
                 LastError = ex.Message;
                 statusText.Text = "Ошибка экспорта АСУСИМ: " + ex.Message;
+            }
+        }
+
+        void AutoBind()
+        {
+            if (Export == null)
+            {
+                statusText.Text = "Сначала загрузите экспорт АСУСИМ";
+                return;
+            }
+            if (document == null)
+            {
+                statusText.Text = "Нет открытого проекта";
+                return;
+            }
+            try
+            {
+                AsusimAutoBindResult res = Export.AutoBind(document);
+                if (res.Json.Length == 0 || res.ModelInstance.Length == 0)
+                {
+                    statusText.Text = "Автопривязки: " + res.Summary();
+                    MessageBox.Show("Автопривязки: " + res.Summary(), "Привязки АСУСИМ", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                SaveFileDialog dlg = new SaveFileDialog();
+                dlg.Title = "Сохранить экспорт АСУСИМ с привязками";
+                dlg.Filter = "Экспорт АСУСИМ (*.json)|*.json|Все файлы (*.*)|*.*";
+                dlg.FileName = Path.GetFileNameWithoutExtension(Export.FilePath) + ".bindings.json";
+                dlg.InitialDirectory = Path.GetDirectoryName(Export.FilePath);
+                if (dlg.ShowDialog() != true) return;
+                File.WriteAllText(dlg.FileName, res.Json, new UTF8Encoding(false));
+                string summary = res.Summary();
+                LoadFile(dlg.FileName);
+                StringBuilder info = new StringBuilder();
+                info.AppendLine("АВТОПРИВЯЗКИ АСУСИМ");
+                info.AppendLine(summary);
+                foreach (AsusimAutoBindChange c in res.Changes)
+                    info.AppendLine("  + " + c.Instance + "." + c.Port + " = " + c.Value + "   (" + c.Kind + ")");
+                foreach (string u in res.Unmatched)
+                    info.AppendLine("  - " + u);
+                info.AppendLine();
+                text.Text = info.ToString() + text.Text;
+                text.CaretIndex = 0;
+                statusText.Text = "Привязки созданы: " + res.Changes.Count + " · файл " + Path.GetFileName(dlg.FileName);
+            }
+            catch (Exception ex)
+            {
+                statusText.Text = "Ошибка автопривязок: " + ex.Message;
             }
         }
 

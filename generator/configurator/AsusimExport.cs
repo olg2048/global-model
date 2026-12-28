@@ -59,6 +59,32 @@ namespace GnrcStudio
         }
     }
 
+    public class AsusimAutoBindChange
+    {
+        public string Instance = "";
+        public string Port = "";
+        public string Value = "";
+        public string OldValue = "";
+        public string Kind = "";
+    }
+
+    public class AsusimAutoBindResult
+    {
+        public string ModelInstance = "";
+        public List<AsusimAutoBindChange> Changes = new List<AsusimAutoBindChange>();
+        public List<string> Unmatched = new List<string>();
+        public int AlreadyBound;
+        public string Json = "";
+
+        public string Summary()
+        {
+            return "модель: " + (ModelInstance.Length > 0 ? ModelInstance : "не найдена") +
+                " · создано привязок: " + Changes.Count.ToString(CultureInfo.InvariantCulture) +
+                " · уже было: " + AlreadyBound.ToString(CultureInfo.InvariantCulture) +
+                " · без пары: " + Unmatched.Count.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
     // Импорт экспорта АСУСИМ и построение полного отчёта по связям.
     public class AsusimExport
     {
@@ -66,6 +92,8 @@ namespace GnrcStudio
         public List<AsusimTemplateInfo> Templates = new List<AsusimTemplateInfo>();
         public List<AsusimInstanceInfo> Instances = new List<AsusimInstanceInfo>();
         public List<AsusimConnection> Connections = new List<AsusimConnection>();
+        Dictionary<string, object> rawRoot;
+        readonly Dictionary<int, Dictionary<string, object>> rawInstances = new Dictionary<int, Dictionary<string, object>>();
         readonly Dictionary<string, string> signalOwner = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly Dictionary<string, AsusimInputExt> inputPorts = new Dictionary<string, AsusimInputExt>();
         readonly Dictionary<string, List<string>> inputPortOwners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -84,6 +112,7 @@ namespace GnrcStudio
 
             AsusimExport result = new AsusimExport();
             result.FilePath = path;
+            result.rawRoot = root;
             List<AsusimTemplateInfo> templates = new List<AsusimTemplateInfo>();
             Dictionary<int, AsusimTemplateInfo> byId = new Dictionary<int, AsusimTemplateInfo>();
             foreach (Dictionary<string, object> raw in Objects(root, "ControlLogicTemplates"))
@@ -143,6 +172,7 @@ namespace GnrcStudio
                 foreach (string s in DictKeys(cfg, "outputs")) AddUnique(inst.Outputs, s);
                 foreach (string s in DictKeys(cfg, "externals")) AddUnique(inst.Externals, s);
                 result.Instances.Add(inst);
+                result.rawInstances[inst.Id] = raw;
             }
 
             result.BuildConnections();
@@ -212,6 +242,178 @@ namespace GnrcStudio
                 c = string.Compare(a.SourceSignal, b.SourceSignal, StringComparison.Ordinal);
                 return c;
             });
+        }
+
+        // Автоматически создаёт input_map для экземпляра модели и устройств по
+        // внешним сигналам проекта. Возвращает JSON экспорта АСУСИМ с изменениями.
+        public AsusimAutoBindResult AutoBind(GnrcDocument doc)
+        {
+            if (doc == null) throw new InvalidOperationException("Нет открытого проекта.");
+            if (rawRoot == null) throw new InvalidOperationException("Экспорт АСУСИМ не загружен.");
+            AsusimAutoBindResult result = new AsusimAutoBindResult();
+            List<string> inputs = ProjectExternalInputs(doc);
+            List<string> outputs = ProjectExternalOutputs(doc);
+            AsusimInstanceInfo model = FindModelInstance(inputs, outputs);
+            if (model == null)
+            {
+                result.Unmatched.Add("не найден экземпляр модели, совпадающий с входами/выходами проекта");
+                return result;
+            }
+            result.ModelInstance = model.Display;
+
+            JavaScriptSerializer ser = new JavaScriptSerializer();
+            ser.MaxJsonLength = int.MaxValue;
+            Dictionary<string, object> root = ser.Deserialize<Dictionary<string, object>>(ser.Serialize(rawRoot));
+            Dictionary<int, Dictionary<string, object>> rawById = new Dictionary<int, Dictionary<string, object>>();
+            foreach (Dictionary<string, object> raw in Objects(root, "ControlLogicInstances"))
+                rawById[ToInt(raw, "Id", 0)] = raw;
+
+            foreach (string signal in inputs)
+            {
+                if (!model.Inputs.Contains(signal))
+                {
+                    result.Unmatched.Add("вход " + signal + " — нет входа модели " + model.Display);
+                    continue;
+                }
+                string owner;
+                if (signalOwner.TryGetValue(signal, out owner) && !owner.StartsWith(model.Name + ".", StringComparison.Ordinal))
+                {
+                    SetBinding(rawById, ser, model, signal, signal, "вход модели " + model.Display + " ← " + owner, result);
+                }
+                else
+                {
+                    result.Unmatched.Add("вход " + signal + " — нет источника в АСУСИМ");
+                }
+            }
+
+            foreach (string signal in outputs)
+            {
+                if (!model.Outputs.Contains(signal))
+                {
+                    result.Unmatched.Add("выход " + signal + " — нет выхода модели " + model.Display);
+                    continue;
+                }
+                AsusimInstanceInfo target = null;
+                string targetPort = "";
+                foreach (AsusimInstanceInfo inst in Instances)
+                {
+                    if (inst.Id == model.Id || inst.Name.Length == 0) continue;
+                    foreach (string port in inst.Inputs)
+                    {
+                        if (string.Equals(inst.Name + "_" + port, signal, StringComparison.Ordinal))
+                        {
+                            target = inst;
+                            targetPort = port;
+                            break;
+                        }
+                    }
+                    if (target != null) break;
+                }
+                if (target == null)
+                {
+                    result.Unmatched.Add("выход " + signal + " — не найден вход устройства " + signal);
+                    continue;
+                }
+                string global = model.Name + "_" + signal;
+                SetBinding(rawById, ser, target, targetPort, global,
+                    "выход модели " + model.Display + "." + signal + " → " + target.Display + "." + targetPort, result);
+            }
+            result.Json = ser.Serialize(root);
+            return result;
+        }
+
+        AsusimInstanceInfo FindModelInstance(List<string> inputs, List<string> outputs)
+        {
+            AsusimInstanceInfo best = null;
+            int bestScore = -1;
+            foreach (AsusimInstanceInfo inst in Instances)
+            {
+                if (inst.Name.Length == 0) continue;
+                int outMatches = 0;
+                foreach (string s in outputs)
+                    if (inst.Outputs.Contains(s)) outMatches++;
+                int inMatches = 0;
+                foreach (string s in inputs)
+                    if (inst.Inputs.Contains(s)) inMatches++;
+                if (outputs.Count > 0 && outMatches == 0) continue;
+                if (outputs.Count == 0 && inputs.Count > 0 && inMatches == 0) continue;
+                int score = outMatches * 1000 + inMatches * 10 + (inst.HasTemplate ? 1 : 0);
+                if (score > bestScore)
+                {
+                    best = inst;
+                    bestScore = score;
+                }
+            }
+            return best;
+        }
+
+        static void SetBinding(Dictionary<int, Dictionary<string, object>> rawById, JavaScriptSerializer ser,
+            AsusimInstanceInfo inst, string port, string value, string kind, AsusimAutoBindResult result)
+        {
+            Dictionary<string, object> raw;
+            if (!rawById.TryGetValue(inst.Id, out raw))
+            {
+                result.Unmatched.Add(inst.Display + "." + port + " — экземпляр не найден в JSON");
+                return;
+            }
+            Dictionary<string, object> cfg;
+            try
+            {
+                string text = raw.ContainsKey("Config") && raw["Config"] != null ? Convert.ToString(raw["Config"], CultureInfo.InvariantCulture) : "";
+                cfg = string.IsNullOrEmpty(text) ? new Dictionary<string, object>() : (ser.Deserialize<Dictionary<string, object>>(text) ?? new Dictionary<string, object>());
+            }
+            catch
+            {
+                result.Unmatched.Add(inst.Display + "." + port + " — не удалось разобрать Config");
+                return;
+            }
+            Dictionary<string, object> inMap = EnsureDict(cfg, "input_map");
+            Dictionary<string, object> extMap = EnsureDict(cfg, "input_map_ext");
+            string old = inMap.ContainsKey(port) && inMap[port] != null ? Convert.ToString(inMap[port], CultureInfo.InvariantCulture) : "";
+            bool oldConstant = false;
+            object extObj;
+            if (extMap.TryGetValue(port, out extObj))
+            {
+                Dictionary<string, object> ext = extObj as Dictionary<string, object>;
+                object flag;
+                if (ext != null && ext.TryGetValue("Item1", out flag) && flag != null)
+                {
+                    try { oldConstant = Convert.ToBoolean(flag, CultureInfo.InvariantCulture); } catch { }
+                }
+            }
+            if (!oldConstant && string.Equals(old, value, StringComparison.Ordinal))
+            {
+                result.AlreadyBound++;
+                return;
+            }
+            inMap[port] = value;
+            Dictionary<string, object> newExt = new Dictionary<string, object>();
+            newExt["Item1"] = false;
+            newExt["Item2"] = 0;
+            extMap[port] = newExt;
+            cfg["input_map"] = inMap;
+            cfg["input_map_ext"] = extMap;
+            raw["Config"] = ser.Serialize(cfg);
+            AsusimAutoBindChange change = new AsusimAutoBindChange();
+            change.Instance = inst.Display;
+            change.Port = port;
+            change.Value = value;
+            change.OldValue = old;
+            change.Kind = kind;
+            result.Changes.Add(change);
+        }
+
+        static Dictionary<string, object> EnsureDict(Dictionary<string, object> d, string key)
+        {
+            object value;
+            if (d.TryGetValue(key, out value))
+            {
+                Dictionary<string, object> existing = value as Dictionary<string, object>;
+                if (existing != null) return existing;
+            }
+            Dictionary<string, object> created = new Dictionary<string, object>();
+            d[key] = created;
+            return created;
         }
 
         public string BuildReport(GnrcDocument doc)
@@ -428,11 +630,17 @@ namespace GnrcStudio
             return false;
         }
 
-        static List<string> ProjectExternalSignals(GnrcDocument doc)
+        static List<string> ProjectExternalInputs(GnrcDocument doc)
         {
             SortedSet<string> names = new SortedSet<string>(StringComparer.Ordinal);
             foreach (ExternalSignal ext in doc.Externals)
                 if (ext != null && !string.IsNullOrEmpty(ext.Signal)) names.Add(NormalizeSignal(ext.Signal));
+            return new List<string>(names);
+        }
+
+        static List<string> ProjectExternalOutputs(GnrcDocument doc)
+        {
+            SortedSet<string> names = new SortedSet<string>(StringComparer.Ordinal);
             foreach (GnrcNode node in doc.Nodes)
             {
                 if (node == null || !node.Enabled) continue;
@@ -442,8 +650,15 @@ namespace GnrcStudio
                     if (o.Signal.IndexOf('-') >= 0) names.Add(NormalizeSignal(o.Signal));
                 }
             }
-            List<string> result = new List<string>(names);
-            return result;
+            return new List<string>(names);
+        }
+
+        static List<string> ProjectExternalSignals(GnrcDocument doc)
+        {
+            SortedSet<string> names = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string s in ProjectExternalInputs(doc)) names.Add(s);
+            foreach (string s in ProjectExternalOutputs(doc)) names.Add(s);
+            return new List<string>(names);
         }
 
         static string NormalizeSignal(string s)
