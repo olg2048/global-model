@@ -4,7 +4,7 @@ if(#MV#>0)
 #MPVV#=#PVV#+#TDELTA#;}
 else {
 #MPVA#=((#PVA#<#TMIN#) ? #PVA#: #PVA#-#TDELTA#);
-#MPVA#=((#PVB#<#TMIN#) ? #PVB#: #PVB#-#TDELTA#);
+#MPVB#=((#PVB#<#TMIN#) ? #PVB#: #PVB#-#TDELTA#);
 #MPVV#=((#PVV#<#TMIN#) ? #PVV#: #PVV#-#TDELTA#);
 }
 

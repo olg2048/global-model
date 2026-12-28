@@ -65,6 +65,11 @@ public static class UnitNewTemplates
             s = Gen("TIME_TO_SECS_REAL", "IN=A", "C2=OUT");
             TestRunner.Contains("tpl.t2s.copy", s, "__private[\"C1_OUT\"]=__private[\"C1_IN\"];");
             TestRunner.Contains("tpl.t2s.out", s, "__private[\"C2\"]=__private[\"C1_OUT\"];");
+
+            s = Gen("MODELT", "MV=HEAT,PVA=TA,PVB=TB,PVV=TV,TDELTA=0.1,TMIN=0", "MPVA=TA_NEW,MPVB=TB_NEW,MPVV=TV_NEW");
+            TestRunner.Contains("tpl.modelt.hi.b", s, "__private[\"C1_MPVB\"]=__private[\"C1_PVB\"]+__private[\"C1_TDELTA\"];");
+            TestRunner.Contains("tpl.modelt.lo.b", s, "__private[\"C1_MPVB\"]=((__private[\"C1_PVB\"]<__private[\"C1_TMIN\"]) ?");
+            TestRunner.Contains("tpl.modelt.lo.v", s, "__private[\"C1_MPVV\"]=((__private[\"C1_PVV\"]<__private[\"C1_TMIN\"]) ?");
         }
         finally
         {
