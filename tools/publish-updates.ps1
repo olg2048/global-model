@@ -87,10 +87,10 @@ try {
     Write-Host ("  latest: " + $rawBase + "latest.json")
 
     $ok = $false
-    $checkUrl = $rawBase + "latest.json?t=" + [DateTime]::UtcNow.Ticks
+    $checkUrl = "https://api.github.com/repos/olg2048/global-model/contents/latest.json?ref=updates&t=" + [DateTime]::UtcNow.Ticks
     for ($i = 0; $i -lt 4 -and -not $ok; $i++) {
         try {
-            $resp = Invoke-WebRequest -UseBasicParsing -Uri $checkUrl -TimeoutSec 20
+            $resp = Invoke-WebRequest -UseBasicParsing -Uri $checkUrl -Headers @{ Accept = "application/vnd.github.raw"; "User-Agent" = "GlobalModelConfigurator" } -TimeoutSec 20
             if ($resp.StatusCode -eq 200 -and $resp.Content -match ('"version"\s*:\s*' + $Version)) { $ok = $true; break }
         } catch { }
         Start-Sleep -Seconds 2

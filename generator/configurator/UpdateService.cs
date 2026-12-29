@@ -21,6 +21,7 @@ namespace GnrcStudio
     // Проверка и загрузка обновлений из публичной ветки updates репозитория GitHub.
     public static class UpdateService
     {
+        public const string LatestApiUrl = "https://api.github.com/repos/olg2048/global-model/contents/latest.json?ref=updates";
         public const string LatestUrl = "https://raw.githubusercontent.com/olg2048/global-model/updates/latest.json";
         public const string RepositoryUrl = "https://github.com/olg2048/global-model";
         public const string VersionFileName = "version.txt";
@@ -64,10 +65,25 @@ namespace GnrcStudio
         public static UpdateInfo FetchLatest()
         {
             EnsureTls();
-            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(LatestUrl + "?t=" + DateTime.UtcNow.Ticks);
+            try
+            {
+                return FetchUrl(LatestApiUrl + "&t=" + DateTime.UtcNow.Ticks, "application/vnd.github.raw");
+            }
+            catch
+            {
+                // GitHub API может быть недоступен или ограничен по частоте — пробуем raw.
+                return FetchUrl(LatestUrl + "?t=" + DateTime.UtcNow.Ticks, "");
+            }
+        }
+
+        static UpdateInfo FetchUrl(string url, string accept)
+        {
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
             request.Timeout = 15000;
             request.ReadWriteTimeout = 15000;
             request.UserAgent = "GlobalModelConfigurator";
+            if (!string.IsNullOrEmpty(accept)) request.Accept = accept;
+            request.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
             using (WebResponse response = request.GetResponse())
             using (Stream stream = response.GetResponseStream())
             using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
