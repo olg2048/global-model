@@ -69,5 +69,5 @@ if ((Get-Item $pdf).Length -lt 10000) {
     exit 1
 }
 
-Remove-Item $tmp -Recurse -Force
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "Manual PDF: $pdf"

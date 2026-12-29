@@ -1,7 +1,7 @@
 ﻿param([int]$Version = 0)
 
 # Builds a release of GlobalModelConfigurator:
-#   releases\GlobalModelConfigurator-v<N>-<YYYY-MM-DD>.zip   ready-to-run distribution
+#   releases\GlobalModelConfigurator-RELEASE-v<N>-<YYYY-MM-DD>.zip   ready-to-run distribution
 # Only the archive is kept. The staging folder is temporary and removed after packing.
 # Version N = max existing release + 1, unless -Version is given. Date = build day.
 # The distribution contains runtime files and user documentation only:
@@ -71,7 +71,7 @@ if (-not (Test-Path $releases)) { New-Item -ItemType Directory -Path $releases |
 if ($Version -le 0) {
     $max = 0
     Get-ChildItem $releases | ForEach-Object {
-        if ($_.Name -match '^GlobalModelConfigurator-v(\d+)-') {
+        if ($_.Name -match '^GlobalModelConfigurator-(?:RELEASE-)?v(\d+)-') {
             $n = [int]$matches[1]
             if ($n -gt $max) { $max = $n }
         }
@@ -79,7 +79,7 @@ if ($Version -le 0) {
     $Version = $max + 1
 }
 $date = Get-Date -Format "yyyy-MM-dd"
-$name = "GlobalModelConfigurator-v$Version-$date"
+$name = "GlobalModelConfigurator-RELEASE-v$Version-$date"
 $zip = Join-Path $releases "$name.zip"
 if (Test-Path $zip) { Fail "Release $name.zip already exists." }
 
@@ -160,8 +160,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # Keep only the current release: remove previous archives and legacy release folders.
-Get-ChildItem $releases -Filter "GlobalModelConfigurator-v*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
-Get-ChildItem $releases -Directory | Where-Object { $_.Name -match '^GlobalModelConfigurator-v\d+-' } | Remove-Item -Recurse -Force
+Get-ChildItem $releases -Filter "GlobalModelConfigurator-RELEASE-v*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
+Get-ChildItem $releases -Filter "GlobalModelConfigurator-v*.zip" | Remove-Item -Force
+Get-ChildItem $releases -Directory | Where-Object { $_.Name -match '^GlobalModelConfigurator-(?:RELEASE-)?v\d+-' } | Remove-Item -Recurse -Force
 Get-ChildItem $releases -Filter "GNRC-Studio-v*.zip" | Remove-Item -Force
 Get-ChildItem $releases -Directory | Where-Object { $_.Name -match '^GNRC-Studio-v\d+-' } | Remove-Item -Recurse -Force
 

@@ -248,7 +248,7 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("Проверка", delegate { ShowValidation(); }, "Проверить входы и связи (Ctrl+Shift+V)"));
             saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
             tools.Children.Add(saveButton);
-            tools.Children.Add(MakeButton("Экспорт", delegate { ExportAs(); }, "Собрать программу C# для АСУСИМ"));
+            tools.Children.Add(MakeButton("Экспорт C#…", delegate { ExportAs(); }, "Собрать программу C# для АСУСИМ"));
             tools.Children.Add(Separator());
             tools.Children.Add(MakeButton("Вписать в окно", delegate { diagram.Fit(); }, "Показать всю схему"));
             tools.Children.Add(MakeButton("−", delegate { diagram.ZoomOut(); }, "Отдалить"));

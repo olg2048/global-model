@@ -1,7 +1,7 @@
 ﻿param([int]$Version = 0)
 
 # Builds a user kit next to the release archive:
-#   releases\GlobalModelConfigurator-USER-KIT-v<N>-<YYYY-MM-DD>.zip
+#   releases\GlobalModelConfigurator-FOR-USER-v<N>-<YYYY-MM-DD>.zip
 # Contents: application, data, templates, empty projects/out, user guide PDF
 # and a short user overview. No sources, tests or internal docs.
 # The kit version follows the current release; build the release first.
@@ -45,8 +45,8 @@ Write-Host "[4/8] Detect version"
 if (-not (Test-Path $releases)) { Fail "releases folder not found." }
 if ($Version -le 0) {
     $max = 0
-    Get-ChildItem $releases -Filter "GlobalModelConfigurator-v*.zip" | ForEach-Object {
-        if ($_.Name -match '^GlobalModelConfigurator-v(\d+)-') {
+    Get-ChildItem $releases -Filter "GlobalModelConfigurator-RELEASE-v*.zip" | ForEach-Object {
+        if ($_.Name -match '^GlobalModelConfigurator-RELEASE-v(\d+)-') {
             $n = [int]$matches[1]
             if ($n -gt $max) { $max = $n }
         }
@@ -54,11 +54,11 @@ if ($Version -le 0) {
     if ($max -le 0) { Fail "No release found. Run build-release.cmd first or pass -Version." }
     $Version = $max
 }
-$release = Get-ChildItem $releases -Filter "GlobalModelConfigurator-v$Version-*.zip" | Select-Object -First 1
+$release = Get-ChildItem $releases -Filter "GlobalModelConfigurator-RELEASE-v$Version-*.zip" | Select-Object -First 1
 if (-not $release) { Fail "Release v$Version not found. Build it first with build-release.cmd -Version $Version." }
 
 $date = Get-Date -Format "yyyy-MM-dd"
-$name = "GlobalModelConfigurator-USER-KIT-v$Version-$date"
+$name = "GlobalModelConfigurator-FOR-USER-v$Version-$date"
 $zip = Join-Path $releases "$name.zip"
 if (Test-Path $zip) { Fail "Kit $name.zip already exists." }
 
@@ -136,7 +136,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "[8/8] Remove previous kits"
-Get-ChildItem $releases -Filter "GlobalModelConfigurator-USER-KIT-*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
+Get-ChildItem $releases -Filter "GlobalModelConfigurator-FOR-USER-*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force
+Get-ChildItem $releases -Filter "GlobalModelConfigurator-USER-KIT-*.zip" | Remove-Item -Force
 Remove-Item $tmp -Recurse -Force
 
 Write-Host ""

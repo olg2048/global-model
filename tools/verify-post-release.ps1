@@ -16,8 +16,8 @@ function Fail([string]$message) {
 
 if ($Version -le 0) {
     $max = 0
-    Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-v*.zip" | ForEach-Object {
-        if ($_.Name -match '^GlobalModelConfigurator-v(\d+)-') {
+    Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-*.zip" | ForEach-Object {
+        if ($_.Name -match '^GlobalModelConfigurator-(?:RELEASE-)?v(\d+)-') {
             $n = [int]$matches[1]
             if ($n -gt $max) { $max = $n }
         }
@@ -26,8 +26,10 @@ if ($Version -le 0) {
 }
 if ($Version -le 0) { Fail "no release found" }
 
-$rel = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-v$Version-*.zip" | Where-Object { $_.Name -notmatch 'USER-KIT' } | Select-Object -First 1
-$kit = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-USER-KIT-v$Version-*.zip" | Select-Object -First 1
+$rel = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-RELEASE-v$Version-*.zip" | Select-Object -First 1
+if ($null -eq $rel) { $rel = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-v$Version-*.zip" | Where-Object { $_.Name -notmatch 'USER-KIT' } | Select-Object -First 1 }
+$kit = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-FOR-USER-v$Version-*.zip" | Select-Object -First 1
+if ($null -eq $kit) { $kit = Get-ChildItem -LiteralPath $releases -Filter "GlobalModelConfigurator-USER-KIT-v$Version-*.zip" | Select-Object -First 1 }
 if ($null -eq $rel) { Fail ("release archive v$Version not found in releases") }
 if ($null -eq $kit) { Fail ("kit archive v$Version not found in releases") }
 

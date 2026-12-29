@@ -41,7 +41,7 @@ namespace GnrcStudio
             tools.Orientation = Orientation.Horizontal;
             tools.Margin = new Thickness(8, 6, 8, 6);
 
-            Button load = MakeButton("Загрузить экспорт…", delegate { ChooseFile(); }, "Выбрать JSON, сохранённый командой экспорта АСУСИМ");
+            Button load = MakeButton("Импорт из АСУСИМ…", delegate { ChooseFile(); }, "Выбрать JSON, сохранённый командой экспорта АСУСИМ");
             tools.Children.Add(load);
             Button refresh = MakeButton("Обновить", delegate { Render(); }, "Перестроить отчёт по текущему проекту");
             tools.Children.Add(refresh);
@@ -76,7 +76,7 @@ namespace GnrcStudio
             header.BorderThickness = new Thickness(0, 0, 0, 1);
             header.Padding = new Thickness(8, 4, 8, 4);
             TextBlock hint = new TextBlock();
-            hint.Text = "Экспорт АСУСИМ → Загрузить экспорт…: связи «источник → приёмник», устройства и проверка сигналов проекта";
+            hint.Text = "В АСУСИМ: Экспорт → здесь: Импорт из АСУСИМ…; связи «источник → приёмник», устройства и проверка сигналов проекта";
             hint.Foreground = new SolidColorBrush(Color.FromRgb(0x2D, 0x3B, 0x45));
             header.Child = hint;
             Grid.SetRow(header, 1);
@@ -91,7 +91,7 @@ namespace GnrcStudio
             text.FontFamily = new FontFamily("Consolas");
             text.FontSize = 12;
             text.Padding = new Thickness(8);
-            text.Text = "Нажмите «Загрузить экспорт…» и выберите JSON-файл, сохранённый командой экспорта АСУСИМ (верхнее меню).";
+            text.Text = "Нажмите «Импорт из АСУСИМ…» и выберите JSON-файл, сохранённый командой экспорта АСУСИМ (верхнее меню).";
             Grid.SetRow(text, 2);
             Children.Add(text);
         }
@@ -182,7 +182,7 @@ namespace GnrcStudio
         void ChooseFile()
         {
             OpenFileDialog dlg = new OpenFileDialog();
-            dlg.Title = "Импорт экспорта АСУСИМ";
+            dlg.Title = "Импорт из АСУСИМ";
             dlg.Filter = "Экспорт АСУСИМ (*.json)|*.json|Все файлы (*.*)|*.*";
             if (dlg.ShowDialog() != true) return;
             LoadFile(dlg.FileName);
