@@ -91,6 +91,7 @@ foreach ($dir in $dirs) { New-Item -ItemType Directory -Path (Join-Path $stage $
 Copy-Item (Join-Path $configurator "GlobalModelConfigurator.exe") $stage
 Copy-Item (Join-Path $configurator "GeneratorLib.dll") $stage
 Copy-Item (Join-Path $configurator "ConfiguratorLib.dll") $stage
+Set-Content -Path (Join-Path $stage "version.txt") -Value "$Version" -Encoding ASCII
 Copy-Item (Join-Path $root "generator\data\ports.json") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "generator\data\GNRC.xlsx") (Join-Path $stage "generator\data")
 Copy-Item (Join-Path $root "templates\*.txt") (Join-Path $stage "templates")

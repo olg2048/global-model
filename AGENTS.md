@@ -131,7 +131,7 @@
 | Раннер | `generator/runner/model-gen.exe` (C#) |
 | Приложение | `generator/configurator/GlobalModelConfigurator.exe` (WPF, .NET Framework 4.x) |
 | Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `example_Stender.xlsx` (из `examples/example_Stender`), иначе `GNRC.xlsx` |
-| Автотесты | 295: 268 unit, 12 integration, 15 E2E |
+| Автотесты | 306: 279 unit, 12 integration, 15 E2E |
 | KTsRunner | `kts-runner/KtsRunner.exe`; сборка — `kts-runner\build-kts-runner.cmd`, запуск — `kts-runner\run-kts-runner.cmd` |
 | Контекст проекта | `<имя>.context.md` рядом с книгой, создаётся при сохранении |
 | Общий контекст | `conf_GM.context.md` в корне `conf_GM`, собирается из всех проектов, состава `conf_GM` и `docs/` |
@@ -142,7 +142,7 @@
 | Встроенных типов | 12: `EQ, SUB, DIV, ADD, MUL, MOVE, LT, LE, GE, AND, OR, NUMBITS` |
 | Строк `GNRC` с `H+` в v8 | 360 |
 | Git-репозиторий | корень проекта, ветка `main` |
-| Релизы | `releases/GlobalModelConfigurator-RELEASE-v<N>-<ГГГГ-ММ-ДД>.zip` — локально, вне git; только архив, без папки; сборка — `build-release.cmd` |
+| Релизы | `releases/GlobalModelConfigurator-RELEASE-v<N>-<ГГГГ-ММ-ДД>.zip` — локально, вне git; только архив, без папки; сборка — `build-release.cmd`; обновления — ветка `updates` (`toolspublish-updates.ps1`) |
 | Презентация | `presentation/deck.md` — источник; сборка — `presentation\build.cmd` → `dist/deck.html` (в git не входит) |
 
 ## 7. Карта документов

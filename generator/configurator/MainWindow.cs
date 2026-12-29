@@ -227,6 +227,8 @@ namespace GnrcStudio
             MenuItem help = new MenuItem();
             help.Header = "_Справка";
             AddItem(help, "Как работать", "F1", delegate { ShowHelp(); });
+            help.Items.Add(new Separator());
+            AddItem(help, "Проверить обновления…", "", delegate { ShowUpdates(); });
             menu.Items.Add(help);
 
             DockPanel.SetDock(menu, Dock.Top);
@@ -1778,6 +1780,14 @@ namespace GnrcStudio
         void SetStatus(string text)
         {
             if (statusText != null) statusText.Text = text;
+        }
+
+        void ShowUpdates()
+        {
+            UpdateWindow window = new UpdateWindow();
+            window.Owner = this;
+            window.ShowDialog();
+            if (window.RestartRequested) Close();
         }
 
         void ShowHelp()

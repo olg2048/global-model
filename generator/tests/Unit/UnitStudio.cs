@@ -187,7 +187,7 @@ public static class UnitStudio
             "Выход", "Отменить — Ctrl+Z", "Повторить — Ctrl+Y",
             "Добавить блок… — Ctrl+B", "Удалить блок… — Ctrl+Delete", "Найти — Ctrl+F", "Вписать в окно", "Разложить блоки по связям", "Приблизить",
             "Новый лист… — Ctrl+Alt+N", "Переименовать лист…", "Удалить лист…", "Проверить связи… — Ctrl+Shift+V",
-            "Отдалить", "Состояние входов… — Ctrl+I", "Как работать — F1, кнопка «?»",
+            "Отдалить", "Состояние входов… — Ctrl+I", "Как работать — F1, кнопка «?»", "Проверить обновления…",
             "Клик по блоку", "Клик по выходу", "Перетаскивание блока мышью", "Поле координаты", "Поле имени", "Поле входа"
         };
         bool helpComplete = true;
@@ -210,6 +210,46 @@ public static class UnitStudio
         string moveHint = CommandHelp.BlockHint(moveNode);
         TestRunner.Contains("studio block hint move", moveHint, "MOVE пересылает сигнал без изменения");
         TestRunner.Contains("studio block hint ports", moveHint, "N2_Press.PV (выход устройства)");
+
+        string updateJson = "{\"version\":65,\"date\":\"2026-12-29\",\"file\":\"GlobalModelConfigurator-FOR-USER-v65-2026-12-29.zip\",\"url\":\"https://example.invalid/v65.zip\",\"sha256\":\"ABCDEF\",\"notes\":\"test update\"}";
+        UpdateInfo updateInfo = UpdateService.ParseLatest(updateJson);
+        TestRunner.Eq("studio update version", updateInfo.Version.ToString(), "65");
+        TestRunner.Eq("studio update file", updateInfo.File, "GlobalModelConfigurator-FOR-USER-v65-2026-12-29.zip");
+        TestRunner.Eq("studio update sha", updateInfo.Sha256, "ABCDEF");
+        TestRunner.Eq("studio update notes", updateInfo.Notes, "test update");
+        TestRunner.Eq("studio update safe file", UpdateService.SafeFileName("../../evil.zip"), "evil.zip");
+        bool badUpdateRejected = false;
+        try { UpdateService.ParseLatest("{}"); } catch { badUpdateRejected = true; }
+        TestRunner.Ok("studio update bad json rejected", badUpdateRejected);
+
+        string updateRoot = Path.Combine(Path.GetTempPath(), "ck201-update-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(updateRoot);
+        try
+        {
+            string updateSrc = Path.Combine(updateRoot, "src");
+            Directory.CreateDirectory(Path.Combine(updateSrc, "progects"));
+            File.WriteAllText(Path.Combine(updateSrc, "GlobalModelConfigurator.exe"), "exe");
+            File.WriteAllText(Path.Combine(updateSrc, "version.txt"), "65");
+            string updateZip = Path.Combine(updateRoot, "kit.zip");
+            System.IO.Compression.ZipFile.CreateFromDirectory(updateSrc, updateZip);
+            string updateCurrent = Path.Combine(updateRoot, "current");
+            Directory.CreateDirectory(Path.Combine(updateCurrent, "progects"));
+            Directory.CreateDirectory(Path.Combine(updateCurrent, "out"));
+            File.WriteAllText(Path.Combine(updateCurrent, "progects", "user.xlsx"), "project");
+            File.WriteAllText(Path.Combine(updateCurrent, "out", "result.txt"), "result");
+            string updateTargets = Path.Combine(updateRoot, "targets");
+            string updateTarget = UpdateService.ChooseTargetDir(updateTargets, "kit");
+            UpdateService.Install(updateZip, updateTarget, updateCurrent);
+            TestRunner.Ok("studio update install exe", File.Exists(Path.Combine(updateTarget, "GlobalModelConfigurator.exe")));
+            TestRunner.Ok("studio update install version", File.ReadAllText(Path.Combine(updateTarget, "version.txt")) == "65");
+            TestRunner.Ok("studio update install projects", File.Exists(Path.Combine(updateTarget, "progects", "user.xlsx")));
+            TestRunner.Ok("studio update install out", File.Exists(Path.Combine(updateTarget, "out", "result.txt")));
+            TestRunner.Ok("studio update target unique", UpdateService.ChooseTargetDir(updateTargets, "kit") != updateTarget);
+        }
+        finally
+        {
+            try { Directory.Delete(updateRoot, true); } catch { }
+        }
 
         string widthXlsx = Path.Combine(Path.GetTempPath(), "ck201-widths-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try

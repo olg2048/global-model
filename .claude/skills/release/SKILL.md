@@ -21,6 +21,7 @@ description: Выпуск новой версии GlobalModelConfigurator — с
 6. **Коммит не нужен:** готовые выпуски в git не входят. Если менялись сам навык, `build-release.*`, `releases/layout` или документация — закоммить и запушь только их.
 7. **Обнови `docs/18_КОНТЕКСТ.md`**, если изменилось состояние.
 8. **После релиза, комплекта и синхронизации `D:\D\GlobalModelConfigurator` обязательно проверь выпуск:** `powershell -File tools\verify-post-release.ps1 -Version <N>`. Скрипт проверяет `tools\verify-release.ps1` для обоих архивов, совпадение SHA-256 с копиями в `D:\D`, наличие в README требования создавать устройства в АСУСИМ, запуск приложения из распакованного архива и копирование `example_Stender`. Выполнять всегда, пользователя не спрашивать.
+9. **Опубликуй обновление из репозитория:** после обновления `releases/README.md` (строка FOR-USER с описанием что нового) выполни `tools/publish-updates.cmd -Version <N>` — скрипт публикует `latest.json` и архив FOR-USER в ветку `updates` (force-push, хранится только последний выпуск) и проверяет `raw.githubusercontent.com/.../updates/latest.json`.
 
 ## Жёсткие правила
 

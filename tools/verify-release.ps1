@@ -24,6 +24,7 @@ try {
         "GeneratorLib.dll",
         "ConfiguratorLib.dll",
         "README.txt",
+        "version.txt",
         "generator\data\ports.json",
         "generator\data\GNRC.xlsx",
         "examples\example_Stender\example_Stender.xlsx",
@@ -45,6 +46,10 @@ try {
     foreach ($bad in @("AI.txt", "PUMP.txt", "VALVE.txt")) {
         if (Test-Path -LiteralPath (Join-Path $tpl $bad)) { Fail ("obsolete template present: " + $bad) }
     }
+
+    $verText = [System.IO.File]::ReadAllText((Join-Path $tmp "version.txt"), [System.Text.Encoding]::UTF8).Trim()
+    if ($verText -notmatch "^\d+$") { Fail ("invalid version.txt: " + $verText) }
+    if ([System.IO.Path]::GetFileName($Zip) -match "-v(\d+)-" -and ([int]$matches[1] -ne [int]$verText)) { Fail ("version.txt " + $verText + " does not match archive version") }
 
     $readme = [System.IO.File]::ReadAllText((Join-Path $tmp "README.txt"), [System.Text.Encoding]::UTF8)
     if ($readme -notmatch "НАЗНАЧЕНИЕ") { Fail "README.txt has no НАЗНАЧЕНИЕ section" }
