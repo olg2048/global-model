@@ -4,6 +4,8 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace GnrcStudio
@@ -28,7 +30,7 @@ namespace GnrcStudio
         {
             "КТ", "Назначение", "Воздействия", "Ожидание", "Факт", "Итог", "Примечание", ""
         };
-        static readonly double[] Widths = new double[]
+        readonly double[] widths = new double[]
         {
             62, 140, 230, 280, 200, 70, 180, 32
         };
@@ -36,6 +38,8 @@ namespace GnrcStudio
         readonly List<TestRow> rows = new List<TestRow>();
         readonly StackPanel rowsPanel = new StackPanel();
         readonly TextBlock statusText = new TextBlock();
+        Grid headerGrid;
+        ScrollViewer headerScroll;
         GnrcDocument document;
         string projectName = "";
 
@@ -79,14 +83,26 @@ namespace GnrcStudio
             Children.Add(bar);
 
             Border header = BuildHeader();
-            Grid.SetRow(header, 1);
-            Children.Add(header);
+            header.HorizontalAlignment = HorizontalAlignment.Left;
+            headerScroll = new ScrollViewer();
+            headerScroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden;
+            headerScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            headerScroll.CanContentScroll = false;
+            headerScroll.Content = header;
+            Grid.SetRow(headerScroll, 1);
+            Children.Add(headerScroll);
 
             ScrollViewer scroll = new ScrollViewer();
             scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
             scroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            scroll.CanContentScroll = false;
             scroll.Content = rowsPanel;
             rowsPanel.Margin = new Thickness(0);
+            scroll.ScrollChanged += delegate
+            {
+                if (headerScroll != null)
+                    headerScroll.ScrollToHorizontalOffset(scroll.HorizontalOffset);
+            };
             Grid.SetRow(scroll, 2);
             Children.Add(scroll);
         }
@@ -104,19 +120,36 @@ namespace GnrcStudio
             return b;
         }
 
-        static void ApplyWidths(Grid grid)
+        void ApplyWidths(Grid grid)
         {
             grid.ColumnDefinitions.Clear();
-            for (int i = 0; i < Widths.Length; i++)
+            for (int i = 0; i < widths.Length; i++)
                 grid.ColumnDefinitions.Add(new ColumnDefinition
                 {
-                    Width = new GridLength(Widths[i], GridUnitType.Pixel)
+                    Width = new GridLength(widths[i], GridUnitType.Pixel)
                 });
+        }
+
+        void ResizeColumn(int index, double delta)
+        {
+            if (index < 0 || index >= widths.Length - 1) return;
+            double w = widths[index] + delta;
+            if (w < 40) w = 40;
+            widths[index] = w;
+            GridLength gl = new GridLength(w, GridUnitType.Pixel);
+            if (headerGrid != null && index < headerGrid.ColumnDefinitions.Count)
+                headerGrid.ColumnDefinitions[index].Width = gl;
+            foreach (TestRow row in rows)
+            {
+                if (row.Row != null && index < row.Row.ColumnDefinitions.Count)
+                    row.Row.ColumnDefinitions[index].Width = gl;
+            }
         }
 
         Border BuildHeader()
         {
             Grid g = new Grid();
+            headerGrid = g;
             ApplyWidths(g);
             for (int i = 0; i < Columns.Length; i++)
             {
@@ -125,12 +158,32 @@ namespace GnrcStudio
                 cell.BorderThickness = new Thickness(1, 0, 1, 1);
                 cell.Background = new SolidColorBrush(Color.FromRgb(0xE9, 0xEF, 0xF4));
                 cell.Padding = new Thickness(4, 3, 4, 3);
+
+                Grid content = new Grid();
                 TextBlock t = new TextBlock();
                 t.Text = Columns[i];
                 t.FontWeight = FontWeights.SemiBold;
                 t.Foreground = new SolidColorBrush(Color.FromRgb(0x2D, 0x3B, 0x45));
                 t.VerticalAlignment = VerticalAlignment.Center;
-                cell.Child = t;
+                content.Children.Add(t);
+
+                if (i < widths.Length - 1)
+                {
+                    int column = i;
+                    Thumb resizer = new Thumb();
+                    resizer.Width = 5;
+                    resizer.HorizontalAlignment = HorizontalAlignment.Right;
+                    resizer.Cursor = Cursors.SizeWE;
+                    resizer.Background = new SolidColorBrush(Color.FromRgb(0xA8, 0xB6, 0xC2));
+                    resizer.Opacity = 0.7;
+                    resizer.ToolTip = "Потяните, чтобы изменить ширину столбца";
+                    resizer.DragDelta += delegate(object sender, DragDeltaEventArgs e)
+                    {
+                        ResizeColumn(column, e.HorizontalChange);
+                    };
+                    content.Children.Add(resizer);
+                }
+                cell.Child = content;
                 Grid.SetColumn(cell, i);
                 g.Children.Add(cell);
             }
