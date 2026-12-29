@@ -189,7 +189,7 @@ namespace GnrcStudio
             AddItem(file, "Переименовать проект…", "F2", delegate { RenameProject(); });
             saveMenu = AddItem(file, "Сохранить", "Ctrl+S", delegate { SaveDocument(); });
             AddItem(file, "Сохранить как…", "Ctrl+Shift+S", delegate { SaveAsDocument(); });
-            AddItem(file, "Экспорт в C#…", "Ctrl+E", delegate { ExportAs(); });
+            AddItem(file, "Экспорт C#…", "Ctrl+E", delegate { ExportAs(); });
             file.Items.Add(new Separator());
             AddItem(file, "Выход", "", delegate { Close(); });
             menu.Items.Add(file);
@@ -277,6 +277,7 @@ namespace GnrcStudio
             };
             tools.Children.Add(searchBox);
             tools.Children.Add(MakeButton("Найти", delegate { if (!diagram.FindNext(searchBox.Text)) SetStatus("Не найдено: " + searchBox.Text); }, "Найти"));
+            tools.Children.Add(MakeButton("?", delegate { ShowHelp(); }, "Справка по текущему контексту (F1)"));
 
             DockPanel.SetDock(toolbar, Dock.Top);
             rootPanel.Children.Add(toolbar);
