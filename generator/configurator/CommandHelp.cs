@@ -494,6 +494,8 @@ C# БЛОКА — кнопка «C#» в инспекторе
                 b.AppendLine("  вход MPV, а шаблон AI формирует PV = clamp(MPV). Поэтому MOVE N2_Press-PV → PN1-MPV — это");
                 b.AppendLine("  передача давления от N2_Press к датчику PN1, а не «из датчика в датчик» и не уставка.");
                 b.AppendLine("  PN1 отдельно задавать не нужно: он получает то же давление через вход MPV и показывает его в PN1_PV.");
+                b.AppendLine("  В нашей библиотеке MOVE — встроенный упрощённый блок: только IN → OUT, без EN/ENO;");
+                b.AppendLine("  копирование выполняется каждый цикл.");
             }
 
             b.AppendLine();
@@ -513,8 +515,8 @@ C# БЛОКА — кнопка «C#» в инспекторе
                 if (!string.IsNullOrEmpty(p.Signal) && p.Signal.IndexOf('-') >= 0) { outputText = ExternalDeviceText(p.Signal, false); break; }
             if (inputText.Length > 0 && outputText.Length > 0)
                 return "MOVE пересылает сигнал без изменения: " + inputText + " → " + outputText +
-                    ". Это не «из датчика в датчик» и не уставка: PV приёмника формирует шаблон AI из MPV. Подробнее — «?».";
-            return "MOVE пересылает значение входа на выход без изменения. Подробнее — «?».";
+                    ". Это не «из датчика в датчик» и не уставка: PV приёмника формирует шаблон AI из MPV. В нашем MOVE только IN и OUT (EN/ENO нет). Подробнее — «?».";
+            return "MOVE пересылает значение входа на выход без изменения; в нашей реализации только IN и OUT (EN/ENO нет). Подробнее — «?».";
         }
 
         static string ExternalDeviceText(string signal, bool input)

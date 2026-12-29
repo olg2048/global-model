@@ -206,6 +206,7 @@ public static class UnitStudio
         TestRunner.Contains("studio block help external in", moveHelp, "N2_Press.PV (выход устройства)");
         TestRunner.Contains("studio block help external out", moveHelp, "PN1.MPV (вход устройства)");
         TestRunner.Contains("studio block help move", moveHelp, "ЧТО ДЕЛАЕТ MOVE");
+        TestRunner.Contains("studio block help move no en", moveHelp, "без EN/ENO");
         string moveHint = CommandHelp.BlockHint(moveNode);
         TestRunner.Contains("studio block hint move", moveHint, "MOVE пересылает сигнал без изменения");
         TestRunner.Contains("studio block hint ports", moveHint, "N2_Press.PV (выход устройства)");
