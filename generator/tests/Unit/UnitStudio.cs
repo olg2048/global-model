@@ -195,6 +195,21 @@ public static class UnitStudio
             if (help.IndexOf(command, StringComparison.Ordinal) < 0) helpComplete = false;
         TestRunner.Ok("studio help all commands", helpComplete);
 
+        GnrcNode moveNode = new GnrcNode();
+        moveNode.Coord = "C70001";
+        moveNode.Type = "MOVE";
+        moveNode.Name = "PN1";
+        moveNode.Inputs.Add(new InputPort { Port = "IN", Signal = "N2_Press-PV" });
+        moveNode.Outputs.Add(new OutputPort { Port = "OUT", Signal = "PN1-MPV" });
+        string moveHelp = CommandHelp.BuildBlockText(moveNode);
+        TestRunner.Contains("studio block help ports", moveHelp, "IN = N2_Press-PV");
+        TestRunner.Contains("studio block help external in", moveHelp, "N2_Press.PV (выход устройства)");
+        TestRunner.Contains("studio block help external out", moveHelp, "PN1.MPV (вход устройства)");
+        TestRunner.Contains("studio block help move", moveHelp, "ЧТО ДЕЛАЕТ MOVE");
+        string moveHint = CommandHelp.BlockHint(moveNode);
+        TestRunner.Contains("studio block hint move", moveHint, "MOVE пересылает сигнал без изменения");
+        TestRunner.Contains("studio block hint ports", moveHint, "N2_Press.PV (выход устройства)");
+
         string freshOut = Path.Combine(Path.GetTempPath(), "ck201-studio-new.txt");
         if (File.Exists(freshOut)) File.Delete(freshOut);
         ExportResult freshExport = fresh.Export(Path.Combine(TestRunner.Root, @"templates"), freshOut);

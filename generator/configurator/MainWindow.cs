@@ -1311,6 +1311,24 @@ namespace GnrcStudio
             row.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
             inspector.Children.Add(row);
 
+            string blockHint = CommandHelp.BlockHint(node);
+            if (blockHint.Length > 0)
+            {
+                Border hintBorder = new Border();
+                hintBorder.Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF7, 0xFB));
+                hintBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0xC9, 0xDD, 0xEC));
+                hintBorder.BorderThickness = new Thickness(1);
+                hintBorder.Padding = new Thickness(8, 6, 8, 6);
+                hintBorder.Margin = new Thickness(0, 0, 0, 8);
+                TextBlock hintText = new TextBlock();
+                hintText.Text = blockHint;
+                hintText.TextWrapping = TextWrapping.Wrap;
+                hintText.FontSize = 11;
+                hintText.Foreground = new SolidColorBrush(Color.FromRgb(0x2D, 0x4A, 0x5E));
+                hintBorder.Child = hintText;
+                inspector.Children.Add(hintBorder);
+            }
+
             StackPanel codeActions = new StackPanel();
             codeActions.Orientation = Orientation.Horizontal;
             codeActions.Margin = new Thickness(0, 0, 0, 8);

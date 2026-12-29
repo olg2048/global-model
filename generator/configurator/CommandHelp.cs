@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 
 namespace GnrcStudio
 {
@@ -432,7 +433,96 @@ C# БЛОКА — кнопка «C#» в инспекторе
         public static string BuildBlockText(GnrcNode node)
         {
             if (node == null) return BlockText();
-            return "БЛОК " + node.Coord + " · " + node.Type + "\n\n" + BlockText();
+            StringBuilder b = new StringBuilder();
+            b.Append("БЛОК ").Append(node.Coord).Append(" · ").Append(node.Type);
+            if (!string.IsNullOrEmpty(node.Name)) b.Append(" · ").Append(node.Name);
+            b.AppendLine();
+            b.AppendLine();
+
+            b.AppendLine("ВХОДЫ:");
+            if (node.Inputs.Count == 0) b.AppendLine("  нет");
+            foreach (InputPort p in node.Inputs)
+            {
+                string text;
+                if (p.HasValue) text = "значение " + p.Value + (p.Signal.Length > 0 ? " (связь " + p.Signal + " не действует)" : "");
+                else if (p.Signal.Length > 0) text = (p.Inverted ? "@" : "") + p.Signal;
+                else text = "нет связи";
+                b.Append("  ").Append(p.Port).Append(" = ").AppendLine(text);
+            }
+
+            b.AppendLine();
+            b.AppendLine("ВЫХОДЫ:");
+            if (node.Outputs.Count == 0) b.AppendLine("  нет");
+            foreach (OutputPort p in node.Outputs)
+                b.Append("  ").Append(p.Port).Append(" = ").AppendLine(p.Signal.Length > 0 ? p.Signal : "не задан");
+
+            if (node.Params.Count > 0)
+            {
+                b.AppendLine();
+                b.AppendLine("ПАРАМЕТРЫ:");
+                foreach (NameValue p in node.Params)
+                    b.Append("  ").Append(p.Name).Append(" = ").AppendLine(p.Value);
+            }
+
+            b.AppendLine();
+            b.AppendLine("ВНЕШНИЕ СИГНАЛЫ АСУСИМ");
+            bool anyExternal = false;
+            foreach (InputPort p in node.Inputs)
+            {
+                if (string.IsNullOrEmpty(p.Signal) || p.Signal.IndexOf('-') < 0) continue;
+                anyExternal = true;
+                b.Append("  вход ").Append(p.Port).Append(": ").Append(p.Signal)
+                    .Append(" — ").AppendLine(ExternalDeviceText(p.Signal, true));
+            }
+            foreach (OutputPort p in node.Outputs)
+            {
+                if (string.IsNullOrEmpty(p.Signal) || p.Signal.IndexOf('-') < 0) continue;
+                anyExternal = true;
+                b.Append("  выход ").Append(p.Port).Append(": ").Append(p.Signal)
+                    .Append(" — ").AppendLine(ExternalDeviceText(p.Signal, false));
+            }
+            if (!anyExternal)
+                b.AppendLine("  внешних сигналов (с дефисом вида <Устройство>-<Порт>) у блока нет.");
+
+            if (string.Equals(node.Type, "MOVE", StringComparison.OrdinalIgnoreCase))
+            {
+                b.AppendLine();
+                b.AppendLine("ЧТО ДЕЛАЕТ MOVE");
+                b.AppendLine("  MOVE пересылает значение входа на выход без изменения и не является регулятором.");
+                b.AppendLine("  Запись <Устройство>-PV — это выход (показание) устройства АСУСИМ, а <Устройство>-MPV — вход");
+                b.AppendLine("  другого устройства. В АСУСИМ модель не пишет PV датчика напрямую: она подаёт значение на его");
+                b.AppendLine("  вход MPV, а шаблон AI формирует PV = clamp(MPV). Поэтому MOVE N2_Press-PV → PN1-MPV — это");
+                b.AppendLine("  передача давления от N2_Press к датчику PN1, а не «из датчика в датчик» и не уставка.");
+                b.AppendLine("  PN1 отдельно задавать не нужно: он получает то же давление через вход MPV и показывает его в PN1_PV.");
+            }
+
+            b.AppendLine();
+            b.Append(BlockText());
+            return b.ToString();
+        }
+
+        public static string BlockHint(GnrcNode node)
+        {
+            if (node == null || !string.Equals(node.Type, "MOVE", StringComparison.OrdinalIgnoreCase))
+                return "";
+            string inputText = "";
+            foreach (InputPort p in node.Inputs)
+                if (!string.IsNullOrEmpty(p.Signal) && p.Signal.IndexOf('-') >= 0) { inputText = ExternalDeviceText(p.Signal, true); break; }
+            string outputText = "";
+            foreach (OutputPort p in node.Outputs)
+                if (!string.IsNullOrEmpty(p.Signal) && p.Signal.IndexOf('-') >= 0) { outputText = ExternalDeviceText(p.Signal, false); break; }
+            if (inputText.Length > 0 && outputText.Length > 0)
+                return "MOVE пересылает сигнал без изменения: " + inputText + " → " + outputText +
+                    ". Это не «из датчика в датчик» и не уставка: PV приёмника формирует шаблон AI из MPV. Подробнее — «?».";
+            return "MOVE пересылает значение входа на выход без изменения. Подробнее — «?».";
+        }
+
+        static string ExternalDeviceText(string signal, bool input)
+        {
+            int dash = signal.LastIndexOf('-');
+            string device = dash > 0 ? signal.Substring(0, dash) : signal;
+            string port = dash >= 0 && dash + 1 < signal.Length ? signal.Substring(dash + 1) : "";
+            return device + "." + port + (input ? " (выход устройства)" : " (вход устройства)");
         }
 
         static string BlockText()
@@ -441,6 +531,8 @@ C# БЛОКА — кнопка «C#» в инспекторе
 
 Выбран блок на FB-схеме. Справа — инспектор.
 • Входы: сигнал (колонка D) или значение (колонка I); значение приоритетнее.
+• Внешний сигнал вида <Устройство>-<Порт> — порт устройства в АСУСИМ; дефис заменяется на _.
+• Для блока MOVE справка объясняет, что он пересылает сигнал без изменения.
 • Кнопка «C#» — сгенерировать код только этого блока.
 • Кнопка «?» — эта справка.
 • Флажок «+» включает и выключает блок; «Удалить блок» удаляет строку.
@@ -521,6 +613,8 @@ C# БЛОКА — кнопка «C#» в инспекторе
 • шаблон Valve (клапан): экземпляр Valve2; внешние CMV, VL, выход PV.
 Сигналы примера: N2_Press_PV, PN1_MPV/PN1_PV, P2_MPV/P2_PV, LP_MPV/LP_PV,
 Pump1_CMV/Pump1_PV, Valve2_CMV/Valve2_PV.
+MOVE C70001 передаёт N2_Press_PV на вход PN1_MPV: PN1 (шаблон AI) формирует PN1_PV = clamp(MPV);
+отдельно задавать PN1 не нужно. F1 на блоке MOVE показывает пояснение и порты.
 Имена сигналов АСУСИМ - с подчёркиванием (N2_Press_PV, Valve2_PV);
 в GNRC внешний сигнал записывается через дефис (N2_Press-PV, Valve2-PV),
 который генератор заменяет на подчёркивание и выводит в __in/__out.
