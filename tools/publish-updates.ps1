@@ -45,6 +45,7 @@ if ([string]::IsNullOrWhiteSpace($Notes)) {
         }
     }
 }
+if ($Notes -match '^(.+?); GlobalModelConfigurator') { $Notes = $matches[1].Trim() }
 if ([string]::IsNullOrWhiteSpace($Notes)) { $Notes = "Обновление v$Version" }
 
 $hash = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToUpperInvariant()

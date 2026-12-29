@@ -56,8 +56,14 @@ namespace GnrcStudio
             }
         }
 
+        static void EnsureTls()
+        {
+            try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; } catch { }
+        }
+
         public static UpdateInfo FetchLatest()
         {
+            EnsureTls();
             HttpWebRequest request = (HttpWebRequest)WebRequest.Create(LatestUrl + "?t=" + DateTime.UtcNow.Ticks);
             request.Timeout = 15000;
             request.ReadWriteTimeout = 15000;
@@ -108,6 +114,7 @@ namespace GnrcStudio
 
         public static void Download(string url, string path, Action<long, long> progress)
         {
+            EnsureTls();
             string dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
             HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
