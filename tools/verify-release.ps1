@@ -38,6 +38,8 @@ try {
     )
     foreach ($rel in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $tmp $rel))) { Fail ("missing " + $rel) }
+    $mdDocs = @(Get-ChildItem -LiteralPath (Join-Path $tmp "docs") -Filter "*.md" -File -ErrorAction SilentlyContinue)
+    if ($mdDocs.Count -ne 0) { Fail ("internal markdown docs present in archive: " + ($mdDocs.Name -join ", ")) }
     }
 
     $tpl = Join-Path $tmp "templates"
