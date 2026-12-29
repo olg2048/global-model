@@ -210,6 +210,26 @@ public static class UnitStudio
         TestRunner.Contains("studio block hint move", moveHint, "MOVE пересылает сигнал без изменения");
         TestRunner.Contains("studio block hint ports", moveHint, "N2_Press.PV (выход устройства)");
 
+        string widthXlsx = Path.Combine(Path.GetTempPath(), "ck201-widths-" + Guid.NewGuid().ToString("N") + ".xlsx");
+        try
+        {
+            string widthsPath = TestsLayout.WidthsPathFor(widthXlsx);
+            TestRunner.Contains("studio widths path", widthsPath, "tests.widths.txt");
+            TestRunner.Eq("studio widths defaults", TestsLayout.Defaults().Length.ToString(), "8");
+            TestsLayout.Save(widthXlsx, new double[] { 50, 150, 240, 300, 210, 80, 190, 32 });
+            double[] loadedWidths = TestsLayout.Load(widthXlsx);
+            TestRunner.Ok("studio widths roundtrip", loadedWidths[0] == 50 && loadedWidths[3] == 300 && loadedWidths[7] == 32);
+            double[] badWidths = TestsLayout.Parse("1	2	3");
+            TestRunner.Ok("studio widths bad defaults", badWidths[0] == TestsLayout.DefaultWidths[0]);
+            double[] clampedWidths = TestsLayout.Parse(TestsLayout.Format(new double[] { 10, 5000, 230, 280, 200, 70, 180, 32 }));
+            TestRunner.Ok("studio widths clamp", clampedWidths[0] == TestsLayout.MinWidth && clampedWidths[1] == TestsLayout.MaxWidth);
+        }
+        finally
+        {
+            try { File.Delete(widthXlsx); } catch { }
+            try { File.Delete(TestsLayout.WidthsPathFor(widthXlsx)); } catch { }
+        }
+
         string freshOut = Path.Combine(Path.GetTempPath(), "ck201-studio-new.txt");
         if (File.Exists(freshOut)) File.Delete(freshOut);
         ExportResult freshExport = fresh.Export(Path.Combine(TestRunner.Root, @"templates"), freshOut);
@@ -386,12 +406,15 @@ public static class UnitStudio
             File.WriteAllText(project, "x");
             File.WriteAllText(Path.Combine(deleteProjects, "del.context.md"), "context");
             File.WriteAllText(Path.Combine(deleteProjects, "del.sheets.txt"), "sheets");
+            File.WriteAllText(Path.Combine(deleteProjects, "del.tests.tsv"), "tests");
+            File.WriteAllText(Path.Combine(deleteProjects, "del.tests.widths.txt"), "widths");
             string deleteError;
             string deleted = ProjectFiles.Delete(deleteProjects, project, "", out deleteError);
             TestRunner.Ok("studio project delete", deleteError.Length == 0 && deleted.Length > 0);
             TestRunner.Ok("studio project delete moved", !File.Exists(project) && File.Exists(Path.Combine(deleted, "del.xlsx")));
             TestRunner.Ok("studio project delete sidecars",
-                File.Exists(Path.Combine(deleted, "del.context.md")) && File.Exists(Path.Combine(deleted, "del.sheets.txt")));
+                File.Exists(Path.Combine(deleted, "del.context.md")) && File.Exists(Path.Combine(deleted, "del.sheets.txt")) &&
+                File.Exists(Path.Combine(deleted, "del.tests.tsv")) && File.Exists(Path.Combine(deleted, "del.tests.widths.txt")));
 
             string open = Path.Combine(deleteProjects, "open.xlsx");
             File.WriteAllText(open, "x");

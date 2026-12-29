@@ -30,10 +30,7 @@ namespace GnrcStudio
         {
             "КТ", "Назначение", "Воздействия", "Ожидание", "Факт", "Итог", "Примечание", ""
         };
-        readonly double[] widths = new double[]
-        {
-            62, 140, 230, 280, 200, 70, 180, 32
-        };
+        readonly double[] widths = TestsLayout.Defaults();
 
         readonly List<TestRow> rows = new List<TestRow>();
         readonly StackPanel rowsPanel = new StackPanel();
@@ -134,7 +131,8 @@ namespace GnrcStudio
         {
             if (index < 0 || index >= widths.Length - 1) return;
             double w = widths[index] + delta;
-            if (w < 40) w = 40;
+            if (w < TestsLayout.MinWidth) w = TestsLayout.MinWidth;
+            if (w > TestsLayout.MaxWidth) w = TestsLayout.MaxWidth;
             widths[index] = w;
             GridLength gl = new GridLength(w, GridUnitType.Pixel);
             if (headerGrid != null && index < headerGrid.ColumnDefinitions.Count)
@@ -143,6 +141,18 @@ namespace GnrcStudio
             {
                 if (row.Row != null && index < row.Row.ColumnDefinitions.Count)
                     row.Row.ColumnDefinitions[index].Width = gl;
+            }
+        }
+
+        void SaveWidths()
+        {
+            if (document == null || string.IsNullOrEmpty(document.GnrcPath)) return;
+            try
+            {
+                TestsLayout.Save(document.GnrcPath, widths);
+            }
+            catch
+            {
             }
         }
 
@@ -176,11 +186,12 @@ namespace GnrcStudio
                     resizer.Cursor = Cursors.SizeWE;
                     resizer.Background = new SolidColorBrush(Color.FromRgb(0xA8, 0xB6, 0xC2));
                     resizer.Opacity = 0.7;
-                    resizer.ToolTip = "Потяните, чтобы изменить ширину столбца";
+                    resizer.ToolTip = "Потяните, чтобы изменить ширину столбца; ширина запоминается для проекта";
                     resizer.DragDelta += delegate(object sender, DragDeltaEventArgs e)
                     {
                         ResizeColumn(column, e.HorizontalChange);
                     };
+                    resizer.DragCompleted += delegate { SaveWidths(); };
                     content.Children.Add(resizer);
                 }
                 cell.Child = content;
@@ -194,6 +205,11 @@ namespace GnrcStudio
         {
             document = doc;
             projectName = name ?? "";
+            double[] saved = document == null || string.IsNullOrEmpty(document.GnrcPath)
+                ? TestsLayout.Defaults()
+                : TestsLayout.Load(document.GnrcPath);
+            Array.Copy(saved, widths, widths.Length);
+            if (headerGrid != null) ApplyWidths(headerGrid);
             rows.Clear();
             rowsPanel.Children.Clear();
             if (document == null || string.IsNullOrEmpty(document.GnrcPath))

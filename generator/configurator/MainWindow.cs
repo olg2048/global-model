@@ -1088,6 +1088,7 @@ namespace GnrcStudio
         {
             MoveSidecar(ProjectContext.PathFor(oldPath), ProjectContext.PathFor(newPath));
             MoveSidecar(SheetCatalog.PathFor(oldPath), SheetCatalog.PathFor(newPath));
+            MoveSidecar(TestsLayout.WidthsPathFor(oldPath), TestsLayout.WidthsPathFor(newPath));
             try { GlobalContext.Write(projectsDir); } catch { }
         }
 

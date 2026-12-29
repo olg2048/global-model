@@ -39,6 +39,10 @@ namespace GnrcStudio
                     Path.Combine(target, Path.GetFileName(ProjectContext.PathFor(projectPath))));
                 MoveIfExists(SheetCatalog.PathFor(projectPath),
                     Path.Combine(target, Path.GetFileName(SheetCatalog.PathFor(projectPath))));
+                string testsPath = Path.ChangeExtension(projectPath, ".tests.tsv");
+                MoveIfExists(testsPath, Path.Combine(target, Path.GetFileName(testsPath)));
+                string widthsPath = TestsLayout.WidthsPathFor(projectPath);
+                MoveIfExists(widthsPath, Path.Combine(target, Path.GetFileName(widthsPath)));
                 try { GlobalContext.Write(projectsDir); } catch { }
                 return target;
             }
