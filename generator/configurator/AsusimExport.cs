@@ -85,6 +85,93 @@ namespace GnrcStudio
         }
     }
 
+    // История обмена с АСУСИМ рядом с проектом: <проект>.asusim\.
+    // import-*.json — копии импортированных экспортов, bindings-*.json — результаты автопривязок.
+    public static class AsusimHistory
+    {
+        public const string FolderSuffix = ".asusim";
+
+        public static string DirFor(GnrcDocument doc)
+        {
+            if (doc == null || string.IsNullOrEmpty(doc.GnrcPath)) return "";
+            string dir = Path.GetDirectoryName(doc.GnrcPath);
+            string name = Path.GetFileNameWithoutExtension(doc.GnrcPath);
+            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(name)) return "";
+            return Path.Combine(dir, name + FolderSuffix);
+        }
+
+        public static string SaveImported(GnrcDocument doc, string sourcePath)
+        {
+            string dir = DirFor(doc);
+            if (dir.Length == 0) return sourcePath;
+            Directory.CreateDirectory(dir);
+            string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            string baseName = SafeName(Path.GetFileNameWithoutExtension(sourcePath));
+            string target = Path.Combine(dir, "import-" + stamp + "-" + baseName + ".json");
+            int n = 1;
+            while (File.Exists(target))
+                target = Path.Combine(dir, "import-" + stamp + "-" + baseName + "-" + (n++).ToString(CultureInfo.InvariantCulture) + ".json");
+            File.Copy(sourcePath, target, true);
+            AppendLog(dir, "import\t" + sourcePath + "\t" + target);
+            return target;
+        }
+
+        public static string SuggestBindingsPath(GnrcDocument doc, string exportPath)
+        {
+            string dir = DirFor(doc);
+            if (dir.Length == 0 && !string.IsNullOrEmpty(exportPath)) dir = Path.GetDirectoryName(exportPath);
+            if (string.IsNullOrEmpty(dir)) dir = Directory.GetCurrentDirectory();
+            Directory.CreateDirectory(dir);
+            string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            string target = Path.Combine(dir, "bindings-" + stamp + ".json");
+            int n = 1;
+            while (File.Exists(target))
+                target = Path.Combine(dir, "bindings-" + stamp + "-" + (n++).ToString(CultureInfo.InvariantCulture) + ".json");
+            return target;
+        }
+
+        public static void LogBindings(GnrcDocument doc, string path)
+        {
+            string dir = DirFor(doc);
+            if (dir.Length == 0) return;
+            Directory.CreateDirectory(dir);
+            AppendLog(dir, "bindings\t" + path + "\t" + path);
+        }
+
+        public static string LatestImport(GnrcDocument doc)
+        {
+            string dir = DirFor(doc);
+            if (dir.Length == 0 || !Directory.Exists(dir)) return "";
+            string[] files = Directory.GetFiles(dir, "import-*.json");
+            if (files.Length == 0) return "";
+            Array.Sort(files, StringComparer.Ordinal);
+            return files[files.Length - 1];
+        }
+
+        static void AppendLog(string dir, string line)
+        {
+            try
+            {
+                string log = Path.Combine(dir, "history.tsv");
+                if (!File.Exists(log))
+                    File.WriteAllText(log, "date\taction\tsource\ttarget" + Environment.NewLine, new UTF8Encoding(true));
+                File.AppendAllText(log, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\t" + line + Environment.NewLine, new UTF8Encoding(false));
+            }
+            catch
+            {
+            }
+        }
+
+        static string SafeName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "export";
+            char[] bad = Path.GetInvalidFileNameChars();
+            string result = name;
+            foreach (char c in bad) result = result.Replace(c, '_');
+            return result.Length == 0 ? "export" : result;
+        }
+    }
+
     // Импорт экспорта АСУСИМ и построение полного отчёта по связям.
     public class AsusimExport
     {

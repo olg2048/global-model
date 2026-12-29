@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -47,6 +48,8 @@ namespace GnrcStudio
             tools.Children.Add(refresh);
             Button bind = MakeButton("Создать привязки…", delegate { AutoBind(); }, "Автоматически создать input_map привязки модели и устройств по сигналам проекта");
             tools.Children.Add(bind);
+            Button folder = MakeButton("Папка обмена", delegate { OpenHistoryFolder(); }, "Открыть папку истории обмена с АСУСИМ рядом с проектом");
+            tools.Children.Add(folder);
 
             showAll.Content = "Все связи экспорта";
             showAll.VerticalAlignment = VerticalAlignment.Center;
@@ -113,7 +116,31 @@ namespace GnrcStudio
         {
             document = doc;
             projectName = name ?? "";
+            if (Export == null)
+            {
+                string latest = AsusimHistory.LatestImport(document);
+                if (latest.Length > 0) LoadFile(latest);
+            }
             Render();
+        }
+
+        // Импорт выбранного файла: копия сохраняется в <проект>.asusim\import-*.json.
+        public void ImportFile(string path)
+        {
+            if (document != null)
+            {
+                try
+                {
+                    path = AsusimHistory.SaveImported(document, path);
+                }
+                catch (Exception ex)
+                {
+                    LastError = ex.Message;
+                    statusText.Text = "Ошибка сохранения истории АСУСИМ: " + ex.Message;
+                    return;
+                }
+            }
+            LoadFile(path);
         }
 
         public void LoadFile(string path)
@@ -128,6 +155,26 @@ namespace GnrcStudio
             {
                 LastError = ex.Message;
                 statusText.Text = "Ошибка экспорта АСУСИМ: " + ex.Message;
+            }
+        }
+
+        void OpenHistoryFolder()
+        {
+            string dir = AsusimHistory.DirFor(document);
+            if (dir.Length == 0)
+            {
+                statusText.Text = "У проекта нет пути для папки обмена";
+                return;
+            }
+            try
+            {
+                Directory.CreateDirectory(dir);
+                Process.Start("explorer.exe", "\"" + dir + "\"");
+                statusText.Text = "Папка обмена: " + dir;
+            }
+            catch (Exception ex)
+            {
+                statusText.Text = "Не удалось открыть папку обмена: " + ex.Message;
             }
         }
 
@@ -152,13 +199,15 @@ namespace GnrcStudio
                     MessageBox.Show("Автопривязки: " + res.Summary(), "Привязки АСУСИМ", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
+                string suggested = AsusimHistory.SuggestBindingsPath(document, Export.FilePath);
                 SaveFileDialog dlg = new SaveFileDialog();
                 dlg.Title = "Сохранить экспорт АСУСИМ с привязками";
                 dlg.Filter = "Экспорт АСУСИМ (*.json)|*.json|Все файлы (*.*)|*.*";
-                dlg.FileName = Path.GetFileNameWithoutExtension(Export.FilePath) + ".bindings.json";
-                dlg.InitialDirectory = Path.GetDirectoryName(Export.FilePath);
+                dlg.FileName = Path.GetFileName(suggested);
+                dlg.InitialDirectory = Path.GetDirectoryName(suggested);
                 if (dlg.ShowDialog() != true) return;
                 File.WriteAllText(dlg.FileName, res.Json, new UTF8Encoding(false));
+                AsusimHistory.LogBindings(document, dlg.FileName);
                 string summary = res.Summary();
                 LoadFile(dlg.FileName);
                 StringBuilder info = new StringBuilder();
@@ -185,7 +234,7 @@ namespace GnrcStudio
             dlg.Title = "Импорт из АСУСИМ";
             dlg.Filter = "Экспорт АСУСИМ (*.json)|*.json|Все файлы (*.*)|*.*";
             if (dlg.ShowDialog() != true) return;
-            LoadFile(dlg.FileName);
+            ImportFile(dlg.FileName);
         }
 
         void Render()

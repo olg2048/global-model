@@ -34,5 +34,21 @@ public static class UnitAsusim
         TestRunner.Eq("asusim autobind already", "0", bind.AlreadyBound.ToString());
         TestRunner.Eq("asusim autobind unmatched", "1", bind.Unmatched.Count.ToString());
         TestRunner.Contains("asusim autobind json", bind.Json, "STENDER_MODEL_PN1_MPV");
+
+        string histRoot = Path.Combine(Path.GetTempPath(), "asusim-hist-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(histRoot);
+        try
+        {
+            doc.GnrcPath = Path.Combine(histRoot, "p.xlsx");
+            string saved = AsusimHistory.SaveImported(doc, unboundPath);
+            TestRunner.Ok("asusim history saved", File.Exists(saved) && saved.IndexOf(".asusim", StringComparison.Ordinal) >= 0);
+            TestRunner.Eq("asusim history latest", saved, AsusimHistory.LatestImport(doc));
+            string bindPath = AsusimHistory.SuggestBindingsPath(doc, saved);
+            TestRunner.Eq("asusim history bindings", AsusimHistory.DirFor(doc), Path.GetDirectoryName(bindPath));
+        }
+        finally
+        {
+            try { Directory.Delete(histRoot, true); } catch { }
+        }
     }
 }

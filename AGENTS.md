@@ -131,7 +131,7 @@
 | Раннер | `generator/runner/model-gen.exe` (C#) |
 | Приложение | `generator/configurator/GlobalModelConfigurator.exe` (WPF, .NET Framework 4.x) |
 | Проекты | `progects\*.xlsx`; список показывается при запуске, пустая папка получает начальный `example_Stender.xlsx` (из `examples/example_Stender`), иначе `GNRC.xlsx` |
-| Автотесты | 280: 253 unit, 12 integration, 15 E2E |
+| Автотесты | 283: 256 unit, 12 integration, 15 E2E |
 | KTsRunner | `kts-runner/KtsRunner.exe`; сборка — `kts-runner\build-kts-runner.cmd`, запуск — `kts-runner\run-kts-runner.cmd` |
 | Контекст проекта | `<имя>.context.md` рядом с книгой, создаётся при сохранении |
 | Общий контекст | `conf_GM.context.md` в корне `conf_GM`, собирается из всех проектов, состава `conf_GM` и `docs/` |

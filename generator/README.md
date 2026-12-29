@@ -66,7 +66,7 @@ GlobalModelConfigurator при экспорте вызывает тот же к�
 generator\tests\run-tests.cmd
 ```
 
-Уровни: `--unit` (253), `--integration` (12), `--e2e` (6 сценариев, 15 проверок). Подробно — `docs/14_ТЕСТЫ.md`.
+Уровни: `--unit` (256), `--integration` (12), `--e2e` (6 сценариев, 15 проверок). Подробно — `docs/14_ТЕСТЫ.md`.
 
 ## GlobalModelConfigurator
 

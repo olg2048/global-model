@@ -188,7 +188,7 @@ namespace GnrcStudio
         public void LoadAsusimExport(string path)
         {
             if (tabs != null) tabs.SelectedIndex = 3;
-            if (asusim != null) asusim.LoadFile(path);
+            if (asusim != null) asusim.ImportFile(path);
             OnTabChanged();
             if (asusim != null && asusim.LastError.Length > 0)
                 MessageBox.Show(this, asusim.LastError, "Импорт АСУСИМ", MessageBoxButton.OK, MessageBoxImage.Error);
