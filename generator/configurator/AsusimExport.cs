@@ -148,6 +148,29 @@ namespace GnrcStudio
             return files[files.Length - 1];
         }
 
+        public static string LatestExchange(GnrcDocument doc)
+        {
+            string dir = DirFor(doc);
+            if (dir.Length == 0 || !Directory.Exists(dir)) return "";
+            List<string> files = new List<string>();
+            files.AddRange(Directory.GetFiles(dir, "import-*.json"));
+            files.AddRange(Directory.GetFiles(dir, "bindings-*.json"));
+            if (files.Count == 0) return "";
+            string best = "";
+            DateTime bestTime = DateTime.MinValue;
+            foreach (string file in files)
+            {
+                DateTime time = File.GetLastWriteTimeUtc(file);
+                if (best.Length == 0 || time > bestTime ||
+                    (time == bestTime && string.CompareOrdinal(file, best) > 0))
+                {
+                    best = file;
+                    bestTime = time;
+                }
+            }
+            return best;
+        }
+
         static void AppendLog(string dir, string line)
         {
             try
@@ -329,6 +352,79 @@ namespace GnrcStudio
                 c = string.Compare(a.SourceSignal, b.SourceSignal, StringComparison.Ordinal);
                 return c;
             });
+        }
+
+        public static string NormalizeSignalName(string signal)
+        {
+            signal = (signal ?? "").Trim();
+            if (signal.StartsWith("@", StringComparison.Ordinal)) signal = signal.Substring(1);
+            return signal.Replace("-", "_");
+        }
+
+        public AsusimInstanceInfo ModelInstanceFor(GnrcDocument doc)
+        {
+            if (doc == null) return null;
+            return FindModelInstance(ProjectExternalInputs(doc), ProjectExternalOutputs(doc));
+        }
+
+        public AsusimInstanceInfo FindDeviceSource(string normalizedSignal, AsusimInstanceInfo exclude, out string port)
+        {
+            port = "";
+            if (string.IsNullOrEmpty(normalizedSignal)) return null;
+            foreach (AsusimInstanceInfo inst in Instances)
+            {
+                if (inst == null || string.IsNullOrEmpty(inst.Name)) continue;
+                if (exclude != null && inst.Id == exclude.Id) continue;
+                foreach (string p in inst.Outputs)
+                    if (string.Equals(inst.Name + "_" + p, normalizedSignal, StringComparison.Ordinal)) { port = p; return inst; }
+                foreach (string p in inst.Externals)
+                    if (string.Equals(inst.Name + "_" + p, normalizedSignal, StringComparison.Ordinal)) { port = p; return inst; }
+            }
+            return null;
+        }
+
+        public AsusimInstanceInfo FindDeviceTarget(string normalizedSignal, AsusimInstanceInfo exclude, out string port)
+        {
+            port = "";
+            if (string.IsNullOrEmpty(normalizedSignal)) return null;
+            foreach (AsusimInstanceInfo inst in Instances)
+            {
+                if (inst == null || string.IsNullOrEmpty(inst.Name)) continue;
+                if (exclude != null && inst.Id == exclude.Id) continue;
+                foreach (string p in inst.Inputs)
+                    if (string.Equals(inst.Name + "_" + p, normalizedSignal, StringComparison.Ordinal)) { port = p; return inst; }
+            }
+            return null;
+        }
+
+        public List<string> ProjectLinks(GnrcDocument doc, AsusimInstanceInfo instance)
+        {
+            List<string> lines = new List<string>();
+            if (doc == null || instance == null) return lines;
+            AsusimInstanceInfo model = ModelInstanceFor(doc);
+            foreach (GnrcNode node in doc.Nodes)
+            {
+                if (node == null) continue;
+                foreach (InputPort p in node.Inputs)
+                {
+                    if (p.HasValue || string.IsNullOrEmpty(p.Signal) || p.Signal.IndexOf('-') < 0) continue;
+                    string normalized = NormalizeSignalName(p.Signal);
+                    string port;
+                    AsusimInstanceInfo source = FindDeviceSource(normalized, model, out port);
+                    if (source != null && source.Id == instance.Id)
+                        lines.Add(node.Coord + "." + p.Port + " ← " + p.Signal + " (" + source.Name + "." + port + ")");
+                }
+                foreach (OutputPort o in node.Outputs)
+                {
+                    if (o == null || string.IsNullOrEmpty(o.Signal) || o.Signal.IndexOf('-') < 0) continue;
+                    string normalized = NormalizeSignalName(o.Signal);
+                    string port;
+                    AsusimInstanceInfo target = FindDeviceTarget(normalized, model, out port);
+                    if (target != null && target.Id == instance.Id)
+                        lines.Add(node.Coord + "." + o.Port + " → " + o.Signal + " (" + target.Name + "." + port + ")");
+                }
+            }
+            return lines;
         }
 
         // Автоматически создаёт input_map для экземпляра модели и устройств по

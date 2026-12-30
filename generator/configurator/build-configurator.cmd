@@ -22,7 +22,7 @@ if errorlevel 1 exit /b 1
 
 echo [2/3] ConfiguratorLib.dll
 "%CSC%" -nologo -target:library -out:"%~dp0ConfiguratorLib.dll" %BASE% -r:"%~dp0GeneratorLib.dll" ^
-  "%~dp0GnrcInputs.cs" "%~dp0GnrcCore.cs" "%~dp0AsusimExport.cs" "%~dp0ProjectContext.cs" "%~dp0GlobalContext.cs" "%~dp0ProjectFiles.cs" "%~dp0TestsLayout.cs" "%~dp0UpdateService.cs" "%~dp0CommandHelp.cs"
+  "%~dp0GnrcInputs.cs" "%~dp0GnrcCore.cs" "%~dp0AsusimExport.cs" "%~dp0ProjectContext.cs" "%~dp0GlobalContext.cs" "%~dp0ProjectFiles.cs" "%~dp0TestsLayout.cs" "%~dp0AsusimDeviceLayout.cs" "%~dp0UpdateService.cs" "%~dp0CommandHelp.cs"
 if errorlevel 1 exit /b 1
 
 echo [3/3] GlobalModelConfigurator.exe

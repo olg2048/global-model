@@ -43,6 +43,8 @@ namespace GnrcStudio
                 MoveIfExists(testsPath, Path.Combine(target, Path.GetFileName(testsPath)));
                 string widthsPath = TestsLayout.WidthsPathFor(projectPath);
                 MoveIfExists(widthsPath, Path.Combine(target, Path.GetFileName(widthsPath)));
+                string layoutPath = AsusimDeviceLayout.PathFor(projectPath);
+                MoveIfExists(layoutPath, Path.Combine(target, Path.GetFileName(layoutPath)));
                 try { GlobalContext.Write(projectsDir); } catch { }
                 return target;
             }

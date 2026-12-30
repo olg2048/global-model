@@ -86,6 +86,9 @@ namespace GnrcStudio
         GnrcNode selectedNode;
         string selectedPort = "";
         GnrcEdge selectedEdge;
+        AsusimExport asusimExport;
+        AsusimInstanceInfo selectedDevice;
+        string selectedDevicePort = "";
         bool rebuildingInspector;
 
         public MainWindow(string[] args)
@@ -348,6 +351,7 @@ namespace GnrcStudio
             diagram = new DiagramView();
             diagram.SelectionChanged += OnSelectionChanged;
             diagram.EdgePicked += OnEdgeSelected;
+            diagram.DeviceSelected += OnDeviceSelected;
             diagram.InputChanged += ApplyInput;
             diagram.PositionChanged += MoveBlockByDrag;
             diagram.StatusChanged += delegate(string text) { if (text.Length > 0) SetStatus(text); };
@@ -467,8 +471,12 @@ namespace GnrcStudio
                 selectedNode = null;
                 selectedPort = "";
                 selectedEdge = null;
+                selectedDevice = null;
+                selectedDevicePort = "";
+                asusimExport = LoadLatestAsusim(doc);
                 currentSheet = "";
                 diagram.SetSheetFilter("");
+                diagram.SetAsusimExport(asusimExport);
                 diagram.SetDocument(doc, true);
                 searchBox.Text = "";
                 RefreshSheetList();
@@ -500,8 +508,12 @@ namespace GnrcStudio
                 selectedNode = null;
                 selectedPort = "";
                 selectedEdge = null;
+                selectedDevice = null;
+                selectedDevicePort = "";
+                asusimExport = null;
                 currentSheet = "";
                 diagram.SetSheetFilter("");
+                diagram.SetAsusimExport(null);
                 diagram.SetDocument(doc, true);
                 searchBox.Text = "";
                 RefreshSheetList();
@@ -955,6 +967,7 @@ namespace GnrcStudio
                 ConnectionSchemeWindow window = new ConnectionSchemeWindow(doc, projectName, currentSheet);
                 window.Owner = this;
                 window.ShowDialog();
+                ReloadAsusimDiagram();
             }
             catch (Exception ex)
             {
@@ -980,6 +993,7 @@ namespace GnrcStudio
                 window.Owner = this;
                 window.Loaded += delegate { window.LoadAsusimExport(path); };
                 window.ShowDialog();
+                ReloadAsusimDiagram();
             }
             catch (Exception ex)
             {
@@ -1091,6 +1105,7 @@ namespace GnrcStudio
             MoveSidecar(ProjectContext.PathFor(oldPath), ProjectContext.PathFor(newPath));
             MoveSidecar(SheetCatalog.PathFor(oldPath), SheetCatalog.PathFor(newPath));
             MoveSidecar(TestsLayout.WidthsPathFor(oldPath), TestsLayout.WidthsPathFor(newPath));
+            MoveSidecar(AsusimDeviceLayout.PathFor(oldPath), AsusimDeviceLayout.PathFor(newPath));
             try { GlobalContext.Write(projectsDir); } catch { }
         }
 
@@ -1258,6 +1273,8 @@ namespace GnrcStudio
             selectedNode = node;
             selectedPort = port == null ? "" : port;
             selectedEdge = null;
+            selectedDevice = null;
+            selectedDevicePort = "";
             RenderInspector();
         }
 
@@ -1266,6 +1283,45 @@ namespace GnrcStudio
             selectedNode = null;
             selectedPort = "";
             selectedEdge = edge;
+            selectedDevice = null;
+            selectedDevicePort = "";
+            RenderInspector();
+        }
+
+        void OnDeviceSelected(AsusimInstanceInfo instance, string port)
+        {
+            if (instance == null)
+            {
+                selectedDevice = null;
+                selectedDevicePort = "";
+                RenderInspector();
+                return;
+            }
+            selectedNode = null;
+            selectedPort = "";
+            selectedEdge = null;
+            selectedDevice = instance;
+            selectedDevicePort = port == null ? "" : port;
+            RenderInspector();
+        }
+
+        AsusimExport LoadLatestAsusim(GnrcDocument document)
+        {
+            if (document == null) return null;
+            string path = AsusimHistory.LatestExchange(document);
+            if (path.Length == 0) return null;
+            try { return AsusimExport.Load(path); }
+            catch { return null; }
+        }
+
+        void ReloadAsusimDiagram()
+        {
+            if (doc == null) return;
+            asusimExport = LoadLatestAsusim(doc);
+            selectedDevice = null;
+            selectedDevicePort = "";
+            diagram.SetAsusimExport(asusimExport);
+            diagram.SetDocument(doc, false);
             RenderInspector();
         }
 
@@ -1277,6 +1333,7 @@ namespace GnrcStudio
             {
                 inspector.Children.Clear();
                 if (selectedEdge != null) { RenderEdgeInspector(selectedEdge); return; }
+                if (selectedDevice != null) { RenderDeviceInspector(selectedDevice); return; }
                 if (selectedNode == null)
                 {
                     AddHint("Выберите блок на схеме.\n\nПротяните связь: нажмите выход → вход.\nПравая кнопка мыши — панорама, короткий правый клик — меню, колесо — масштаб.");
@@ -1727,6 +1784,100 @@ namespace GnrcStudio
             header.Margin = new Thickness(0, 12, 0, 6);
             header.Foreground = new SolidColorBrush(Color.FromRgb(0x45, 0x5A, 0x64));
             inspector.Children.Add(header);
+        }
+
+        void AddInfoLine(string text)
+        {
+            TextBlock line = new TextBlock();
+            line.Text = text;
+            line.FontFamily = new FontFamily("Consolas");
+            line.FontSize = 11.5;
+            line.TextWrapping = TextWrapping.Wrap;
+            line.Margin = new Thickness(0, 0, 0, 3);
+            line.Foreground = new SolidColorBrush(Color.FromRgb(0x45, 0x5A, 0x64));
+            inspector.Children.Add(line);
+        }
+
+        void RenderDeviceInspector(AsusimInstanceInfo inst)
+        {
+            TextBlock name = new TextBlock();
+            name.Text = inst.Display;
+            name.FontSize = 20;
+            name.FontWeight = FontWeights.SemiBold;
+            name.TextWrapping = TextWrapping.Wrap;
+            name.Foreground = new SolidColorBrush(Color.FromRgb(0x26, 0x32, 0x38));
+            inspector.Children.Add(name);
+
+            TextBlock template = new TextBlock();
+            template.Text = "Устройство АСУСИМ · " + (inst.TemplateName.Length > 0 ? inst.TemplateName : "шаблон не найден");
+            template.FontSize = 13;
+            template.Margin = new Thickness(0, 2, 0, 0);
+            template.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A));
+            inspector.Children.Add(template);
+
+            TextBlock id = new TextBlock();
+            id.Text = "Id " + inst.Id + " · портов: входов " + inst.Inputs.Count + ", выходов " + inst.Outputs.Count + ", внешних " + inst.Externals.Count;
+            id.FontSize = 11;
+            id.Margin = new Thickness(0, 4, 0, 8);
+            id.TextWrapping = TextWrapping.Wrap;
+            id.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
+            inspector.Children.Add(id);
+
+            AddSection("Связи с проектом");
+            List<string> links = asusimExport != null && doc != null
+                ? asusimExport.ProjectLinks(doc, inst) : new List<string>();
+            if (links.Count == 0)
+                AddHint("Прямых связей с блоками проекта не найдено.");
+            else
+                foreach (string link in links) AddInfoLine(link);
+
+            AddSection("Входы");
+            if (inst.Inputs.Count == 0)
+                AddHint("нет");
+            else
+            {
+                foreach (string port in inst.Inputs)
+                {
+                    string value = "";
+                    inst.InputMap.TryGetValue(port, out value);
+                    AsusimInputExt ext;
+                    inst.InputMapExt.TryGetValue(port, out ext);
+                    bool unused = string.IsNullOrEmpty(value) || value == "_Не используется";
+                    string text;
+                    if (ext != null && ext.IsConstant)
+                        text = "константа " + ext.Value;
+                    else if (unused)
+                        text = "не используется";
+                    else
+                        text = value;
+                    AddInfoLine(port + " = " + text);
+                }
+            }
+
+            AddSection("Выходы");
+            if (inst.Outputs.Count == 0)
+                AddHint("нет");
+            else
+                foreach (string port in inst.Outputs)
+                    AddInfoLine(port + " → " + inst.Name + "_" + port);
+
+            AddSection("Внешние сигналы и команды");
+            if (inst.Externals.Count == 0)
+                AddHint("нет");
+            else
+                foreach (string port in inst.Externals)
+                    AddInfoLine(port + " → " + inst.Name + "_" + port);
+
+            AddSection("Шаблон");
+            AddValueLine("шаблон", inst.TemplateName);
+            AddValueLine("Id шаблона", inst.TemplateId.ToString());
+            AddHint("Устройства и шаблоны создаются в АСУСИМ. Здесь только просмотр свойств и связей. Привязки создаются на вкладке «АСУСИМ» окна «Схема» («Создать привязки…»). Квадратик устройства можно перетаскивать по листу.");
+
+            if (selectedDevicePort.Length > 0)
+            {
+                AddSection("Выбранный порт");
+                AddInfoLine(selectedDevicePort);
+            }
         }
 
         void AddValueLine(string name, string value)

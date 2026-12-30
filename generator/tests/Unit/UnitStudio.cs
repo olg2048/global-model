@@ -251,6 +251,27 @@ public static class UnitStudio
             try { Directory.Delete(updateRoot, true); } catch { }
         }
 
+        string deviceLayoutXlsx = Path.Combine(Path.GetTempPath(), "ck201-device-layout-" + Guid.NewGuid().ToString("N") + ".xlsx");
+        try
+        {
+            string layoutPath = AsusimDeviceLayout.PathFor(deviceLayoutXlsx);
+            TestRunner.Contains("studio device layout path", layoutPath, "asusim.layout.txt");
+            AsusimDeviceLayout deviceLayout = AsusimDeviceLayout.Load(deviceLayoutXlsx);
+            deviceLayout.Set("70", "N2_Press", 140, 20);
+            deviceLayout.Set("70", "PN1", 900, 40);
+            deviceLayout.Save();
+            AsusimDeviceLayout reloaded = AsusimDeviceLayout.Load(deviceLayoutXlsx);
+            double lx, ly;
+            TestRunner.Ok("studio device layout roundtrip", reloaded.TryGet("70", "N2_Press", out lx, out ly) && lx == 140 && ly == 20);
+            TestRunner.Ok("studio device layout second", reloaded.TryGet("70", "PN1", out lx, out ly) && lx == 900 && ly == 40);
+            TestRunner.Ok("studio device layout missing", !reloaded.TryGet("70", "Pump1", out lx, out ly));
+        }
+        finally
+        {
+            try { File.Delete(deviceLayoutXlsx); } catch { }
+            try { File.Delete(AsusimDeviceLayout.PathFor(deviceLayoutXlsx)); } catch { }
+        }
+
         string widthXlsx = Path.Combine(Path.GetTempPath(), "ck201-widths-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try
         {
@@ -449,13 +470,15 @@ public static class UnitStudio
             File.WriteAllText(Path.Combine(deleteProjects, "del.sheets.txt"), "sheets");
             File.WriteAllText(Path.Combine(deleteProjects, "del.tests.tsv"), "tests");
             File.WriteAllText(Path.Combine(deleteProjects, "del.tests.widths.txt"), "widths");
+            File.WriteAllText(Path.Combine(deleteProjects, "del.asusim.layout.txt"), "layout");
             string deleteError;
             string deleted = ProjectFiles.Delete(deleteProjects, project, "", out deleteError);
             TestRunner.Ok("studio project delete", deleteError.Length == 0 && deleted.Length > 0);
             TestRunner.Ok("studio project delete moved", !File.Exists(project) && File.Exists(Path.Combine(deleted, "del.xlsx")));
             TestRunner.Ok("studio project delete sidecars",
                 File.Exists(Path.Combine(deleted, "del.context.md")) && File.Exists(Path.Combine(deleted, "del.sheets.txt")) &&
-                File.Exists(Path.Combine(deleted, "del.tests.tsv")) && File.Exists(Path.Combine(deleted, "del.tests.widths.txt")));
+                File.Exists(Path.Combine(deleted, "del.tests.tsv")) && File.Exists(Path.Combine(deleted, "del.tests.widths.txt")) &&
+                File.Exists(Path.Combine(deleted, "del.asusim.layout.txt")));
 
             string open = Path.Combine(deleteProjects, "open.xlsx");
             File.WriteAllText(open, "x");

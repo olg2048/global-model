@@ -16,6 +16,9 @@ namespace GnrcStudio
         const double Left = 40;
         const double BandLabelWidth = 120;
         const double BandGap = 48;
+        const double DeviceWidth = 240;
+        const double DeviceHeaderHeight = 34;
+        const double DeviceRowHeight = 18;
 
         class NodeBox
         {
@@ -56,6 +59,48 @@ namespace GnrcStudio
             public int ReadCount { get { return Reads.Count; } }
         }
 
+        class DevicePortRow
+        {
+            public string Port = "";
+            public string Signal = "";
+            public bool IsSource;
+        }
+
+        class DevicePlan
+        {
+            public AsusimInstanceInfo Instance;
+            public bool Source;
+            public bool Target;
+            public List<DevicePortRow> Ports = new List<DevicePortRow>();
+            public double Height
+            {
+                get { return DeviceHeaderHeight + Math.Max(1, Ports.Count) * DeviceRowHeight + 10; }
+            }
+        }
+
+        class DeviceBox
+        {
+            public AsusimInstanceInfo Instance;
+            public string Sheet = "";
+            public Rect Rect;
+            public double BandLeft;
+            public double BandTop;
+            public bool OnLeft;
+            public List<DevicePortRow> Ports = new List<DevicePortRow>();
+            public Dictionary<string, Point> SourcePin = new Dictionary<string, Point>(StringComparer.Ordinal);
+            public Dictionary<string, Point> TargetPin = new Dictionary<string, Point>(StringComparer.Ordinal);
+        }
+
+        class DeviceLink
+        {
+            public DeviceBox Device;
+            public string Port = "";
+            public bool DeviceIsSource;
+            public NodeBox Block;
+            public string BlockPort = "";
+            public string Signal = "";
+        }
+
         static readonly Brush Bg = new SolidColorBrush(Color.FromRgb(0xF4, 0xF6, 0xF8));
         static readonly Brush BandFill = new SolidColorBrush(Color.FromRgb(0xEC, 0xF1, 0xF6));
         static readonly Brush BandBorder = new SolidColorBrush(Color.FromRgb(0xD3, 0xDC, 0xE6));
@@ -78,6 +123,9 @@ namespace GnrcStudio
         static readonly Brush ContainerFill = new SolidColorBrush(Color.FromRgb(0xFF, 0xF8, 0xE1));
         static readonly Brush ContainerBorder = new SolidColorBrush(Color.FromRgb(0xC9, 0xA2, 0x27));
         static readonly Brush ContainerText = new SolidColorBrush(Color.FromRgb(0x6B, 0x52, 0x00));
+        static readonly Brush DeviceHeader = new SolidColorBrush(Color.FromRgb(0x00, 0x5A, 0x7A));
+        static readonly Brush DeviceBorder = new SolidColorBrush(Color.FromRgb(0x7F, 0xB3, 0xC8));
+        static readonly Brush DeviceEdge = new SolidColorBrush(Color.FromRgb(0x2A, 0x7F, 0x9E));
 
         readonly List<NodeBox> boxes = new List<NodeBox>();
         readonly List<BandBox> bands = new List<BandBox>();
@@ -85,8 +133,13 @@ namespace GnrcStudio
         readonly Dictionary<string, NodeBox> boxById = new Dictionary<string, NodeBox>(StringComparer.Ordinal);
         readonly Dictionary<string, ContainerBox> containerBySignal = new Dictionary<string, ContainerBox>(StringComparer.Ordinal);
         readonly Dictionary<GnrcEdge, Geometry> edgeGeometry = new Dictionary<GnrcEdge, Geometry>();
+        readonly List<DeviceBox> deviceBoxes = new List<DeviceBox>();
+        readonly List<DeviceLink> deviceLinks = new List<DeviceLink>();
+        readonly Dictionary<int, DeviceBox> deviceById = new Dictionary<int, DeviceBox>();
 
         GnrcDocument doc;
+        AsusimExport asusimExport;
+        AsusimDeviceLayout deviceLayout = new AsusimDeviceLayout();
         double zoom = 1;
         Point pan;
         Rect bounds = Rect.Empty;
@@ -113,6 +166,14 @@ namespace GnrcStudio
         GnrcNode selectedNode;
         string selectedPort = "";
         GnrcEdge selectedEdge;
+        AsusimInstanceInfo selectedDevice;
+        string selectedDevicePort = "";
+
+        bool draggingDevice;
+        bool dragDeviceMoved;
+        DeviceBox dragDevice;
+        Point dragDeviceStartScreen;
+        Point dragDeviceOffset;
 
         public event Action<GnrcNode, string> SelectionChanged;
         public event Action<string, string, string> InputChanged;
@@ -120,6 +181,7 @@ namespace GnrcStudio
         public event Action<string> StatusChanged;
         public event Action<string, int, int> PositionChanged;
         public event Action<Point> RightClicked;
+        public event Action<AsusimInstanceInfo, string> DeviceSelected;
 
         public DiagramView()
         {
@@ -148,6 +210,20 @@ namespace GnrcStudio
             get { return selectedEdge; }
         }
 
+        public AsusimInstanceInfo SelectedDevice
+        {
+            get { return selectedDevice; }
+        }
+
+        public void SetAsusimExport(AsusimExport export)
+        {
+            asusimExport = export;
+            selectedDevice = null;
+            selectedDevicePort = "";
+            if (DeviceSelected != null) DeviceSelected(null, null);
+            if (doc != null) Relayout(false);
+        }
+
         public bool HandMode
         {
             get { return handMode; }
@@ -168,6 +244,12 @@ namespace GnrcStudio
             sheetFilter = sheet == null ? "" : sheet;
             if (selectedNode != null && sheetFilter.Length > 0 && selectedNode.Sheet != sheetFilter)
                 ClearSelection();
+            if (selectedDevice != null)
+            {
+                selectedDevice = null;
+                selectedDevicePort = "";
+                if (DeviceSelected != null) DeviceSelected(null, null);
+            }
             Relayout(false);
         }
 
@@ -175,7 +257,10 @@ namespace GnrcStudio
         {
             string coord = selectedNode != null ? selectedNode.Coord : "";
             string port = selectedPort;
+            selectedDevice = null;
+            selectedDevicePort = "";
             doc = document;
+            deviceLayout = AsusimDeviceLayout.Load(doc != null ? doc.GnrcPath : "");
             Relayout(fit);
             if (coord.Length > 0 && doc != null)
             {
@@ -285,6 +370,9 @@ namespace GnrcStudio
             boxById.Clear();
             containerBySignal.Clear();
             edgeGeometry.Clear();
+            deviceBoxes.Clear();
+            deviceLinks.Clear();
+            deviceById.Clear();
             pendingBox = null;
             pendingPort = "";
             pendingSignal = "";
@@ -305,7 +393,6 @@ namespace GnrcStudio
                 if (!groups.TryGetValue(sheet, out list)) { list = new List<GnrcNode>(); groups[sheet] = list; }
                 list.Add(n);
             }
-            // Пустой лист тоже должен быть виден: он есть в списке листов проекта.
             if (sheetFilter.Length > 0)
             {
                 int only = SheetKey(sheetFilter);
@@ -321,6 +408,7 @@ namespace GnrcStudio
             }
 
             Dictionary<string, List<ContainerBox>> containersBySheet = BuildContainers();
+            AsusimInstanceInfo model = asusimExport != null ? asusimExport.ModelInstanceFor(doc) : null;
 
             double cursorY = Top;
             bounds = Rect.Empty;
@@ -328,9 +416,20 @@ namespace GnrcStudio
             {
                 List<GnrcNode> nodes = group.Value;
                 nodes.Sort(CompareNodes);
+                string sheetKey = group.Key.ToString("00", CultureInfo.InvariantCulture);
+
+                List<DevicePlan> plans = asusimExport != null && model != null
+                    ? CollectDevicePlans(nodes, model) : new List<DevicePlan>();
+                plans.Sort(delegate(DevicePlan a, DevicePlan b)
+                {
+                    return string.Compare(a.Instance.Name, b.Instance.Name, StringComparison.Ordinal);
+                });
+                List<DevicePlan> leftPlans = plans.FindAll(delegate(DevicePlan p) { return p.Source; });
+                List<DevicePlan> rightPlans = plans.FindAll(delegate(DevicePlan p) { return !p.Source; });
 
                 double bandTop = cursorY;
-                double originX = Left + BandLabelWidth;
+                double baseOriginX = Left + BandLabelWidth;
+                double originX = baseOriginX + (leftPlans.Count > 0 ? DeviceWidth + 40 : 0);
                 double maxRight = originX;
                 double bandBottom = bandTop;
 
@@ -348,12 +447,59 @@ namespace GnrcStudio
                     if (box.Rect.Bottom > bandBottom) bandBottom = box.Rect.Bottom;
                 }
 
-                string sheetKey = group.Key.ToString("00", CultureInfo.InvariantCulture);
+                double bandLeft = Left - 20;
+                double leftY = bandTop;
+                foreach (DevicePlan plan in leftPlans)
+                {
+                    double x, y, rx, ry;
+                    if (deviceLayout.TryGet(sheetKey, plan.Instance.Name, out rx, out ry))
+                    {
+                        x = bandLeft + rx;
+                        y = bandTop + ry;
+                    }
+                    else
+                    {
+                        x = baseOriginX;
+                        y = leftY;
+                        leftY += plan.Height + 16;
+                    }
+                    DeviceBox db = MakeDeviceBox(plan, sheetKey, bandLeft, bandTop, true, x, y);
+                    deviceBoxes.Add(db);
+                    deviceById[plan.Instance.Id] = db;
+                    if (db.Rect.Right > maxRight) maxRight = db.Rect.Right;
+                    if (db.Rect.Bottom > bandBottom) bandBottom = db.Rect.Bottom;
+                }
+
+                double rightX = maxRight + 48;
+                double rightY = bandTop;
+                double rightBottom = bandTop;
+                foreach (DevicePlan plan in rightPlans)
+                {
+                    double x, y, rx, ry;
+                    if (deviceLayout.TryGet(sheetKey, plan.Instance.Name, out rx, out ry))
+                    {
+                        x = bandLeft + rx;
+                        y = bandTop + ry;
+                    }
+                    else
+                    {
+                        x = rightX;
+                        y = rightY;
+                        rightY += plan.Height + 16;
+                    }
+                    DeviceBox db = MakeDeviceBox(plan, sheetKey, bandLeft, bandTop, false, x, y);
+                    deviceBoxes.Add(db);
+                    deviceById[plan.Instance.Id] = db;
+                    if (db.Rect.Right > maxRight) maxRight = db.Rect.Right;
+                    if (db.Rect.Bottom > bandBottom) bandBottom = db.Rect.Bottom;
+                    if (db.Rect.Bottom + 16 > rightBottom) rightBottom = db.Rect.Bottom + 16;
+                }
+
                 List<ContainerBox> sheetContainers;
                 if (containersBySheet.TryGetValue(sheetKey, out sheetContainers) && sheetContainers.Count > 0)
                 {
                     double cx = maxRight + 48;
-                    double cy = bandTop;
+                    double cy = rightPlans.Count > 0 ? rightBottom + 8 : bandTop;
                     foreach (ContainerBox cb in sheetContainers)
                     {
                         cb.Rect = new Rect(cx, cy, 240, 52);
@@ -368,9 +514,9 @@ namespace GnrcStudio
                 }
 
                 BandBox band = new BandBox();
-                band.Key = group.Key.ToString("00", CultureInfo.InvariantCulture);
-                string sheetName = doc.SheetName(band.Key);
-                if (sheetName.Length == 0) sheetName = "Лист " + band.Key;
+                band.Key = sheetKey;
+                string sheetName = doc.SheetName(sheetKey);
+                if (sheetName.Length == 0) sheetName = "Лист " + sheetKey;
                 band.Label = sheetName + " · " + nodes.Count.ToString(CultureInfo.InvariantCulture) + " бл.";
                 band.ContentX = originX;
                 band.ContentY = bandTop;
@@ -392,9 +538,149 @@ namespace GnrcStudio
                 bounds.Union(box.Rect);
             }
 
+            BuildDeviceLinks();
+
             if (bounds.IsEmpty) bounds = new Rect(0, 0, 100, 100);
             if (fit) Fit();
             InvalidateVisual();
+        }
+
+        DeviceBox MakeDeviceBox(DevicePlan plan, string sheet, double bandLeft, double bandTop, bool onLeft, double x, double y)
+        {
+            DeviceBox db = new DeviceBox();
+            db.Instance = plan.Instance;
+            db.Sheet = sheet;
+            db.Rect = new Rect(x, y, DeviceWidth, plan.Height);
+            db.BandLeft = bandLeft;
+            db.BandTop = bandTop;
+            db.OnLeft = onLeft;
+            db.Ports.AddRange(plan.Ports);
+            return db;
+        }
+
+        List<DevicePlan> CollectDevicePlans(List<GnrcNode> nodes, AsusimInstanceInfo model)
+        {
+            List<DevicePlan> result = new List<DevicePlan>();
+            if (asusimExport == null) return result;
+            Dictionary<int, DevicePlan> byId = new Dictionary<int, DevicePlan>();
+            foreach (GnrcNode node in nodes)
+            {
+                foreach (InputPort p in node.Inputs)
+                {
+                    if (p.HasValue || string.IsNullOrEmpty(p.Signal) || p.Signal.IndexOf('-') < 0) continue;
+                    string normalized = AsusimExport.NormalizeSignalName(p.Signal);
+                    string port;
+                    AsusimInstanceInfo inst = asusimExport.FindDeviceSource(normalized, model, out port);
+                    if (inst == null) continue;
+                    DevicePlan plan = GetDevicePlan(result, byId, inst);
+                    plan.Source = true;
+                    if (!HasDevicePort(plan, port, true))
+                        plan.Ports.Add(new DevicePortRow { Port = port, Signal = normalized, IsSource = true });
+                }
+                foreach (OutputPort o in node.Outputs)
+                {
+                    if (o == null || string.IsNullOrEmpty(o.Signal) || o.Signal.IndexOf('-') < 0) continue;
+                    string normalized = AsusimExport.NormalizeSignalName(o.Signal);
+                    string port;
+                    AsusimInstanceInfo inst = asusimExport.FindDeviceTarget(normalized, model, out port);
+                    if (inst == null) continue;
+                    DevicePlan plan = GetDevicePlan(result, byId, inst);
+                    plan.Target = true;
+                    if (!HasDevicePort(plan, port, false))
+                        plan.Ports.Add(new DevicePortRow { Port = port, Signal = normalized, IsSource = false });
+                }
+            }
+            foreach (DevicePlan plan in result)
+            {
+                plan.Ports.Sort(delegate(DevicePortRow a, DevicePortRow b)
+                {
+                    if (a.IsSource != b.IsSource) return a.IsSource ? -1 : 1;
+                    return string.Compare(a.Port, b.Port, StringComparison.Ordinal);
+                });
+            }
+            return result;
+        }
+
+        static DevicePlan GetDevicePlan(List<DevicePlan> result, Dictionary<int, DevicePlan> byId, AsusimInstanceInfo inst)
+        {
+            DevicePlan plan;
+            if (!byId.TryGetValue(inst.Id, out plan))
+            {
+                plan = new DevicePlan();
+                plan.Instance = inst;
+                byId[inst.Id] = plan;
+                result.Add(plan);
+            }
+            return plan;
+        }
+
+        static bool HasDevicePort(DevicePlan plan, string port, bool source)
+        {
+            foreach (DevicePortRow row in plan.Ports)
+                if (row.IsSource == source && row.Port == port) return true;
+            return false;
+        }
+
+        void BuildDeviceLinks()
+        {
+            if (doc == null || asusimExport == null) return;
+            foreach (DeviceBox db in deviceBoxes)
+            {
+                for (int i = 0; i < db.Ports.Count; i++)
+                {
+                    DevicePortRow row = db.Ports[i];
+                    double pinY = db.Rect.Top + DeviceHeaderHeight + 8 + i * DeviceRowHeight + DeviceRowHeight / 2.0;
+                    Point pin = new Point(db.OnLeft ? db.Rect.Right : db.Rect.Left, pinY);
+                    if (row.IsSource) db.SourcePin[row.Port] = pin;
+                    else db.TargetPin[row.Port] = pin;
+                }
+            }
+            AsusimInstanceInfo model = asusimExport.ModelInstanceFor(doc);
+            foreach (GnrcNode node in doc.Nodes)
+            {
+                NodeBox block;
+                if (!boxById.TryGetValue(node.Id, out block)) continue;
+                foreach (InputPort p in node.Inputs)
+                {
+                    if (p.HasValue || string.IsNullOrEmpty(p.Signal) || p.Signal.IndexOf('-') < 0) continue;
+                    string normalized = AsusimExport.NormalizeSignalName(p.Signal);
+                    string port;
+                    AsusimInstanceInfo inst = asusimExport.FindDeviceSource(normalized, model, out port);
+                    if (inst == null) continue;
+                    DeviceBox db;
+                    if (!deviceById.TryGetValue(inst.Id, out db)) continue;
+                    Point dpin, bpin;
+                    if (!db.SourcePin.TryGetValue(port, out dpin) || !block.InPin.TryGetValue(p.Port, out bpin)) continue;
+                    DeviceLink link = new DeviceLink();
+                    link.Device = db;
+                    link.Port = port;
+                    link.DeviceIsSource = true;
+                    link.Block = block;
+                    link.BlockPort = p.Port;
+                    link.Signal = normalized;
+                    deviceLinks.Add(link);
+                }
+                foreach (OutputPort o in node.Outputs)
+                {
+                    if (o == null || string.IsNullOrEmpty(o.Signal) || o.Signal.IndexOf('-') < 0) continue;
+                    string normalized = AsusimExport.NormalizeSignalName(o.Signal);
+                    string port;
+                    AsusimInstanceInfo inst = asusimExport.FindDeviceTarget(normalized, model, out port);
+                    if (inst == null) continue;
+                    DeviceBox db;
+                    if (!deviceById.TryGetValue(inst.Id, out db)) continue;
+                    Point dpin, bpin;
+                    if (!db.TargetPin.TryGetValue(port, out dpin) || !block.OutPin.TryGetValue(o.Port, out bpin)) continue;
+                    DeviceLink link = new DeviceLink();
+                    link.Device = db;
+                    link.Port = port;
+                    link.DeviceIsSource = false;
+                    link.Block = block;
+                    link.BlockPort = o.Port;
+                    link.Signal = normalized;
+                    deviceLinks.Add(link);
+                }
+            }
         }
 
         // Контейнер — явно названный сигнал, который пишется и читается
@@ -547,10 +833,13 @@ namespace GnrcStudio
             dc.PushTransform(new MatrixTransform(zoom, 0, 0, zoom, pan.X, pan.Y));
             DrawBands(dc);
             DrawEdges(dc);
+            DrawDeviceEdges(dc);
             DrawPending(dc);
             DrawNodes(dc);
             DrawContainers(dc);
+            DrawDeviceBoxes(dc);
             DrawDragGhost(dc);
+            DrawDeviceDragGhost(dc);
             dc.Pop();
             dc.Pop();
         }
@@ -617,9 +906,10 @@ namespace GnrcStudio
         static void DrawWire(DrawingContext dc, Point from, Point to, Pen pen)
         {
             double dx = Math.Max(40, Math.Abs(to.X - from.X) * 0.5);
+            double sign = to.X >= from.X ? 1 : -1;
             PathFigure fig = new PathFigure();
             fig.StartPoint = from;
-            fig.Segments.Add(new BezierSegment(new Point(from.X + dx, from.Y), new Point(to.X - dx, to.Y), to, true));
+            fig.Segments.Add(new BezierSegment(new Point(from.X + dx * sign, from.Y), new Point(to.X - dx * sign, to.Y), to, true));
             PathGeometry geo = new PathGeometry();
             geo.Figures.Add(fig);
             geo.Freeze();
@@ -740,6 +1030,69 @@ namespace GnrcStudio
             }
         }
 
+        void DrawDeviceEdges(DrawingContext dc)
+        {
+            foreach (DeviceLink link in deviceLinks)
+            {
+                Point from, to;
+                if (link.DeviceIsSource)
+                {
+                    if (!link.Device.SourcePin.TryGetValue(link.Port, out from)) continue;
+                    if (!link.Block.InPin.TryGetValue(link.BlockPort, out to)) continue;
+                }
+                else
+                {
+                    if (!link.Block.OutPin.TryGetValue(link.BlockPort, out from)) continue;
+                    if (!link.Device.TargetPin.TryGetValue(link.Port, out to)) continue;
+                }
+                Pen pen = new Pen(DeviceEdge, selectedDevice != null && selectedDevice.Id == link.Device.Instance.Id ? 2.4 : 1.3);
+                DrawWire(dc, from, to, pen);
+            }
+        }
+
+        void DrawDeviceBoxes(DrawingContext dc)
+        {
+            foreach (DeviceBox db in deviceBoxes)
+            {
+                Rect r = db.Rect;
+                dc.DrawRoundedRectangle(CardFill, new Pen(DeviceBorder, 1.2), r, 7, 7);
+                dc.DrawRoundedRectangle(DeviceHeader, null, new Rect(r.X, r.Y, r.Width, DeviceHeaderHeight), 7, 7);
+                dc.DrawRectangle(DeviceHeader, null, new Rect(r.X, r.Y + DeviceHeaderHeight - 10, r.Width, 10));
+                dc.DrawText(Text(db.Instance.Name, 11, Brushes.White, true, r.Width - 88, TextAlignment.Left),
+                    new Point(r.X + 9, r.Y + 9));
+                dc.DrawText(Text(db.Instance.TemplateName, 9, Brushes.White, false, 76, TextAlignment.Right),
+                    new Point(r.X + r.Width - 85, r.Y + 11));
+                for (int i = 0; i < db.Ports.Count; i++)
+                {
+                    DevicePortRow row = db.Ports[i];
+                    double rowTop = r.Top + DeviceHeaderHeight + 8 + i * DeviceRowHeight;
+                    double pinY = rowTop + DeviceRowHeight / 2.0;
+                    string label = row.IsSource
+                        ? row.Port + " → " + row.Signal
+                        : row.Signal + " → " + row.Port;
+                    dc.DrawText(Text(label, 9, Dark, false, r.Width - 20, TextAlignment.Left),
+                        new Point(r.X + 9, rowTop));
+                    Point pin = new Point(db.OnLeft ? r.Right : r.Left, pinY);
+                    dc.DrawEllipse(row.IsSource ? OutputBrush : InputBrush, new Pen(Brushes.White, 1), pin, 4, 4);
+                }
+                if (selectedDevice != null && selectedDevice.Id == db.Instance.Id)
+                    dc.DrawRoundedRectangle(null, new Pen(SelectBrush, 2.5), r, 7, 7);
+            }
+        }
+
+        void DrawDeviceDragGhost(DrawingContext dc)
+        {
+            if (!draggingDevice || !dragDeviceMoved || dragDevice == null) return;
+            Rect r = new Rect(mouseWorld.X - dragDeviceOffset.X, mouseWorld.Y - dragDeviceOffset.Y,
+                dragDevice.Rect.Width, dragDevice.Rect.Height);
+            Brush fill = new SolidColorBrush(Color.FromArgb(60, 0x00, 0x5A, 0x7A));
+            Pen pen = new Pen(DeviceHeader, 2);
+            pen.DashStyle = DashStyles.Dash;
+            dc.DrawRoundedRectangle(fill, pen, r, 7, 7);
+            dc.DrawText(Text(dragDevice.Instance.Name, 11, DeviceHeader, true, r.Width - 16, TextAlignment.Left),
+                new Point(r.X + 8, r.Y + 8));
+        }
+
         void DrawDragGhost(DrawingContext dc)
         {
             if (!dragging || !dragMoved || dragBox == null) return;
@@ -849,20 +1202,53 @@ namespace GnrcStudio
             return Math.Sqrt(dx * dx + dy * dy);
         }
 
+        bool HitDevice(Point world, out DeviceBox device, out string port, out bool source)
+        {
+            for (int i = deviceBoxes.Count - 1; i >= 0; i--)
+            {
+                DeviceBox db = deviceBoxes[i];
+                if (!db.Rect.Contains(world)) continue;
+                device = db;
+                port = "";
+                source = false;
+                for (int j = 0; j < db.Ports.Count; j++)
+                {
+                    double rowTop = db.Rect.Top + DeviceHeaderHeight + 8 + j * DeviceRowHeight;
+                    if (world.Y >= rowTop && world.Y < rowTop + DeviceRowHeight)
+                    {
+                        port = db.Ports[j].Port;
+                        source = db.Ports[j].IsSource;
+                        break;
+                    }
+                }
+                return true;
+            }
+            device = null;
+            port = "";
+            source = false;
+            return false;
+        }
+
         void SelectNode(GnrcNode node, string port)
         {
+            selectedDevice = null;
+            selectedDevicePort = "";
             selectedNode = node;
             selectedPort = port == null ? "" : port;
             selectedEdge = null;
+            if (DeviceSelected != null) DeviceSelected(null, null);
             if (SelectionChanged != null) SelectionChanged(selectedNode, selectedPort);
             InvalidateVisual();
         }
 
         void SelectEdge(GnrcEdge edge)
         {
+            selectedDevice = null;
+            selectedDevicePort = "";
             selectedNode = null;
             selectedPort = "";
             selectedEdge = edge;
+            if (DeviceSelected != null) DeviceSelected(null, null);
             if (SelectionChanged != null) SelectionChanged(null, null);
             if (EdgePicked != null) EdgePicked(edge);
             InvalidateVisual();
@@ -870,10 +1256,25 @@ namespace GnrcStudio
 
         void ClearSelection()
         {
+            bool hadDevice = selectedDevice != null;
             selectedNode = null;
             selectedPort = "";
             selectedEdge = null;
+            selectedDevice = null;
+            selectedDevicePort = "";
+            if (hadDevice && DeviceSelected != null) DeviceSelected(null, null);
             if (SelectionChanged != null) SelectionChanged(null, null);
+            InvalidateVisual();
+        }
+
+        void SelectDevice(DeviceBox device, string port)
+        {
+            selectedNode = null;
+            selectedPort = "";
+            selectedEdge = null;
+            selectedDevice = device.Instance;
+            selectedDevicePort = port == null ? "" : port;
+            if (DeviceSelected != null) DeviceSelected(selectedDevice, selectedDevicePort);
             InvalidateVisual();
         }
 
@@ -934,9 +1335,26 @@ namespace GnrcStudio
                 e.Handled = true;
                 return;
             }
+            DeviceBox device;
+            string devicePort;
+            bool deviceSource;
+            if (HitDevice(world, out device, out devicePort, out deviceSource))
+            {
+                SelectDevice(device, devicePort);
+                draggingDevice = true;
+                dragDeviceMoved = false;
+                dragDevice = device;
+                dragDeviceStartScreen = e.GetPosition(this);
+                dragDeviceOffset = new Point(world.X - device.Rect.X, world.Y - device.Rect.Y);
+                CaptureMouse();
+                Cursor = Cursors.SizeAll;
+                e.Handled = true;
+                return;
+            }
             if (HitNode(world, out box))
             {
                 SelectNode(box.Node, "");
+                if (pendingBox != null) ClearPending();
                 dragging = true;
                 dragMoved = false;
                 dragBox = box;
@@ -1005,6 +1423,32 @@ namespace GnrcStudio
                 e.Handled = true;
                 return;
             }
+            if (draggingDevice)
+            {
+                bool moved = dragDeviceMoved;
+                DeviceBox device = dragDevice;
+                Point offset = dragDeviceOffset;
+                double worldX = world.X;
+                double worldY = world.Y;
+                draggingDevice = false;
+                dragDeviceMoved = false;
+                dragDevice = null;
+                ReleaseMouseCapture();
+                Cursor = Cursors.Arrow;
+                if (moved && device != null)
+                {
+                    double relX = worldX - offset.X - device.BandLeft;
+                    double relY = worldY - offset.Y - device.BandTop;
+                    if (relX < 0) relX = 0;
+                    if (relY < 0) relY = 0;
+                    deviceLayout.Set(device.Sheet, device.Instance.Name, relX, relY);
+                    try { deviceLayout.Save(); } catch { }
+                    Relayout(false);
+                }
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
             if (pendingBox == null) return;
             NodeBox target;
             string port;
@@ -1032,6 +1476,30 @@ namespace GnrcStudio
             {
                 Cursor = Cursors.Hand;
                 mouseWorld = ToWorld(screen);
+                e.Handled = true;
+                return;
+            }
+            if (draggingDevice)
+            {
+                if (e.LeftButton != MouseButtonState.Pressed)
+                {
+                    draggingDevice = false;
+                    dragDeviceMoved = false;
+                    dragDevice = null;
+                    ReleaseMouseCapture();
+                    Cursor = Cursors.Arrow;
+                    InvalidateVisual();
+                    return;
+                }
+                if (!dragDeviceMoved)
+                {
+                    double dx0 = screen.X - dragDeviceStartScreen.X;
+                    double dy0 = screen.Y - dragDeviceStartScreen.Y;
+                    if (dx0 * dx0 + dy0 * dy0 > 16) dragDeviceMoved = true;
+                }
+                mouseWorld = ToWorld(screen);
+                Cursor = Cursors.SizeAll;
+                InvalidateVisual();
                 e.Handled = true;
                 return;
             }
@@ -1065,7 +1533,11 @@ namespace GnrcStudio
             NodeBox box;
             string port;
             bool output;
+            DeviceBox hoverDevice;
+            string hoverPort;
+            bool hoverSource;
             if (HitPin(mouseWorld, out box, out port, out output)) Cursor = Cursors.Hand;
+            else if (HitDevice(mouseWorld, out hoverDevice, out hoverPort, out hoverSource)) Cursor = Cursors.SizeAll;
             else if (HitNode(mouseWorld, out box)) Cursor = Cursors.SizeAll;
             else Cursor = Cursors.Arrow;
         }

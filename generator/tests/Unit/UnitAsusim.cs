@@ -26,6 +26,20 @@ public static class UnitAsusim
         TestRunner.Contains("asusim project out", full, "выход STENDER_MODEL.PN1_MPV → STENDER_MODEL_PN1_MPV → PN1.MPV");
         TestRunner.Contains("asusim project scen", full, "вход STENDER_MODEL.SCEN_RESET = константа 0");
 
+        AsusimInstanceInfo model = export.ModelInstanceFor(doc);
+        TestRunner.Eq("asusim device model", model == null ? "" : model.Name, "STENDER_MODEL");
+        string devicePort;
+        AsusimInstanceInfo srcN2 = export.FindDeviceSource("N2_Press_PV", model, out devicePort);
+        TestRunner.Eq("asusim device source n2", srcN2 == null ? "" : srcN2.Name + "." + devicePort, "N2_Press.PV");
+        AsusimInstanceInfo srcCmd = export.FindDeviceSource("Pump1_CMV", model, out devicePort);
+        TestRunner.Eq("asusim device source cmd", srcCmd == null ? "" : srcCmd.Name + "." + devicePort, "Pump1.CMV");
+        AsusimInstanceInfo dstPn1 = export.FindDeviceTarget("PN1_MPV", model, out devicePort);
+        TestRunner.Eq("asusim device target pn1", dstPn1 == null ? "" : dstPn1.Name + "." + devicePort, "PN1.MPV");
+        AsusimInstanceInfo dstLp = export.FindDeviceTarget("LP_MPV", model, out devicePort);
+        TestRunner.Eq("asusim device target lp", dstLp == null ? "" : dstLp.Name + "." + devicePort, "LP.MPV");
+        TestRunner.Ok("asusim device project link in", srcN2 != null && export.ProjectLinks(doc, srcN2).Count > 0);
+        TestRunner.Ok("asusim device project link out", dstPn1 != null && export.ProjectLinks(doc, dstPn1).Count > 0);
+
         string unboundPath = Path.Combine(TestRunner.Root, @"generator\tests\fixtures\asusim_export_stender_unbound.json");
         AsusimExport unbound = AsusimExport.Load(unboundPath);
         AsusimAutoBindResult bind = unbound.AutoBind(doc);
@@ -45,6 +59,9 @@ public static class UnitAsusim
             TestRunner.Eq("asusim history latest", saved, AsusimHistory.LatestImport(doc));
             string bindPath = AsusimHistory.SuggestBindingsPath(doc, saved);
             TestRunner.Eq("asusim history bindings", AsusimHistory.DirFor(doc), Path.GetDirectoryName(bindPath));
+            File.WriteAllText(bindPath, "{}");
+            File.SetLastWriteTimeUtc(bindPath, DateTime.UtcNow.AddSeconds(5));
+            TestRunner.Eq("asusim history latest exchange", bindPath, AsusimHistory.LatestExchange(doc));
         }
         finally
         {

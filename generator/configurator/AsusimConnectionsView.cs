@@ -118,7 +118,7 @@ namespace GnrcStudio
             projectName = name ?? "";
             if (Export == null)
             {
-                string latest = AsusimHistory.LatestImport(document);
+                string latest = AsusimHistory.LatestExchange(document);
                 if (latest.Length > 0) LoadFile(latest);
             }
             Render();
