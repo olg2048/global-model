@@ -23,6 +23,7 @@ if errorlevel 1 exit /b 1
   "%~dp0..\configurator\ProjectFiles.cs" ^
   "%~dp0..\configurator\TestsLayout.cs" ^
   "%~dp0..\configurator\AsusimDeviceLayout.cs" ^
+  "%~dp0..\configurator\ProbeMap.cs" ^
   "%~dp0..\configurator\UpdateService.cs" ^
   "%~dp0..\configurator\CommandHelp.cs" ^
   "%~dp0Unit\UnitInputs.cs" ^

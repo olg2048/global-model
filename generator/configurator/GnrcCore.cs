@@ -1221,7 +1221,7 @@ namespace GnrcStudio
             rows.Add(Rows[node.ExcelRow - 1]);
 
             StringWriter writer = new StringWriter();
-            writer.NewLine = "\r\n";
+                    writer.NewLine = Environment.NewLine;
             TextWriter oldError = Console.Error;
             StringWriter errors = new StringWriter();
             Program.Errors = 0;
@@ -1254,6 +1254,11 @@ namespace GnrcStudio
 
         public ExportResult Export(string templatesDir, string outPath)
         {
+            return Export(templatesDir, outPath, false);
+        }
+
+        public ExportResult Export(string templatesDir, string outPath, bool includeProbe)
+        {
             ExportResult result = new ExportResult();
             result.OutputPath = Path.GetFullPath(outPath);
             string dir = Path.GetDirectoryName(result.OutputPath);
@@ -1261,30 +1266,47 @@ namespace GnrcStudio
 
             TextWriter oldError = Console.Error;
             StringWriter errors = new StringWriter();
+            StringWriter modelCode = new StringWriter();
+            modelCode.NewLine = Environment.NewLine;
             Program.Errors = 0;
             Program.TemplatesDir = templatesDir;
             try
             {
                 Console.SetError(errors);
-                Program.Writer = new StreamWriter(result.OutputPath, false, Encoding.GetEncoding(1251));
-                Program.Writer.NewLine = "\r\n";
+                Program.Writer = modelCode;
                 try
                 {
                     Program.Cmain(Rows);
                 }
+                catch (Exception ex)
+                {
+                    errors.WriteLine(ex.Message);
+                    Program.Errors++;
+                }
                 finally
                 {
-                    Program.Writer.Close();
+                    try { modelCode.Flush(); } catch { }
+                }
+            }
+            finally
+            {
+                Console.SetError(oldError);
+            }
+
+            try
+            {
+                using (StreamWriter writer = new StreamWriter(result.OutputPath, false, Encoding.GetEncoding(1251)))
+                {
+                    writer.NewLine = Environment.NewLine;
+                    if (includeProbe) writer.Write(ProbeGenerator.BuildPre(this));
+                    writer.Write(modelCode.ToString());
+                    if (includeProbe) writer.Write(ProbeGenerator.BuildPost(this));
                 }
             }
             catch (Exception ex)
             {
                 errors.WriteLine(ex.Message);
                 Program.Errors++;
-            }
-            finally
-            {
-                Console.SetError(oldError);
             }
 
             result.Errors = Program.Errors;

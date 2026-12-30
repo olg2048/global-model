@@ -77,6 +77,12 @@ namespace GnrcStudio
         MenuItem redoMenu;
         MenuItem saveMenu;
         Button saveButton;
+        Button liveButton;
+        DispatcherTimer liveTimer;
+        LiveWindow liveWindow;
+        bool liveActive;
+        readonly Dictionary<string, double> liveValues = new Dictionary<string, double>(StringComparer.Ordinal);
+        readonly Dictionary<string, double> liveOverrides = new Dictionary<string, double>(StringComparer.Ordinal);
         string currentSheet = "";
         bool rebuildingSheets;
 
@@ -223,6 +229,8 @@ namespace GnrcStudio
             hand.IsCheckable = true;
             hand.Click += delegate { diagram.HandMode = hand.IsChecked; };
             view.Items.Add(new Separator());
+            AddItem(view, "Live-наладка (зонд)", "", delegate { ToggleLive(); });
+            view.Items.Add(new Separator());
             AddItem(view, "Состояние входов…", "Ctrl+I", delegate { ShowInputStates(); });
             AddItem(view, "Проверить связи…", "Ctrl+Shift+V", delegate { ShowValidation(); });
             menu.Items.Add(view);
@@ -253,7 +261,9 @@ namespace GnrcStudio
             tools.Children.Add(MakeButton("Проверка", delegate { ShowValidation(); }, "Проверить входы и связи (Ctrl+Shift+V)"));
             saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
             tools.Children.Add(saveButton);
-            tools.Children.Add(MakeButton("Экспорт C#…", delegate { ExportAs(); }, "Собрать программу C# для АСУСИМ"));
+            tools.Children.Add(MakeButton("Экспорт C#…", delegate { ExportAs(); }, "Собрать программу C# с зондом для АСУСИМ"));
+            liveButton = MakeButton("Live", delegate { ToggleLive(); }, "Live-наладка через зонд: значения и наложение на входы");
+            tools.Children.Add(liveButton);
             tools.Children.Add(Separator());
             tools.Children.Add(MakeButton("Вписать в окно", delegate { diagram.Fit(); }, "Показать всю схему"));
             tools.Children.Add(MakeButton("−", delegate { diagram.ZoomOut(); }, "Отдалить"));
@@ -450,6 +460,7 @@ namespace GnrcStudio
 
         void LoadDocument(string path)
         {
+            if (liveActive) StopLive();
             if (string.IsNullOrEmpty(path) || !File.Exists(path))
             {
                 SetStatus("Не найден GNRC: " + path);
@@ -494,6 +505,7 @@ namespace GnrcStudio
 
         void NewProject()
         {
+            if (liveActive) StopLive();
             if (!ConfirmSave()) return;
             string ports = portsPath;
             if (string.IsNullOrEmpty(ports)) ports = Path.Combine(root, @"generator\data\ports.json");
@@ -1154,11 +1166,11 @@ namespace GnrcStudio
             }
             try
             {
-                ExportResult result = doc.Export(templatesDir, path);
+                ExportResult result = doc.Export(templatesDir, path, true);
                 if (result.Ok)
                 {
-                    SetStatus("Экспортировано: " + result.OutputPath);
-                    MessageBox.Show(this, "Программа собрана:\n" + result.OutputPath,
+                    SetStatus("Экспортировано с зондом: " + result.OutputPath);
+                    MessageBox.Show(this, "Программа собрана с зондом:\n" + result.OutputPath,
                         "Экспорт", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
@@ -1933,6 +1945,117 @@ namespace GnrcStudio
             if (statusText != null) statusText.Text = text;
         }
 
+        void ToggleLive()
+        {
+            if (liveActive) StopLive(); else StartLive();
+        }
+
+        void StartLive()
+        {
+            if (doc == null)
+            {
+                SetStatus("Нет открытого проекта.");
+                return;
+            }
+            StopLive();
+            liveOverrides.Clear();
+            liveValues.Clear();
+            try { LiveBridge.ClearCommands(); } catch { }
+            liveActive = true;
+            if (liveButton != null) liveButton.Content = "Live ●";
+            diagram.SetLiveValues(liveValues, new HashSet<string>(StringComparer.Ordinal));
+            liveWindow = new LiveWindow(doc);
+            liveWindow.Owner = this;
+            liveWindow.OverrideChanged += OnLiveOverrideChanged;
+            liveWindow.ClearAllRequested += OnLiveClearAll;
+            liveWindow.StopRequested += OnLiveStopRequested;
+            liveWindow.Show();
+            liveTimer = new DispatcherTimer();
+            liveTimer.Interval = TimeSpan.FromMilliseconds(150);
+            liveTimer.Tick += delegate { LiveTick(); };
+            liveTimer.Start();
+            LiveTick();
+            SetStatus(liveValues.Count > 0
+                ? "Live-наладка: данные зонда получены · наложений: " + liveOverrides.Count
+                : "Live-наладка: ожидание зонда в " + LiveBridge.StatePath);
+        }
+
+        void StopLive()
+        {
+            if (liveTimer != null)
+            {
+                liveTimer.Stop();
+                liveTimer = null;
+            }
+            bool wasActive = liveActive;
+            liveActive = false;
+            if (liveButton != null) liveButton.Content = "Live";
+            if (liveWindow != null)
+            {
+                LiveWindow window = liveWindow;
+                liveWindow = null;
+                try { window.CloseByApp(); } catch { }
+            }
+            liveOverrides.Clear();
+            try { LiveBridge.ClearCommands(); } catch { }
+            liveValues.Clear();
+            if (diagram != null) diagram.SetLiveValues(null, null);
+            if (wasActive) SetStatus("Live-наладка остановлена");
+        }
+
+        void OnLiveStopRequested()
+        {
+            StopLive();
+        }
+
+        void OnLiveOverrideChanged(string name, string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                liveOverrides.Remove(name);
+            }
+            else
+            {
+                double value;
+                if (double.TryParse(text, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out value))
+                {
+                    liveOverrides[name] = value;
+                }
+            }
+            LiveBridge.WriteCommands(liveOverrides);
+            LiveTick();
+        }
+
+        void OnLiveClearAll()
+        {
+            liveOverrides.Clear();
+            LiveBridge.ClearCommands();
+            LiveTick();
+        }
+
+        void LiveTick()
+        {
+            if (!liveActive) return;
+            Dictionary<string, double> values;
+            long ticks;
+            string message;
+            bool ok = LiveBridge.TryReadState(out values, out ticks, out message);
+            HashSet<string> forced = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string name in liveOverrides.Keys)
+                forced.Add("__in[\"" + name + "\"]");
+            if (ok) liveValues.Clear();
+            if (ok)
+            {
+                foreach (KeyValuePair<string, double> kv in values) liveValues[kv.Key] = kv.Value;
+            }
+            diagram.SetLiveValues(liveValues, forced);
+            string status = ok
+                ? message + " · наложений: " + liveOverrides.Count
+                : message + " · " + LiveBridge.StatePath;
+            if (liveWindow != null) liveWindow.UpdateState(liveValues, forced, status);
+        }
+
         void ShowUpdates()
         {
             UpdateWindow window = new UpdateWindow();
@@ -1963,6 +2086,7 @@ namespace GnrcStudio
 
         void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            if (liveActive) StopLive();
             if (!ConfirmSave()) e.Cancel = true;
         }
     }

@@ -251,6 +251,21 @@ public static class UnitStudio
             try { Directory.Delete(updateRoot, true); } catch { }
         }
 
+        string probeOut = Path.Combine(Path.GetTempPath(), "ck201-probe-export-" + Guid.NewGuid().ToString("N") + ".txt");
+        try
+        {
+            ExportResult probeResult = doc.Export(Path.Combine(TestRunner.Root, @"templates"), probeOut, true);
+            TestRunner.Ok("studio probe export ok", probeResult.Ok);
+            string probeText = File.ReadAllText(probeOut, System.Text.Encoding.GetEncoding(1251));
+            TestRunner.Contains("studio probe export pre", probeText, "GM-PROBE-PRE-BEGIN");
+            TestRunner.Contains("studio probe export post", probeText, "GM-PROBE-POST-BEGIN");
+            TestRunner.Contains("studio probe export model", probeText, "Pump1_PV");
+        }
+        finally
+        {
+            try { File.Delete(probeOut); } catch { }
+        }
+
         string deviceLayoutXlsx = Path.Combine(Path.GetTempPath(), "ck201-device-layout-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try
         {

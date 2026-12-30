@@ -136,6 +136,8 @@ namespace GnrcStudio
         readonly List<DeviceBox> deviceBoxes = new List<DeviceBox>();
         readonly List<DeviceLink> deviceLinks = new List<DeviceLink>();
         readonly Dictionary<int, DeviceBox> deviceById = new Dictionary<int, DeviceBox>();
+        Dictionary<string, double> liveValues = new Dictionary<string, double>(StringComparer.Ordinal);
+        HashSet<string> liveForced = new HashSet<string>(StringComparer.Ordinal);
 
         GnrcDocument doc;
         AsusimExport asusimExport;
@@ -268,6 +270,18 @@ namespace GnrcStudio
                 if (n != null) { SelectNode(n, port); return; }
             }
             ClearSelection();
+        }
+
+        public void SetLiveValues(Dictionary<string, double> values, HashSet<string> forced)
+        {
+            liveValues = values ?? new Dictionary<string, double>(StringComparer.Ordinal);
+            liveForced = forced ?? new HashSet<string>(StringComparer.Ordinal);
+            InvalidateVisual();
+        }
+
+        static string FormatLiveValue(double value)
+        {
+            return value.ToString("0.####", CultureInfo.InvariantCulture);
         }
 
         public void SelectCoord(string coord, string port)
@@ -993,6 +1007,15 @@ namespace GnrcStudio
                     if (sig.Length == 0) sig = "—";
                     dc.DrawText(Text(sig, 9, p.HasValue ? InputBrush : Muted, p.HasValue, 72, TextAlignment.Left),
                         new Point(pin.X + 55, pin.Y - 7));
+                    string liveVar = ProbeMap.InputVariable(p);
+                    double liveValue;
+                    if (liveVar.Length > 0 && liveValues.TryGetValue(liveVar, out liveValue))
+                    {
+                        bool forced = liveForced.Contains(liveVar);
+                        dc.DrawText(Text(FormatLiveValue(liveValue), 8.5,
+                            forced ? EdgeMultiple : PhysicalHeader, true, 74, TextAlignment.Right),
+                            new Point(r.X + r.Width - 82, pin.Y - 7));
+                    }
                 }
 
                 for (int i = 0; i < n.Outputs.Count; i++)
@@ -1005,6 +1028,15 @@ namespace GnrcStudio
                         new Point(pin.X - 54, pin.Y - 7));
                     dc.DrawText(Text(p.Signal, 9, Muted, false, 88, TextAlignment.Right),
                         new Point(pin.X - 144, pin.Y - 7));
+                    string liveVar = ProbeMap.OutputVariable(p);
+                    double liveValue;
+                    if (liveVar.Length > 0 && liveValues.TryGetValue(liveVar, out liveValue))
+                    {
+                        bool forced = liveForced.Contains(liveVar);
+                        dc.DrawText(Text(FormatLiveValue(liveValue), 8.5,
+                            forced ? EdgeMultiple : PhysicalHeader, true, 76, TextAlignment.Left),
+                            new Point(r.X + 9, pin.Y - 7));
+                    }
                 }
 
                 if (selectedNode == n)
@@ -1070,8 +1102,20 @@ namespace GnrcStudio
                     string label = row.IsSource
                         ? row.Port + " → " + row.Signal
                         : row.Signal + " → " + row.Port;
-                    dc.DrawText(Text(label, 9, Dark, false, r.Width - 20, TextAlignment.Left),
+                    string liveVar = row.IsSource
+                        ? ProbeMap.DeviceSourceVariable(db.Instance.Name, row.Port)
+                        : ProbeMap.DeviceTargetVariable(db.Instance.Name, row.Port);
+                    double liveValue;
+                    bool hasLive = liveValues.TryGetValue(liveVar, out liveValue);
+                    dc.DrawText(Text(label, 9, Dark, false, hasLive ? r.Width - 92 : r.Width - 20, TextAlignment.Left),
                         new Point(r.X + 9, rowTop));
+                    if (hasLive)
+                    {
+                        bool forced = liveForced.Contains(liveVar);
+                        dc.DrawText(Text(FormatLiveValue(liveValue), 8.5,
+                            forced ? EdgeMultiple : PhysicalHeader, true, 74, TextAlignment.Right),
+                            new Point(r.X + r.Width - 86, rowTop));
+                    }
                     Point pin = new Point(db.OnLeft ? r.Right : r.Left, pinY);
                     dc.DrawEllipse(row.IsSource ? OutputBrush : InputBrush, new Pen(Brushes.White, 1), pin, 4, 4);
                 }

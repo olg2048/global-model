@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using GnrcStudio;
 
@@ -48,6 +49,22 @@ public static class UnitAsusim
         TestRunner.Eq("asusim autobind already", "0", bind.AlreadyBound.ToString());
         TestRunner.Eq("asusim autobind unmatched", "1", bind.Unmatched.Count.ToString());
         TestRunner.Contains("asusim autobind json", bind.Json, "STENDER_MODEL_PN1_MPV");
+
+        List<ProbeMap.InputInfo> probeInputs = ProbeMap.Inputs(doc);
+        TestRunner.Eq("probe inputs count", "6", probeInputs.Count.ToString());
+        bool probeHasN2 = false;
+        foreach (ProbeMap.InputInfo pi in probeInputs) if (pi.Name == "N2_Press_PV") probeHasN2 = true;
+        TestRunner.Ok("probe inputs n2", probeHasN2);
+        List<string> probeVars = ProbeMap.AllVariables(doc);
+        TestRunner.Ok("probe vars external in", probeVars.Contains("__in[\"N2_Press_PV\"]"));
+        TestRunner.Ok("probe vars external out", probeVars.Contains("__out[\"PN1_MPV\"]"));
+        TestRunner.Ok("probe vars private", probeVars.Contains("__private[\"VALVE_OPEN\"]"));
+        string probeText = ProbeGenerator.BuildPre(doc) + ProbeGenerator.BuildPost(doc);
+        TestRunner.Contains("probe pre marker", probeText, "GM-PROBE-PRE-BEGIN");
+        TestRunner.Contains("probe post marker", probeText, "GM-PROBE-POST-BEGIN");
+        TestRunner.Contains("probe command path", probeText, "gm-probe-cmd.txt");
+        TestRunner.Contains("probe state path", probeText, "gm-probe-state.txt");
+        TestRunner.Contains("probe override n2", probeText, "gmPParts[0] == \"N2_Press_PV\"");
 
         string histRoot = Path.Combine(Path.GetTempPath(), "asusim-hist-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(histRoot);
