@@ -8,7 +8,7 @@ using System.Windows.Media;
 namespace GnrcStudio
 {
     // Немодальное окно Live-наладки: показывает значения входов зонда и
-    // позволяет задавать/снимать наложения на внешние входы модели.
+    // позволяет задавать/снимать ручные задания на внешние входы модели.
     public class LiveWindow : Window
     {
         readonly List<ProbeMap.InputInfo> inputs = new List<ProbeMap.InputInfo>();
@@ -39,7 +39,7 @@ namespace GnrcStudio
             StackPanel bottom = new StackPanel();
             bottom.Orientation = Orientation.Horizontal;
             bottom.Margin = new Thickness(0, 8, 0, 0);
-            Button clearAll = MakeButton("Снять все наложения", delegate
+            Button clearAll = MakeButton("Снять все ручные задания", delegate
             {
                 foreach (TextBox box in forceBoxes.Values) box.Text = "";
                 if (ClearAllRequested != null) ClearAllRequested();
@@ -83,6 +83,36 @@ namespace GnrcStudio
                 empty.Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x77, 0x85));
                 rows.Children.Add(empty);
             }
+            if (inputs.Count > 0)
+            {
+                Grid header = new Grid();
+                header.Margin = new Thickness(0, 0, 0, 4);
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(155) });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(85) });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
+                header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62) });
+                TextBlock h1 = new TextBlock();
+                h1.Text = "Вход модели";
+                h1.FontSize = 10.5;
+                h1.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A));
+                Grid.SetColumn(h1, 0);
+                header.Children.Add(h1);
+                TextBlock h2 = new TextBlock();
+                h2.Text = "Зонд";
+                h2.FontSize = 10.5;
+                h2.Margin = new Thickness(6, 0, 6, 0);
+                h2.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A));
+                Grid.SetColumn(h2, 1);
+                header.Children.Add(h2);
+                TextBlock h3 = new TextBlock();
+                h3.Text = "Ручное задание";
+                h3.FontSize = 10.5;
+                h3.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A));
+                Grid.SetColumn(h3, 2);
+                header.Children.Add(h3);
+                rows.Children.Add(header);
+            }
             foreach (ProbeMap.InputInfo input in inputs)
             {
                 Grid row = new Grid();
@@ -116,13 +146,13 @@ namespace GnrcStudio
                 force.Height = 26;
                 force.VerticalContentAlignment = VerticalAlignment.Center;
                 force.FontFamily = new FontFamily("Consolas");
-                force.ToolTip = "Значение наложения; пусто — не задано";
+                force.ToolTip = "Значение ручного задания; пусто — не задано";
                 Grid.SetColumn(force, 2);
                 row.Children.Add(force);
                 forceBoxes[input.Name] = force;
 
                 string nameCopy = input.Name;
-                Button set = MakeButton("Задать", delegate { Apply(nameCopy); }, "Записать наложение в файл команд зонда");
+                Button set = MakeButton("Задать", delegate { Apply(nameCopy); }, "Записать ручное задание в файл команд зонда");
                 set.MinWidth = 60;
                 set.Padding = new Thickness(4, 0, 4, 0);
                 set.Margin = new Thickness(3, 0, 2, 0);
@@ -134,7 +164,7 @@ namespace GnrcStudio
                     TextBox box;
                     if (forceBoxes.TryGetValue(nameCopy, out box)) box.Text = "";
                     if (OverrideChanged != null) OverrideChanged(nameCopy, "");
-                }, "Снять наложение с этого входа");
+                }, "Снять ручное задание с этого входа");
                 clear.MinWidth = 54;
                 clear.Padding = new Thickness(4, 0, 4, 0);
                 clear.Margin = new Thickness(2, 0, 0, 0);

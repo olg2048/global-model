@@ -262,7 +262,7 @@ namespace GnrcStudio
             saveButton = MakeButton("Сохранить", delegate { SaveDocument(); }, "Записать изменения в GNRC.xlsx");
             tools.Children.Add(saveButton);
             tools.Children.Add(MakeButton("Экспорт C#…", delegate { ExportAs(); }, "Собрать программу C# с зондом для АСУСИМ"));
-            liveButton = MakeButton("Live", delegate { ToggleLive(); }, "Live-наладка через зонд: значения и наложение на входы");
+            liveButton = MakeButton("Live", delegate { ToggleLive(); }, "Live-наладка через зонд: значения и ручные задания входов");
             tools.Children.Add(liveButton);
             tools.Children.Add(Separator());
             tools.Children.Add(MakeButton("Вписать в окно", delegate { diagram.Fit(); }, "Показать всю схему"));
@@ -1976,7 +1976,7 @@ namespace GnrcStudio
             liveTimer.Start();
             LiveTick();
             SetStatus(liveValues.Count > 0
-                ? "Live-наладка: данные зонда получены · наложений: " + liveOverrides.Count
+                ? "Live-наладка: данные зонда получены · ручных заданий: " + liveOverrides.Count
                 : "Live-наладка: ожидание зонда в " + LiveBridge.StatePath);
         }
 
@@ -2051,7 +2051,7 @@ namespace GnrcStudio
             }
             diagram.SetLiveValues(liveValues, forced);
             string status = ok
-                ? message + " · наложений: " + liveOverrides.Count
+                ? message + " · ручных заданий: " + liveOverrides.Count
                 : message + " · " + LiveBridge.StatePath;
             if (liveWindow != null) liveWindow.UpdateState(liveValues, forced, status);
         }

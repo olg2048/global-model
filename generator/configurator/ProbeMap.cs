@@ -6,7 +6,7 @@ using System.Text;
 namespace GnrcStudio
 {
     // Карта переменных зонда: выражения C# для чтения входов/выходов блоков
-    // и модель внешних входов, которые можно изменять в Live-режиме.
+    // и модель внешних входов для ручных заданий в Live-режиме.
     public static class ProbeMap
     {
         public const string StatePath = @"C:\Users\Public\gm-probe-state.txt";
