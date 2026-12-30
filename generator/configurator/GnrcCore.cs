@@ -1588,6 +1588,9 @@ namespace GnrcStudio
 
         static void DuplicateOutputs(ValidationReport report, string coord, string text)
         {
+            // Повторно использовать один выход шаблона для разных сигналов
+            // (например, LEVEL=L,LP-MPV=L) допустимо: это fan-out. Ошибка —
+            // только когда один и тот же выходной сигнал задан дважды.
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             HashSet<string> reported = new HashSet<string>(StringComparer.Ordinal);
             if (string.IsNullOrEmpty(text)) return;
@@ -1596,11 +1599,11 @@ namespace GnrcStudio
                 string part = raw.Trim();
                 if (part.Length == 0) continue;
                 int eq = part.IndexOf('=');
-                if (eq < 0 || eq + 1 >= part.Length) continue;
-                string port = part.Substring(eq + 1).Trim();
-                if (port.Length == 0) continue;
-                if (!seen.Add(port) && reported.Add(port))
-                    report.Add("Ошибка", coord, port, "выход " + port + " задан несколько раз");
+                if (eq <= 0) continue;
+                string signal = part.Substring(0, eq).Trim();
+                if (signal.Length == 0) continue;
+                if (!seen.Add(signal) && reported.Add(signal))
+                    report.Add("Ошибка", coord, signal, "выход " + signal + " задан несколько раз");
             }
         }
 

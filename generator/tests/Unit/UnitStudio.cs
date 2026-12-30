@@ -15,6 +15,8 @@ public static class UnitStudio
         TestRunner.Ok("studio nodes", doc.Nodes.Count == 6);
         TestRunner.Ok("studio edges", doc.Edges.Count == 3);
         TestRunner.Ok("studio externals", doc.Externals.Count == 6);
+        ValidationReport exampleReport = doc.Validate();
+        TestRunner.Eq("studio example validation errors", "0", exampleReport.Errors.ToString());
 
         GnrcNode node = doc.FindCoord("C70001");
         TestRunner.Ok("studio find C70001", node != null && node.Type == "MOVE");
@@ -373,11 +375,15 @@ public static class UnitStudio
         {
             string[] dupRow = fresh.Rows[dup.ExcelRow - 1];
             dupRow[3] = "STAT_1=A,STAT_1=B";
-            dupRow[4] = "OUT1=MIN_HOUR,OUT2=MIN_HOUR";
+            dupRow[4] = "LEVEL=L,LP-MPV=L";
             dupRow[8] = "STAT_1=1,STAT_1=2";
             ValidationReport portsReport = fresh.Validate();
             string portsText = portsReport.BuildText();
             TestRunner.Contains("studio validate duplicate input", portsText, "вход STAT_1 задан несколько раз");
+            TestRunner.Ok("studio validate output fanout allowed", portsText.IndexOf("выход ", StringComparison.Ordinal) < 0);
+            dupRow[4] = "MIN_HOUR=OUT1,MIN_HOUR=OUT2";
+            portsReport = fresh.Validate();
+            portsText = portsReport.BuildText();
             TestRunner.Contains("studio validate duplicate output", portsText, "выход MIN_HOUR задан несколько раз");
             TestRunner.Contains("studio validate duplicate value", portsText, "значение входа STAT_1 задано несколько раз");
             TestRunner.Ok("studio validate remove duplicate ports", fresh.DeleteBlock("C07001", out error));
