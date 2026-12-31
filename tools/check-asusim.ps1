@@ -188,7 +188,7 @@ try {
     $listButtons = New-Object System.Collections.ArrayList
     foreach ($b in $buttons) {
         $r = $b.Current.BoundingRectangle
-        if ([Math]::Abs($r.Width - 24) -le 1 -and [Math]::Abs($r.Height - 24) -le 1 -and $r.X -ge $lr.X -and $r.X -le $lr.Right -and $r.Y -ge ($lr.Y - 110) -and $r.Y -le $lr.Y) {
+        if ($r.Width -ge 16 -and $r.Width -le 48 -and $r.Height -ge 16 -and $r.Height -le 48 -and $r.X -ge $lr.X -and $r.X -le $lr.Right -and $r.Y -ge ($lr.Y - 140) -and $r.Y -le $lr.Y) {
             [void]$listButtons.Add($b)
         }
     }

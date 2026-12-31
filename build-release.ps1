@@ -126,6 +126,8 @@ Get-ChildItem $examples -Directory | ForEach-Object {
 if ($LASTEXITCODE -ne 0) { Fail "User guide PDF build failed." }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\build-manual.ps1") -OutDir (Join-Path $stage "docs") -SourceFilter "24_*.md" -PdfName "Руководство_по_шаблонам.pdf"
 if ($LASTEXITCODE -ne 0) { Fail "Template guide PDF build failed." }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\build-manual.ps1") -OutDir (Join-Path $stage "docs") -SourceFilter "28_*.md" -PdfName "Наладка_через_GMC_Live_и_АСУСИМ.pdf"
+if ($LASTEXITCODE -ne 0) { Fail "Commissioning guide PDF build failed." }
 
 # Keep empty folders in the archive.
 Set-Content -Path (Join-Path $stage "progects\.keep") -Value "" -Encoding ASCII

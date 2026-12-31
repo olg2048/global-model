@@ -34,7 +34,8 @@ try {
         "kts-runner\example_Stender.devices.tsv",
         "kts-runner\README.txt",
         "docs\Руководство_пользователя.pdf",
-        "docs\Руководство_по_шаблонам.pdf"
+        "docs\Руководство_по_шаблонам.pdf",
+        "docs\Наладка_через_GMC_Live_и_АСУСИМ.pdf"
     )
     foreach ($rel in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $tmp $rel))) { Fail ("missing " + $rel) }

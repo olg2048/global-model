@@ -29,6 +29,7 @@ GlobalModelConfigurator — нативное приложение для раб�
   out\Программа С для АСУСИМ.txt (имя можно изменить).
 - Руководство пользователя: docs\Руководство_пользователя.pdf.
 - Руководство по шаблонам: docs\Руководство_по_шаблонам.pdf.
+- Наладка через GMC Live и АСУСИМ: docs\Наладка_через_GMC_Live_и_АСУСИМ.pdf.
 - Автономная проверка модели по документу KTs: kts-runner\KtsRunner.exe
   (пример — kts-runner\example_Stender.KTs.tsv, инструкция — kts-runner\README.txt).
 

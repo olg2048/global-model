@@ -80,6 +80,10 @@ if (-not (Test-Path $manualPdf)) { Fail "Manual PDF not found." }
 if ($LASTEXITCODE -ne 0) { Fail "Template guide PDF build failed." }
 $templateManualPdf = Join-Path $manualDir "Руководство_по_шаблонам.pdf"
 if (-not (Test-Path $templateManualPdf)) { Fail "Template guide PDF not found." }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools\build-manual.ps1") -OutDir $manualDir -SourceFilter "28_*.md" -PdfName "Наладка_через_GMC_Live_и_АСУСИМ.pdf"
+if ($LASTEXITCODE -ne 0) { Fail "Commissioning guide PDF build failed." }
+$commissioningManualPdf = Join-Path $manualDir "Наладка_через_GMC_Live_и_АСУСИМ.pdf"
+if (-not (Test-Path $commissioningManualPdf)) { Fail "Commissioning guide PDF not found." }
 
 Write-Host "[6/8] Stage $name"
 $stage = Join-Path $tmp $name
@@ -114,6 +118,7 @@ Set-Content -Path (Join-Path $stage "progects\.keep") -Value "" -Encoding ASCII
 Set-Content -Path (Join-Path $stage "out\.keep") -Value "" -Encoding ASCII
 Copy-Item $manualPdf (Join-Path $stage "docs")
 Copy-Item $templateManualPdf (Join-Path $stage "docs")
+Copy-Item $commissioningManualPdf (Join-Path $stage "docs")
 Copy-Item $overview (Join-Path $stage "presentation\Обзор.html")
 
 $readme = Join-Path $templateKit "README.txt"
